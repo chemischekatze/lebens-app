@@ -1,9 +1,9 @@
 // Service Worker der Job-App (eigener Cache, eigener Scope ./job/). Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.2.0';
 const CACHE = 'job-app-' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/logic.js', './js/store.js', './js/ai.js', './js/pdf.js', './js/prompts.js',
+  './js/app.js', './js/logic.js', './js/store.js', './js/ai.js', './js/pdf.js', './js/prompts.js', './js/auto.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png', './icons/apple-touch-icon.png',
 ];
 

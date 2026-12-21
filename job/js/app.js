@@ -83,9 +83,42 @@ function jobCard(j) {
   return `<a class="card jobcard" href="#/job/${esc(j.id)}">
     <div class="row between"><div class="title grow">${esc(j.titel)}</div>${j.quelle === 'manuell' ? pill('selbst gefunden', 'blue') : pill(j.match + ' %', matchCls(j.match))}</div>
     <div class="small">${esc(j.firma)}${j.ort ? ' · ' + esc(j.ort) : ''}</div>
-    <div class="pills">${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}${j.status !== 'neu' ? pill(STATUS_LABEL[j.status], STATUS_CLS[j.status]) : ''}${j.found === today() && j.status === 'neu' ? pill('neu heute', 'blue') : ''}</div>
+    <div class="pills">${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}${facharztPill(j)}${j.status !== 'neu' ? pill(STATUS_LABEL[j.status], STATUS_CLS[j.status]) : ''}${j.found === today() && j.status === 'neu' ? pill('neu heute', 'blue') : ''}</div>
     ${j.begruendung ? `<div class="small muted mt">${esc(j.begruendung)}</div>` : ''}</a>`;
 }
+
+/* ---------- Automatische Suche (Claude sucht täglich, hier nur laden) ---------- */
+const FEED = 'https://raw.githubusercontent.com/chemischekatze/lebens-app/job-data/jobs.json';
+async function syncAuto(manual = false) {
+  const s = S(); if (!s || ui.busy.auto || (!manual && Date.now() - s.auto.geprueft < 30 * 60000)) return;
+  ui.busy.auto = true; if (manual) rerenderIf('stellen');
+  try {
+    const r = await fetch(FEED, { cache: 'no-cache', signal: AbortSignal.timeout?.(20000) });
+    if (!r.ok) throw new Error(r.status === 404 ? 'Die erste automatische Suche ist noch nicht gelaufen.' : 'Fehler ' + r.status);
+    const feed = await r.json();
+    if (S() !== s) return;
+    if (feed.stand !== s.auto.stand || manual) {
+      const n = L.applyFeed(s, feed);
+      if (n) toast(`${n} neue Stellen automatisch gefunden`, 4000); else if (manual) toast('Liste ist aktuell');
+    } else s.auto.geprueft = Date.now();
+    s.auto.fehler = ''; save();
+  } catch (e) { s.auto.fehler = navigator.onLine ? String(e.message || e) : 'offline'; if (manual) toast(s.auto.fehler, 4000); }
+  finally { ui.busy.auto = false; }
+  // Beim Tippen in Feldern nicht dazwischenfunken
+  if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) rerenderIf('stellen');
+}
+function autoCard(s) {
+  const a = s.auto; const bad = a.quellen.filter((q) => !q.ok); const when = a.stand ? new Date(a.stand) : null;
+  const alt = when && Date.now() - when > 3 * 86400000;
+  return `<div class="card"><h2>🤖 Automatische Suche</h2>
+    <p class="small">Claude sucht von selbst nach neuen Stellen. Sie erscheinen beim Öffnen der App.</p>
+    ${when ? `<p class="small"><b>Letzter Suchlauf: ${esc(when.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))} Uhr</b> · ${s.jobs.filter((j) => j.auto && !j.weg).length} Stellen</p>` : ''}
+    ${alt ? '<div class="banner warn small">Seit über 3 Tagen kein neuer Suchlauf – bitte in Claude bei den geplanten Aufgaben nachsehen.</div>' : ''}
+    ${a.fehler ? `<div class="banner warn small">${esc(a.fehler)}</div>` : ''}
+    ${a.quellen.length ? `<details><summary class="small">Quellen (${a.quellen.length - bad.length} von ${a.quellen.length} erreichbar)</summary><p class="small muted">${a.quellen.map((q) => `${q.ok ? '✅' : '⚠️'} ${esc(q.name)}${q.ok ? ': ' + (+q.anzahl || 0) : ' – nicht erreichbar'}`).join('<br>')}</p></details>` : ''}
+    <button class="secondary block mt" data-act="syncAuto" ${ui.busy.auto ? 'disabled' : ''}>${ui.busy.auto ? 'Lädt …' : '↻ Jetzt aktualisieren'}</button></div>`;
+}
+const facharztPill = (j) => (j.facharzt === 'pflicht' ? pill('Facharzt verlangt', 'bad') : j.facharzt === 'wunsch' ? pill('Facharzt erwünscht', 'warn') : '') + (j.auto && j.geprueft === false ? pill('Anzeige nicht geprüft') : '') + (j.weg ? pill('evtl. nicht mehr online', 'warn') : '');
 
 /* ---------- Ansichten ---------- */
 const views = {};
@@ -98,14 +131,15 @@ views.stellen = () => {
   const links = L.searchLinks(s);
   return `<h1>Stellen</h1><p class="sub">Jobportale + Karriereseiten von ${lines(s.search.firmen).length} Unternehmen, passend zu deinem Profil.</p>
   ${!s.profile.cvText ? '<div class="banner warn">Zuerst im Tab <b>Profil</b> deinen Lebenslauf hinterlegen – dann werden Treffer und Bewerbungen viel besser.</div>' : ''}
-  <div class="card"><h2>🔎 Stellen suchen – kostenlos mit Claude</h2>
+  ${autoCard(s)}
+  <details class="card"><summary>🔎 Zusätzlich mit Claude suchen (StepStone, LinkedIn, alle Firmen)</summary>
     <ol class="steps small"><li>Tippe auf den Knopf: Der komplette Suchauftrag (Profil, Rollen, alle Portale &amp; Firmen) wird kopiert und Claude geöffnet.</li>
       <li>In Claude: falls leer, Text einfügen · <b>Websuche einschalten</b> · senden. Claude sucht ein paar Minuten.</li>
       <li>Claudes Antwort kopieren (Kopieren-Symbol unter der Antwort), zurück in diese App und „Antwort einfügen“.</li></ol>
     <button class="block" data-act="freeSearch">① Suchauftrag kopieren &amp; Claude öffnen</button>
     ${answerBox('② Antwort von Claude einfügen')}
     <p class="small muted">${s.search.lastRun ? 'Letzte Suche: ' + fmtDate(s.search.lastRun) + '. ' : ''}Kostenlos über deinen normalen Claude-Zugang (Gratis-Konto hat ein Tageslimit, mit Abo mehr).</p>
-  </div>
+  </details>
   ${hasKey ? `<div class="card"><h2>⚡ Automatisch per API-Key</h2>
       <div class="row wrap small"><label class="chk"><input type="checkbox" data-change="usePortals" ${ui.usePortals ? 'checked' : ''}> Jobportale</label><label class="chk"><input type="checkbox" data-change="useCompanies" ${ui.useCompanies ? 'checked' : ''}> Firmen-Karriereseiten</label></div>
       <button class="secondary block mt" data-act="search" ${ui.busy.search ? 'disabled' : ''}>${ui.busy.search ? `KI sucht … (${pr ? pr.done + '/' + pr.total + ' Suchrunden' : 'startet'})` : 'Mit einem Tipp suchen (kostet ca. 1–3 €)'}</button>
@@ -123,7 +157,7 @@ views.stellen = () => {
     <div><label>Sortierung</label><select data-change="filter" data-k="sort">${opt('match', 'beste Passung', f.sort)}${opt('neu', 'neueste', f.sort)}${opt('gehalt', 'Gehalt', f.sort)}</select></div>
     <div><label>Gehalt mindestens</label><select data-change="filter" data-k="minSalary">${[0, 70000, 80000, 90000, 100000, 110000].map((x) => opt(x, x ? L.fmtEuro(x) : 'egal', f.minSalary)).join('')}</select></div>
     <div><label>&nbsp;</label><label class="chk"><input type="checkbox" data-change="filterHo" ${f.hoOnly ? 'checked' : ''}> nur mit Homeoffice</label></div>
-  </div><input class="mt" type="search" placeholder="Suchen (Firma, Titel, Ort …)" value="${esc(f.q)}" data-input="filterQ" data-noautofocus="1">
+  </div>${s.profile.facharzt ? '' : `<label class="chk"><input type="checkbox" data-change="filterFa" ${f.ohneFacharzt ? 'checked' : ''}> Stellen ausblenden, die einen Facharzt verlangen</label>`}<input class="mt" type="search" placeholder="Suchen (Firma, Titel, Ort …)" value="${esc(f.q)}" data-input="filterQ" data-noautofocus="1">
   <p class="small muted">${list.length} von ${total} Stellen angezeigt. Gehälter ohne 💶 sind KI-Schätzungen; Stellen ohne Gehaltsangabe werden beim Gehaltsfilter nicht ausgeblendet.</p></div>
   <div id="jobList">${list.map(jobCard).join('') || `<div class="card muted center">${total ? 'Keine Treffer mit diesen Filtern.' : 'Noch keine Stellen – starte oben die Suche.'}</div>`}</div>`;
 };
@@ -200,16 +234,17 @@ views.job = (id) => {
   return `<a class="back" href="#/${['neu', 'verworfen'].includes(j.status) ? 'stellen' : 'bewerbungen'}">‹ Zurück</a>
   <h1 class="jobtitle">${esc(j.titel)}</h1><p class="sub">${esc(j.firma)}${j.ort ? ' · ' + esc(j.ort) : ''}</p>
   <div class="card">
-    <div class="pills">${j.quelle === 'manuell' ? '' : pill('Passung ' + j.match + ' %', matchCls(j.match))}${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}</div>
+    <div class="pills">${j.quelle === 'manuell' ? '' : pill('Passung ' + j.match + ' %', matchCls(j.match))}${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}${facharztPill(j)}</div>
     ${j.begruendung ? `<p class="small">${esc(j.begruendung)}</p>` : ''}
     ${j.beschreibung ? `<p class="small">${esc(j.beschreibung)}</p>` : ''}
+    ${j.volltext ? `<details><summary class="small">Kernpunkte der Anzeige</summary><p class="small pre">${esc(j.volltext)}${j.volltext.length >= 3000 ? ' …' : ''}</p></details>` : ''}
     ${j.anforderungen?.length ? `<details><summary class="small">Anforderungen</summary><ul class="small">${j.anforderungen.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
     <p class="small muted">Quelle: ${link(j.url, j.quelle || 'Anzeige')}${j.datum ? ' · veröffentlicht ' + esc(/^\d{4}-/.test(j.datum) ? fmtDate(j.datum) : j.datum) : ''} · gefunden ${fmtDate(j.found)}</p>
     <a class="btn secondary block" href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener noreferrer">Originalanzeige öffnen ↗</a>
     <div class="grid2 mt"><div><label>Status</label><select data-change="status" data-id="${esc(j.id)}">${STATUSES.map(([k, l]) => opt(k, l, j.status)).join('')}</select></div>
       <div><label>&nbsp;</label>${j.status === 'neu' ? `<button class="secondary block" data-act="setStatus" data-id="${esc(j.id)}" data-s="gemerkt">☆ Merken</button>` : j.status !== 'verworfen' ? `<button class="secondary block" data-act="setStatus" data-id="${esc(j.id)}" data-s="verworfen">Verwerfen</button>` : ''}</div></div>
     <label>Notizen</label><textarea data-input="jobNotes" data-id="${esc(j.id)}" rows="2" placeholder="z. B. Kontakt, Kennziffer, Gesprächstermin">${esc(j.notes)}</textarea>
-    <p class="small muted">Hinweis: Treffer stammen aus einer KI-Websuche. Bitte Details immer in der Originalanzeige prüfen.</p>
+    <p class="small muted">Hinweis: Passung und Merkmale werden automatisch erkannt und können falsch liegen. Bitte Details immer in der Originalanzeige prüfen.</p>
   </div>
   ${ui.appError ? `<div class="banner warn">${esc(ui.appError)}</div>` : ''}
   ${j.app ? appEditor(j) : `<div class="card"><h2>Bewerbung</h2>
@@ -238,6 +273,7 @@ views.profil = () => {
     ${f('strasse', 'Straße, Nr.', p.strasse, 'autocomplete="street-address"')}${f('plzOrt', 'PLZ Ort', p.plzOrt)}
     ${f('telefon', 'Telefon', p.telefon, 'inputmode="tel" autocomplete="tel"')}${f('email', 'E-Mail', p.email, 'inputmode="email" autocomplete="email"')}
     </div>
+    <label>Facharzt</label><select name="facharzt">${opt('0', 'Nein, kein Facharzt', p.facharzt ? '1' : '0')}${opt('1', 'Ja, Facharztanerkennung vorhanden', p.facharzt ? '1' : '0')}</select>
     <label>Berufserfahrung (Kurzform)</label><input name="erfahrung" value="${esc(p.erfahrung)}" data-noautofocus="1">
     <label>Weitere Qualifikationen (Sprachen, Promotion, Studien, Kurse …)</label><textarea name="extras" rows="3" data-noautofocus="1">${esc(p.extras)}</textarea>
     <label>Frühester Eintritt / Kündigungsfrist</label><input name="eintritt" value="${esc(p.eintritt)}" data-noautofocus="1">
@@ -268,6 +304,7 @@ views.profil = () => {
 
   <div class="card small"><h2>Datenschutz</h2><ul>
     <li>Alle Daten (Lebenslauf, Kontaktdaten, Stellen, Bewerbungen) liegen <b>nur lokal auf deinem Gerät</b>. Kein eigener Server, kein Tracking.</li>
+    <li>Die automatische Suche speichert nur Angaben aus öffentlichen Stellenanzeigen auf GitHub – keinen Namen, keinen Lebenslauf. Die Bewertung „passt zu … %“ berechnet dein Gerät.</li>
     <li>Im Gratis-Modus kopierst du den Auftrag (Suchprofil, Lebenslauf, Stelle) selbst in deine Claude-App – dort gelten die Datenschutz-Einstellungen deines Claude-Kontos. Mit API-Key gehen die Daten per HTTPS direkt an Anthropic (USA); API-Daten werden laut Anthropic standardmäßig nicht zum Training verwendet.</li>
     <li>Die Bewerbung selbst verschickst du über deine eigene Mail-App bzw. das Portal der Firma – die App sendet nichts automatisch.</li>
     <li>Keine Patientendaten in den Lebenslauf oder Notizen schreiben.</li></ul>
@@ -322,6 +359,7 @@ A.search = async () => {
   rerenderIf('stellen');
 };
 
+A.syncAuto = () => syncAuto(true);
 A.closeSheet = () => closeSheet();
 const knownList = () => S().jobs.filter((j) => j.status !== 'verworfen').map((j) => `${j.titel} – ${j.firma}`);
 A.freeSearch = () => copyAndOpen(freeSearchPrompt(S(), knownList()), 'Stellensuche');
@@ -428,14 +466,14 @@ A.wipe = async () => {
 /* ---------- Formulare ---------- */
 const F = {};
 const val = (fd, k) => String(fd.get(k) ?? '').trim();
-F.profile = (fd) => { const p = S().profile; for (const k of ['titel', 'name', 'strasse', 'plzOrt', 'telefon', 'email', 'erfahrung', 'extras', 'eintritt']) p[k] = val(fd, k); toast('Gespeichert'); commit(); };
+F.profile = (fd) => { const p = S().profile; for (const k of ['titel', 'name', 'strasse', 'plzOrt', 'telefon', 'email', 'erfahrung', 'extras', 'eintritt']) p[k] = val(fd, k); p.facharzt = val(fd, 'facharzt') === '1'; L.rescore(S()); toast('Gespeichert'); commit(); };
 F.cv = (fd) => { S().profile.cvText = val(fd, 'cvText'); toast('Lebenslauf gespeichert'); commit(); };
 F.search = (fd) => {
   const q = S().search;
   q.wunschgehalt = L.parseSalary(val(fd, 'wunschgehalt')) || 100000;
   for (const k of ['homeoffice', 'regionen', 'rollen', 'firmen', 'portale', 'ausschluss']) q[k] = val(fd, k);
   S().filter.hoOnly = q.homeoffice !== 'egal' && S().filter.hoOnly;
-  toast('Suchprofil gespeichert'); commit();
+  L.rescore(S()); toast('Suchprofil gespeichert'); commit();
 };
 F.revise = (fd, form, submitter) => {
   const id = route().id; const j = findJob(id); if (!j?.app) return;
@@ -467,6 +505,7 @@ C.usePortals = (el) => { ui.usePortals = el.checked; };
 C.useCompanies = (el) => { ui.useCompanies = el.checked; };
 C.filter = (el) => { const f = S().filter; f[el.dataset.k] = el.dataset.k === 'sort' ? el.value : +el.value; commit(); };
 C.batchSel = (el) => { ui.batchSel[el.dataset.id] = el.checked; render(); };
+C.filterFa = (el) => { S().filter.ohneFacharzt = el.checked; commit(); };
 C.filterHo = (el) => { S().filter.hoOnly = el.checked; commit(); };
 C.status = (el) => { const j = findJob(el.dataset.id); if (!j) return; j.status = el.value; if (j.status === 'beworben' && !j.appliedAt) j.appliedAt = today(); commit(); };
 C.cvPdf = async (el) => {
@@ -518,7 +557,8 @@ function bindEvents() {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) { hiddenAt = Date.now(); if (S()) await save(true); return; }
     const st = S()?.settings;
-    if (st?.lockEnabled && hiddenAt && Date.now() - hiddenAt > (st.autoLockMin || 5) * 60000 && !ui.busy.search && !ui.busy.app) location.reload();
+    if (st?.lockEnabled && hiddenAt && Date.now() - hiddenAt > (st.autoLockMin || 5) * 60000 && !ui.busy.search && !ui.busy.app) { location.reload(); return; }
+    syncAuto();
   });
   window.addEventListener('pagehide', () => { if (S()) save(true); });
 }
@@ -533,7 +573,7 @@ function lockScreen() {
   <p id="lockMsg" style="color:var(--bad)"></p>
   <details class="small muted" style="max-width:320px"><summary>Code vergessen?</summary><p>Ohne Code können die Daten nicht entschlüsselt werden. Du kannst alles löschen und neu starten.</p><button class="danger small" data-act="wipe">Alles löschen</button></details></div>`;
 }
-function start() { shell(); render(); requestPersistence(); }
+function start() { shell(); render(); requestPersistence(); syncAuto(); }
 
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
