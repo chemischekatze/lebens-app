@@ -17,7 +17,8 @@ export function buildFeed(funde, alt, jetzt = new Date().toISOString()) {
   for (const r of funde.jobs || []) {
     const titel = txt(r.titel, 160); const firma = txt(r.firma, 100); const url = safeUrl(r.url);
     if (!titel || !firma || !url) { verworfen.push(`${titel || '?'}: Titel, Firma oder Link fehlt`); continue; }
-    if (!isRelevantTitle(titel)) { verworfen.push(`${titel}: Titel passt nicht`); continue; }
+    // An der Anzeige geprüfte Claude-Funde (ohne r.text) nicht am Titel scheitern lassen
+    if ((r.text || r.geprueft !== true) && !isRelevantTitle(titel)) { verworfen.push(`${titel}: Titel passt nicht`); continue; }
     const kern = txt(r.kernpunkte, 1500); const a = analyze(titel, r.text ? stripHtml(r.text) : kern); // voller Text nur zur Auswertung, gespeichert wird der Auszug
     if (a.klinik) { verworfen.push(`${titel}: Klinikstelle`); continue; }
     const j = {

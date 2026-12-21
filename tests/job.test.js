@@ -213,4 +213,6 @@ test('Funde aufbereiten: aussortieren, Dubletten, alte Stellen auslaufen lassen'
   assert.deepEqual(r.feed.jobs.map((j) => j.titel), ['Medical Advisor', 'MSL']);
   assert.equal(r.feed.jobs[0].facharzt, 'pflicht'); assert.equal(r.feed.jobs[0].homeoffice, 'teilweise');
   assert.equal(r.frisch, 1); assert.equal(r.verworfen.length, 3);
+  const g = buildFeed({ jobs: [J({ titel: 'Redakteur (m/w/d)', geprueft: true })] }, null, '2026-12-21T05:00:00Z');
+  assert.equal(g.feed.jobs.length, 1);
 });
