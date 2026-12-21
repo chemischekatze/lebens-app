@@ -28,7 +28,7 @@ export const isRelevantTitle = (t) => !NURSE.test(t || '') && (!!roleOf(t) || /\
 
 const SOFT = /wünschenswert|von vorteil|vorteilhaft|idealerweise|\bgerne?\b|bevorzugt|optional|nice to have|preferred|is a plus|an advantage|ideally|desirable|keine voraussetzung|nicht (zwingend|erforderlich)|kein(e)? facharzt|in weiterbildung|weiterbildung zu[mr]?|angehende|begonnene|oder (vergleichbar|mehrjährig|klinische)/i;
 // Nur Einzahl/Qualifikation zählt – „Austausch mit Fachärzten“ ist keine Anforderung.
-const FA = /fach(arzt|ärztin)(?!en\b)|board[- ]certif|specialist (qualification|certification|training completed)/i;
+const FA = /fach(arzt|ärztin)(?!nen|prax|besuch|zentr|kontakt|gruppe)|board[- ]certif|specialist (qualification|certification|training completed)/i;
 
 export function facharztStatus(title, text) {
   const t = String(title || '');
