@@ -1,5 +1,5 @@
 // Automatische Suche: Anzeigentexte auswerten und Passung nach festen Regeln berechnen (ohne KI, ohne Kosten).
-// Wird vom täglichen Suchlauf (job/auto/fetch-jobs.mjs) und von der App genutzt.
+// Wird von der täglichen Suche (job/auto/build-feed.mjs) und von der App genutzt.
 
 export function stripHtml(h) {
   return String(h || '')

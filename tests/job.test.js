@@ -202,3 +202,13 @@ test('Aufträge sagen klar „kein Facharzt“ und enthalten den Anzeigentext', 
   assert.ok(freeAppsPrompt(s, s.jobs).includes('Approbation erforderlich, Homeoffice möglich'));
   s.profile.facharzt = true; assert.ok(!freeSearchPrompt(s).includes('KEIN Facharzt'));
 });
+
+import { buildFeed } from '../job/auto/build-feed.mjs';
+test('Funde aufbereiten: aussortieren, Dubletten, alte Stellen auslaufen lassen', () => {
+  const J = (o) => ({ titel: 'Medical Advisor', firma: 'A', url: 'https://a.de/1', kernpunkte: 'Homeoffice möglich', ...o });
+  const alt = { jobs: [{ ...J({ titel: 'MSL', url: 'https://a.de/2' }), gesehen: '2026-12-15' }, { ...J({ titel: 'MSL Alt', url: 'https://a.de/3' }), gesehen: '2026-11-01' }, { ...J({ titel: 'MSL Weg', url: 'https://a.de/4' }), gesehen: '2026-12-20' }] };
+  const r = buildFeed({ abgelaufen: ['https://a.de/4'], jobs: [J({ geprueft: false }), J({ geprueft: true, facharzt: 'pflicht' }), J({ url: '' }), J({ titel: 'Pflegefachkraft', url: 'https://a.de/9' }), J({ titel: 'Assistenzarzt Chirurgie', firma: 'Klinik X', url: 'https://a.de/8' })] }, alt, '2026-12-21T05:00:00Z');
+  assert.deepEqual(r.feed.jobs.map((j) => j.titel), ['Medical Advisor', 'MSL']);
+  assert.equal(r.feed.jobs[0].facharzt, 'pflicht'); assert.equal(r.feed.jobs[0].homeoffice, 'teilweise');
+  assert.equal(r.frisch, 1); assert.equal(r.verworfen.length, 3);
+});

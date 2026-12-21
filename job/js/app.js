@@ -87,7 +87,7 @@ function jobCard(j) {
     ${j.begruendung ? `<div class="small muted mt">${esc(j.begruendung)}</div>` : ''}</a>`;
 }
 
-/* ---------- Automatische Suche (täglich auf GitHub, hier nur laden) ---------- */
+/* ---------- Automatische Suche (Claude sucht täglich, hier nur laden) ---------- */
 const FEED = 'https://raw.githubusercontent.com/chemischekatze/lebens-app/job-data/jobs.json';
 async function syncAuto(manual = false) {
   const s = S(); if (!s || ui.busy.auto || (!manual && Date.now() - s.auto.geprueft < 30 * 60000)) return;
@@ -111,14 +111,14 @@ function autoCard(s) {
   const a = s.auto; const bad = a.quellen.filter((q) => !q.ok); const when = a.stand ? new Date(a.stand) : null;
   const alt = when && Date.now() - when > 3 * 86400000;
   return `<div class="card"><h2>🤖 Automatische Suche</h2>
-    <p class="small">Läuft jeden Morgen von selbst, kostenlos. Neue Stellen erscheinen beim Öffnen der App.</p>
+    <p class="small">Claude sucht von selbst nach neuen Stellen. Sie erscheinen beim Öffnen der App.</p>
     ${when ? `<p class="small"><b>Letzter Suchlauf: ${esc(when.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))} Uhr</b> · ${s.jobs.filter((j) => j.auto && !j.weg).length} Stellen</p>` : ''}
-    ${alt ? '<div class="banner warn small">Seit über 3 Tagen kein neuer Suchlauf – bitte auf GitHub unter „Actions“ nachsehen.</div>' : ''}
+    ${alt ? '<div class="banner warn small">Seit über 3 Tagen kein neuer Suchlauf – bitte in Claude bei den geplanten Aufgaben nachsehen.</div>' : ''}
     ${a.fehler ? `<div class="banner warn small">${esc(a.fehler)}</div>` : ''}
     ${a.quellen.length ? `<details><summary class="small">Quellen (${a.quellen.length - bad.length} von ${a.quellen.length} erreichbar)</summary><p class="small muted">${a.quellen.map((q) => `${q.ok ? '✅' : '⚠️'} ${esc(q.name)}${q.ok ? ': ' + (+q.anzahl || 0) : ' – nicht erreichbar'}`).join('<br>')}</p></details>` : ''}
     <button class="secondary block mt" data-act="syncAuto" ${ui.busy.auto ? 'disabled' : ''}>${ui.busy.auto ? 'Lädt …' : '↻ Jetzt aktualisieren'}</button></div>`;
 }
-const facharztPill = (j) => (j.facharzt === 'pflicht' ? pill('Facharzt verlangt', 'bad') : j.facharzt === 'wunsch' ? pill('Facharzt erwünscht', 'warn') : '') + (j.weg ? pill('evtl. nicht mehr online', 'warn') : '');
+const facharztPill = (j) => (j.facharzt === 'pflicht' ? pill('Facharzt verlangt', 'bad') : j.facharzt === 'wunsch' ? pill('Facharzt erwünscht', 'warn') : '') + (j.auto && j.geprueft === false ? pill('Anzeige nicht geprüft') : '') + (j.weg ? pill('evtl. nicht mehr online', 'warn') : '');
 
 /* ---------- Ansichten ---------- */
 const views = {};
@@ -237,7 +237,7 @@ views.job = (id) => {
     <div class="pills">${j.quelle === 'manuell' ? '' : pill('Passung ' + j.match + ' %', matchCls(j.match))}${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}${facharztPill(j)}</div>
     ${j.begruendung ? `<p class="small">${esc(j.begruendung)}</p>` : ''}
     ${j.beschreibung ? `<p class="small">${esc(j.beschreibung)}</p>` : ''}
-    ${j.volltext ? `<details><summary class="small">Anzeigentext</summary><p class="small pre">${esc(j.volltext)}${j.volltext.length >= 3000 ? ' …' : ''}</p></details>` : ''}
+    ${j.volltext ? `<details><summary class="small">Kernpunkte der Anzeige</summary><p class="small pre">${esc(j.volltext)}${j.volltext.length >= 3000 ? ' …' : ''}</p></details>` : ''}
     ${j.anforderungen?.length ? `<details><summary class="small">Anforderungen</summary><ul class="small">${j.anforderungen.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
     <p class="small muted">Quelle: ${link(j.url, j.quelle || 'Anzeige')}${j.datum ? ' · veröffentlicht ' + esc(/^\d{4}-/.test(j.datum) ? fmtDate(j.datum) : j.datum) : ''} · gefunden ${fmtDate(j.found)}</p>
     <a class="btn secondary block" href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener noreferrer">Originalanzeige öffnen ↗</a>
@@ -304,7 +304,7 @@ views.profil = () => {
 
   <div class="card small"><h2>Datenschutz</h2><ul>
     <li>Alle Daten (Lebenslauf, Kontaktdaten, Stellen, Bewerbungen) liegen <b>nur lokal auf deinem Gerät</b>. Kein eigener Server, kein Tracking.</li>
-    <li>Die tägliche automatische Suche läuft auf GitHub und speichert dort nur öffentliche Stellenanzeigen – nichts über dich. Die Bewertung „passt zu … %“ berechnet dein Gerät.</li>
+    <li>Die automatische Suche speichert nur Angaben aus öffentlichen Stellenanzeigen auf GitHub – keinen Namen, keinen Lebenslauf. Die Bewertung „passt zu … %“ berechnet dein Gerät.</li>
     <li>Im Gratis-Modus kopierst du den Auftrag (Suchprofil, Lebenslauf, Stelle) selbst in deine Claude-App – dort gelten die Datenschutz-Einstellungen deines Claude-Kontos. Mit API-Key gehen die Daten per HTTPS direkt an Anthropic (USA); API-Daten werden laut Anthropic standardmäßig nicht zum Training verwendet.</li>
     <li>Die Bewerbung selbst verschickst du über deine eigene Mail-App bzw. das Portal der Firma – die App sendet nichts automatisch.</li>
     <li>Keine Patientendaten in den Lebenslauf oder Notizen schreiben.</li></ul>

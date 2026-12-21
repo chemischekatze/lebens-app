@@ -9,6 +9,9 @@ Kein API-Key nötig: Die App schreibt den kompletten Auftrag, kopiert ihn und ö
 - **Ohne KI:** fertige Suchlinks je Portal/Firma und Stellen per Link von Hand speichern.
 Optional: Mit eigenem Claude-API-Key geht alles zusätzlich mit einem Tipp (kostet nach Verbrauch).
 
+## Automatische Suche
+Claude sucht als geplante Aufgabe (Ablauf: `auto/ANLEITUNG.md`) und legt öffentliche Stellendaten als `jobs.json` im Branch `job-data` ab. Die App lädt sie beim Öffnen und bewertet sie auf dem Gerät; Stellen mit Facharztpflicht sind standardmäßig ausgeblendet. Die Suche verbraucht Kontingent des Claude-Abos.
+
 ## Was sie kann
 - **Stellensuche per KI-Websuche** über Jobportale (StepStone, Indeed, LinkedIn, XING, Arbeitsagentur, Ärzteblatt, praktischArzt …) und die Karriereseiten von ~37 Pharma-, Medtech- und CRO-Firmen (Roche, Sanofi, Novartis, Bayer, Boehringer, Pfizer, MSD, AbbVie, AstraZeneca, GSK, DePuy Synthes, Stryker, IQVIA …). Listen sind im Profil frei editierbar.
 - Jede Stelle bekommt **Passung (%)**, Homeoffice-Info, Gehalt (aus der Anzeige oder als markierte Schätzung) und eine ehrliche Begründung. Filter: Mindest-Match, nur Homeoffice, Mindestgehalt, Freitext.

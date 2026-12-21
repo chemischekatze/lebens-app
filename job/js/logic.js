@@ -155,7 +155,7 @@ export function normalizeJob(r, date = today()) {
     bewerbungsweg: ['portal', 'email'].includes(r.bewerbungsweg) ? r.bewerbungsweg : 'unbekannt',
     kontaktEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(r.kontaktEmail || '').trim()) ? String(r.kontaktEmail).trim() : '',
     facharzt: ['pflicht', 'wunsch', 'nein'].includes(r.facharzt) ? r.facharzt : 'unbekannt',
-    volltext: String(r.volltext || '').slice(0, 3000), auto: !!r.auto,
+    volltext: String(r.volltext || '').slice(0, 3000), auto: !!r.auto, geprueft: r.geprueft === true,
     fakten: r.auto ? { rolle: r.rolle || '', arzt: !!r.arzt, ortho: !!r.ortho, klinik: !!r.klinik, jahre: +r.jahre || 0 } : null,
     found: date, status: 'neu', app: null, appliedAt: null, notes: '',
   };
@@ -174,6 +174,7 @@ export function mergeJobs(existing, incoming, date = today()) {
       if (!hit.gehaltSchaetzung && j.gehaltSchaetzung) hit.gehaltSchaetzung = j.gehaltSchaetzung;
       if (!hit.anforderungen?.length && j.anforderungen.length) hit.anforderungen = j.anforderungen;
       if (j.facharzt !== 'unbekannt') hit.facharzt = j.facharzt;
+      if (j.auto) hit.geprueft = j.geprueft;
       if (j.volltext) hit.volltext = j.volltext;
       if (hit.auto && j.auto) { hit.match = j.match; hit.begruendung = j.begruendung; }
       hit.lastSeen = date; updated++;
