@@ -1,5 +1,6 @@
 // Reine Logik der Job-App (ohne DOM) – testbar mit `npm test`.
-export const APP_VERSION = '1.1.0';
+import { scoreJob } from './auto.js';
+export const APP_VERSION = '1.2.0';
 
 export const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -49,7 +50,7 @@ export function defaultState() {
     createdAt: today(),
     profile: {
       name: '', titel: '', strasse: '', plzOrt: '', telefon: '', email: '',
-      erfahrung: '1,5 Jahre Weiterbildung Orthopädie und Unfallchirurgie (Assistenzarzt)',
+      erfahrung: '1,5 Jahre Weiterbildung Orthopädie und Unfallchirurgie (Assistenzarzt)', facharzt: false,
       extras: '', cvText: '', cvPdf: null, eintritt: 'nach Absprache unter Berücksichtigung meiner Kündigungsfrist',
     },
     search: {
@@ -57,7 +58,8 @@ export function defaultState() {
       rollen: DEFAULT_ROLES, firmen: DEFAULT_COMPANIES, portale: DEFAULT_PORTALS, ausschluss: '',
       lastRun: null,
     },
-    filter: { minMatch: 50, hoOnly: false, minSalary: 0, sort: 'match', q: '' },
+    filter: { minMatch: 50, hoOnly: false, minSalary: 0, sort: 'match', q: '', ohneFacharzt: true },
+    auto: { stand: '', geprueft: 0, quellen: [], neu: 0, fehler: '' },
     settings: { apiKey: '', lockEnabled: false, autoLockMin: 5 },
     jobs: [],
   };
@@ -152,6 +154,9 @@ export function normalizeJob(r, date = today()) {
     match: Math.max(0, Math.min(100, Math.round(+r.match || 0))), begruendung: str(r.begruendung, 500),
     bewerbungsweg: ['portal', 'email'].includes(r.bewerbungsweg) ? r.bewerbungsweg : 'unbekannt',
     kontaktEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(r.kontaktEmail || '').trim()) ? String(r.kontaktEmail).trim() : '',
+    facharzt: ['pflicht', 'wunsch', 'nein'].includes(r.facharzt) ? r.facharzt : 'unbekannt',
+    volltext: String(r.volltext || '').slice(0, 3000), auto: !!r.auto,
+    fakten: r.auto ? { rolle: r.rolle || '', arzt: !!r.arzt, ortho: !!r.ortho, klinik: !!r.klinik, jahre: +r.jahre || 0 } : null,
     found: date, status: 'neu', app: null, appliedAt: null, notes: '',
   };
 }
@@ -168,6 +173,9 @@ export function mergeJobs(existing, incoming, date = today()) {
       if (hit.homeoffice === 'unbekannt' && j.homeoffice !== 'unbekannt') hit.homeoffice = j.homeoffice;
       if (!hit.gehaltSchaetzung && j.gehaltSchaetzung) hit.gehaltSchaetzung = j.gehaltSchaetzung;
       if (!hit.anforderungen?.length && j.anforderungen.length) hit.anforderungen = j.anforderungen;
+      if (j.facharzt !== 'unbekannt') hit.facharzt = j.facharzt;
+      if (j.volltext) hit.volltext = j.volltext;
+      if (hit.auto && j.auto) { hit.match = j.match; hit.begruendung = j.begruendung; }
       hit.lastSeen = date; updated++;
     } else { items.unshift(j); added++; }
   }
@@ -193,6 +201,7 @@ export function filterJobs(items, f = {}) {
     if (j.status === 'verworfen' && f.status !== 'verworfen') return false;
     if (f.status && j.status !== f.status) return false;
     if (j.quelle !== 'manuell' && (+f.minMatch || 0) > j.match) return false;
+    if (f.ohneFacharzt && j.facharzt === 'pflicht' && j.status === 'neu') return false;
     if (f.hoOnly && !['remote', 'teilweise'].includes(j.homeoffice)) return false;
     if (+f.minSalary) { const s = salaryOf(j); if (s && s < +f.minSalary) return false; }
     if (q && !normKey(`${j.titel} ${j.firma} ${j.ort} ${j.beschreibung}`).includes(q)) return false;
@@ -306,4 +315,25 @@ export function manualJob(state, { titel, firma, url, ort = '' }, date = today()
   const j = state.jobs.find((x) => x.url === safeUrl(url));
   if (j && j.status === 'neu') j.status = 'gemerkt';
   return m.added ? j : null;
+}
+
+/* ---------- Automatische Suche: Tagesliste übernehmen ---------- */
+export function applyFeed(state, feed, date = today()) {
+  if (!feed || !Array.isArray(feed.jobs)) throw new Error('Liste nicht lesbar');
+  const incoming = feed.jobs.map((j) => ({ ...j, ...scoreJob(j, state), auto: true, bewerbungsweg: 'unbekannt', beschreibung: '' }));
+  const m = mergeJobs(state.jobs, incoming, date);
+  // Nicht mehr gelistete automatische Treffer: unbearbeitete entfernen, bearbeitete nur markieren.
+  const urls = new Set(incoming.map((j) => jobKey(j).urlKey)); const keys = new Set(incoming.map((j) => jobKey(j).tKey));
+  state.jobs = m.items.filter((j) => {
+    if (!j.auto) return true;
+    const k = jobKey(j); j.weg = !urls.has(k.urlKey) && !keys.has(k.tKey);
+    return !(j.weg && j.status === 'neu');
+  });
+  state.auto = { stand: feed.stand || '', geprueft: Date.now(), quellen: Array.isArray(feed.quellen) ? feed.quellen : [], neu: m.added, fehler: '' };
+  return m.added;
+}
+
+// Nach Profiländerung (z. B. Homeoffice-Wunsch) automatische Treffer neu bewerten
+export function rescore(state) {
+  for (const j of state.jobs) if (j.auto) Object.assign(j, scoreJob({ ...j, ...j.fakten }, state));
 }

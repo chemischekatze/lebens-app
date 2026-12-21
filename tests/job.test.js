@@ -151,3 +151,54 @@ test('Suchlinks, Claude-Link, manuelle Stelle', () => {
   assert.equal(L.manualJob(s, { titel: 'MSL', firma: 'Novartis', url: 'https://novartis.com/job/1' }), null);
   assert.equal(L.filterJobs(s.jobs, { minMatch: 75 }).length, 1);
 });
+
+import * as Auto from '../job/js/auto.js';
+
+test('Facharzt-Erkennung: Pflicht, Wunsch, nur erwähnt', () => {
+  const f = Auto.facharztStatus;
+  assert.equal(f('Medical Advisor', 'Sie sind Facharzt für Orthopädie und Unfallchirurgie.'), 'pflicht');
+  assert.equal(f('Medical Advisor', 'Abgeschlossenes Medizinstudium. Facharzt ist von Vorteil.'), 'wunsch');
+  assert.equal(f('Gutachter', 'Facharzt oder Arzt in Weiterbildung im Bereich Chirurgie'), 'wunsch');
+  assert.equal(f('MSL', 'Wissenschaftlicher Austausch mit Fachärzten und Fachärztinnen.'), 'nein');
+  assert.equal(f('Facharzt (m/w/d) Orthopädie', ''), 'pflicht');
+  assert.equal(f('Assistenzarzt / Facharzt (m/w/d)', ''), 'nein');
+  assert.equal(f('Oberarzt Chirurgie', ''), 'pflicht');
+});
+
+test('Anzeigen auswerten: Homeoffice, Jahre, Gehalt, irrelevante Titel', () => {
+  assert.equal(Auto.homeofficeOf('Bis zu 60 % mobiles Arbeiten'), 'teilweise');
+  assert.equal(Auto.homeofficeOf('100% remote'), 'remote');
+  assert.equal(Auto.homeofficeOf('Kein Homeoffice möglich'), 'nein');
+  assert.equal(Auto.yearsRequired('Mindestens 5 Jahre Erfahrung in der Industrie'), 5);
+  assert.equal(Auto.yearsRequired('2-3 years of experience'), 2);
+  assert.equal(Auto.yearsRequired('Wir feiern 100 Jahre Firmengeschichte'), 0);
+  assert.equal(Auto.salaryText('Gehalt: 85.000 € bis 105.000 € brutto'), '85.000 – 105.000 €');
+  assert.equal(Auto.salaryText('Tel. 069 12.345 - 67.890'), '');
+  for (const t of ['Pflegefachkraft MDK', 'Medizinische Fachangestellte Studien', 'Tierarzt (m/w/d)']) assert.equal(Auto.isRelevantTitle(t), false, t);
+  for (const t of ['Medical Science Liaison Osteologie', 'Arzt (m/w/d) Homeoffice', 'Drug Safety Physician']) assert.equal(Auto.isRelevantTitle(t), true, t);
+  assert.equal(Auto.stripHtml('<p>A &amp; B</p><ul><li>eins</li></ul>'), 'A & B\n• eins');
+});
+
+const feedJob = (o = {}) => { const j = { titel: 'Medical Advisor Orthopädie', firma: 'Roche', ort: 'Berlin', url: 'https://x.de/1', quelle: 'Karriereseite Roche', datum: '2026-12-20', volltext: 'Approbation erforderlich, Homeoffice möglich', ...o }; return { ...j, ...Auto.analyze(j.titel, j.volltext) }; };
+
+test('Automatische Liste: Facharztstellen ausgeblendet, eigene Bearbeitung bleibt, Verschwundenes wird entfernt/markiert', () => {
+  const s = L.defaultState();
+  const a = feedJob(); const b = feedJob({ titel: 'MSL', url: 'https://x.de/2', volltext: 'Facharztanerkennung zwingend' }); const c = feedJob({ titel: 'Medical Writer', url: 'https://x.de/3' });
+  assert.equal(L.applyFeed(s, { stand: '1', quellen: [], jobs: [a, b, c] }), 3);
+  const by = (t) => s.jobs.find((j) => j.titel === t);
+  assert.ok(by('Medical Advisor Orthopädie').match >= 80); assert.ok(by('MSL').match <= 15);
+  assert.deepEqual(L.filterJobs(s.jobs, { ohneFacharzt: true }).some((j) => j.titel === 'MSL'), false);
+  s.profile.facharzt = true; L.rescore(s); assert.ok(by('MSL').match > 15);
+  by('Medical Advisor Orthopädie').status = 'gemerkt'; by('Medical Advisor Orthopädie').notes = 'wichtig';
+  assert.equal(L.applyFeed(s, { stand: '2', quellen: [], jobs: [b] }), 0);
+  assert.equal(by('Medical Writer'), undefined);
+  assert.equal(by('Medical Advisor Orthopädie').weg, true); assert.equal(by('Medical Advisor Orthopädie').notes, 'wichtig');
+  assert.throws(() => L.applyFeed(s, {}));
+});
+
+test('Aufträge sagen klar „kein Facharzt“ und enthalten den Anzeigentext', () => {
+  const s = state(); L.applyFeed(s, { stand: '1', jobs: [feedJob()] });
+  for (const p of [freeSearchPrompt(s), freeAppsPrompt(s, s.jobs)]) assert.ok(p.includes('KEIN Facharzt'));
+  assert.ok(freeAppsPrompt(s, s.jobs).includes('Approbation erforderlich, Homeoffice möglich'));
+  s.profile.facharzt = true; assert.ok(!freeSearchPrompt(s).includes('KEIN Facharzt'));
+});

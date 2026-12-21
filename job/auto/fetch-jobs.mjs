@@ -35,7 +35,7 @@ async function arbeitsagentur() {
   const found = new Map(); let fehler = '';
   for (const was of cfg.begriffe) {
     try {
-      const r = await getJson(`${BA}/jobs?${new URLSearchParams({ was, angebotsart: 1, page: 1, size: 100, veroeffentlichtseit: MAX_AGE })}`, BAH);
+      const r = await getJson(`${BA}/app/jobs?${new URLSearchParams({ was, angebotsart: 1, page: 1, size: 100, veroeffentlichtseit: MAX_AGE })}`, BAH);
       for (const s of r.stellenangebote || []) if (s.refnr && isRelevantTitle(s.titel || s.beruf)) found.set(s.refnr, s);
     } catch (e) { fehler = e.message; }
     await sleep(250);
