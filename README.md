@@ -20,6 +20,9 @@ Hinweis: Im Repository liegt nur Programmcode – deine Daten bleiben ausschlie�
 - KI-Funktionen (Essensfoto, News, Rezeptideen) nur mit eigenem Claude-API-Key, nur auf Knopfdruck, direkt an api.anthropic.com.
 - Regelmäßig Backup exportieren (Einstellungen → Daten).
 
+## Weitere App: Job
+Im Ordner `job/` liegt die separate App **Job** (Stellensuche + Bewerbungen) – siehe `job/README.md`. Adresse: `…/lebens-app/job/`.
+
 ## Entwicklung
 - Kein Build-Schritt. Lokal starten: `python3 -m http.server 8765` → http://localhost:8765
 - Tests: `npm test` (Logik: Trainingsplan, Ernährung, Import, Einkaufsliste …)
