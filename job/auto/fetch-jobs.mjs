@@ -9,17 +9,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = new Date().toISOString().slice(0, 10);
 const jobs = new Map(); const quellen = [];
 
-async function getJson(url, opts = {}) {
+async function getJson(url, opts = {}, versuche = 2) {
   for (let i = 0; ; i++) {
     try {
       const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(25000), headers: { accept: 'application/json', ...opts.headers } });
       if (!r.ok) {
-        const e = new Error(`HTTP ${r.status} ${stripHtml(await r.text()).replace(/\s+/g, ' ').slice(0, 80)}`.trim()); e.status = r.status; e.wait = Math.min(60, +r.headers.get('retry-after') || 0) * 1000; throw e;
+        const e = new Error(`HTTP ${r.status} ${stripHtml(await r.text()).replace(/\s+/g, ' ').slice(0, 80)}`.trim()); e.status = r.status; e.wait = Math.min(15, +r.headers.get('retry-after') || 0) * 1000; throw e;
       }
       return await r.json();
     } catch (e) {
-      if (i >= 2 || (e.status >= 400 && e.status < 500 && e.status !== 429)) throw e;
-      await sleep(e.wait || (e.status === 429 ? 8000 : 1500) * (i + 1)); // Bremsen der Seiten respektieren
+      if (i >= versuche - 1 || (e.status >= 400 && e.status < 500 && e.status !== 429)) throw e;
+      await sleep(e.wait || (e.status === 429 ? 5000 : 1500) * (i + 1)); // Bremsen der Seiten respektieren
     }
   }
 }
@@ -77,7 +77,11 @@ async function workday([firma, tenant, wd, site]) {
 }
 
 // Karriereseiten nacheinander: höflich und ohne die gemeinsame Bremse des Anbieters auszulösen
-await Promise.all([arbeitsagentur(), (async () => { for (const w of cfg.workday) { await workday(w); await sleep(1000); } })()]);
+await Promise.all([arbeitsagentur(), (async () => { let gebremst = 0; for (const w of cfg.workday) {
+  // Drei Firmen in Folge abgelehnt: Anbieter sperrt gerade – nicht weiter anklopfen, morgen neuer Versuch
+  if (gebremst >= 3) { quellen.push({ name: w[0], ok: false, anzahl: 0, fehler: 'übersprungen (Anbieter bremst)' }); continue; }
+  await workday(w); gebremst = /HTTP 429/.test(quellen.findLast((q) => q.name === w[0])?.fehler || '') ? gebremst + 1 : 0; await sleep(800);
+} })()]);
 
 // Bestes zuerst, reine Klinikstellen und irrelevante Treffer raus
 const rang = (j) => (j.rolle ? 4 : 0) + (j.homeoffice !== 'unbekannt' ? 2 : 0) + (j.arzt ? 1 : 0) + (j.ortho ? 1 : 0) - (j.facharzt === 'pflicht' ? 4 : 0);
