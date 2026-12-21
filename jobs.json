@@ -1,6 +1,6 @@
 {
  "v": 1,
- "stand": "2026-12-21T22:45:25.518Z",
+ "stand": "2026-12-21T22:45:38.170Z",
  "quellen": [
   {
    "name": "Arbeitsagentur",
@@ -1008,6 +1008,25 @@
    "gehalt": "TV-L Entgeltgruppe 15",
    "arzt": true,
    "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-21"
+  },
+  {
+   "titel": "Ärztliche:r Berater:in Medizinische KI & Produktvalidierung (m/w/d)",
+   "firma": "Medical AI Analytics and Information GmbH",
+   "ort": "remote oder Berlin",
+   "url": "https://www.stepstone.de/stellenangebote--Aerztliche-r-Berater-in-Medizinische-KI-Produktvalidierung-m-w-d-Berlin-Medical-AI-Analytics-and-Information-GmbH--14773262-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-19",
+   "volltext": "KI-Ergebnisse medizinisch prüfen, Modelle anhand von Fallbeispielen bewerten, Validierungsstandards und Testdaten aufbauen, Produktteam beraten. Anforderungen: Humanmedizin mit Approbation, mindestens 2 Jahre klinische Erfahrung in einer Akutklinik, Deutsch C1, gutes Englisch, keine Programmierkenntnisse nötig. Voll- oder Teilzeit, auch auf Honorarbasis, ab sofort.",
+   "rolle": "",
+   "facharzt": "nein",
+   "homeoffice": "remote",
+   "jahre": 2,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": true,
    "ortho": false,
    "geprueft": true,
    "gesehen": "2026-12-21"
