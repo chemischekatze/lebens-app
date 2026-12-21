@@ -1,6 +1,6 @@
 # Tägliche automatische Stellensuche (Anleitung für Claude)
 
-Ziel: aktuelle Stellen in Deutschland für einen Arzt **ohne Facharzt** (ca. 1,5 Jahre Unfallchirurgie) außerhalb der Klinik, möglichst mit Homeoffice, Ziel ca. 100.000 €.
+Ziel: aktuelle Stellen in Deutschland für Ärzt:innen **ohne Facharzt** außerhalb der Klinik, möglichst mit Homeoffice.
 
 **Dieses Repository ist öffentlich.** Nur Angaben aus öffentlichen Stellenanzeigen speichern, niemals Name, Lebenslauf oder andere persönliche Daten.
 
