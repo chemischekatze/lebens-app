@@ -13,11 +13,13 @@ async function getJson(url, opts = {}) {
   for (let i = 0; ; i++) {
     try {
       const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(25000), headers: { accept: 'application/json', ...opts.headers } });
-      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      if (!r.ok) {
+        const e = new Error(`HTTP ${r.status} ${stripHtml(await r.text()).replace(/\s+/g, ' ').slice(0, 80)}`.trim()); e.status = r.status; e.wait = Math.min(60, +r.headers.get('retry-after') || 0) * 1000; throw e;
+      }
       return await r.json();
     } catch (e) {
       if (i >= 2 || (e.status >= 400 && e.status < 500 && e.status !== 429)) throw e;
-      await sleep(1500 * (i + 1));
+      await sleep(e.wait || (e.status === 429 ? 8000 : 1500) * (i + 1)); // Bremsen der Seiten respektieren
     }
   }
 }
@@ -59,7 +61,7 @@ async function workday([firma, tenant, wd, site]) {
     for (const searchText of cfg.workdayBegriffe) {
       const r = await getJson(`${api}/jobs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText }) });
       for (const p of r.jobPostings || []) if (p.externalPath && isRelevantTitle(p.title)) hits.set(p.externalPath, p);
-      await sleep(250);
+      await sleep(1200);
     }
     for (const p of [...hits.values()].slice(0, 60)) {
       try {
@@ -68,13 +70,14 @@ async function workday([firma, tenant, wd, site]) {
         if (!/germany|deutschland/i.test(`${i.country?.descriptor || ''} ${orte}`)) continue;
         add({ titel: i.title || p.title, firma, ort: orte.slice(0, 120), url: i.externalUrl || `${host}/${site}${p.externalPath}`, quelle: 'Karriereseite ' + firma, datum: i.startDate || '' }, i.jobDescription); n++;
       } catch { /* einzelne Anzeige überspringen */ }
-      await sleep(150);
+      await sleep(700);
     }
     quellen.push({ name: firma, ok: true, anzahl: n });
   } catch (e) { quellen.push({ name: firma, ok: false, anzahl: n, fehler: e.message }); }
 }
 
-await Promise.all([arbeitsagentur(), (async () => { for (let i = 0; i < cfg.workday.length; i += 4) await Promise.all(cfg.workday.slice(i, i + 4).map(workday)); })()]);
+// Karriereseiten nacheinander: höflich und ohne die gemeinsame Bremse des Anbieters auszulösen
+await Promise.all([arbeitsagentur(), (async () => { for (const w of cfg.workday) { await workday(w); await sleep(1000); } })()]);
 
 // Bestes zuerst, reine Klinikstellen und irrelevante Treffer raus
 const rang = (j) => (j.rolle ? 4 : 0) + (j.homeoffice !== 'unbekannt' ? 2 : 0) + (j.arzt ? 1 : 0) + (j.ortho ? 1 : 0) - (j.facharzt === 'pflicht' ? 4 : 0);
