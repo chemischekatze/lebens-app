@@ -1,0 +1,206 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../js/logic.js';
+import { RECIPES, FOODS } from '../js/data.js';
+
+const st = () => L.seedState(L.defaultState());
+
+test('Datumsfunktionen', () => {
+  assert.equal(L.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(L.addDays('2027-03-28', 1), '2027-03-29'); // Zeitumstellung
+  assert.equal(L.daysBetween('2026-12-21', '2027-06-13'), 174);
+  assert.equal(L.weekday('2026-12-21'), 0); // Montag
+  assert.equal(L.weekday('2026-12-27'), 6); // Sonntag
+  assert.equal(L.weekStart('2026-12-24'), '2026-12-21');
+});
+
+test('Phasen rückwärts vom Renntag', () => {
+  const p = { raceDate: '2027-06-13' };
+  assert.equal(L.phaseFor(p, '2027-06-13').key, 'race');
+  assert.equal(L.phaseFor(p, '2027-06-10').key, 'taper');
+  assert.equal(L.phaseFor(p, '2027-05-01').key, 'peak');
+  assert.equal(L.phaseFor(p, '2027-02-01').key, 'build');
+  assert.equal(L.phaseFor(p, '2026-12-21').key, 'base');
+  assert.equal(L.phaseFor(p, '2026-03-01').key, 'offseason');
+  assert.equal(L.phaseFor(p, '2027-06-20').key, 'recovery');
+});
+
+test('Trainingsplan: sinnvolle Wochenumfänge in jeder Phase', () => {
+  const s = st();
+  for (let d = '2026-12-21'; d <= '2027-06-13'; d = L.addDays(d, 1)) {
+    const plan = L.planForDate(s, d);
+    assert.ok(plan.sessions.length >= 1, d);
+    for (const x of plan.sessions) {
+      assert.ok(Number.isFinite(x.min) && x.min >= 0, d + ' min');
+      assert.ok(x.title && typeof x.desc === 'string', d + ' text');
+    }
+  }
+  // Peak-Woche ≈ max. Stunden
+  const ws = L.weekStart('2027-04-26');
+  let m = 0; for (let i = 0; i < 7; i++) m += L.trainingMinutes(s, L.addDays(ws, i));
+  assert.ok(m / 60 > 9 && m / 60 < 14, 'Peak-Woche ' + m / 60);
+});
+
+test('Dienste passen den Plan an', () => {
+  const s = st(); const d = '2027-03-06'; // Samstag
+  const normal = L.trainingMinutes(s, d);
+  s.shifts[d] = 'nacht';
+  assert.ok(L.trainingMinutes(s, d) <= 15 && normal > 120);
+  s.shifts[d] = 'frueh';
+  assert.ok(L.trainingMinutes(s, d) <= 75);
+  s.shifts[d] = 'post';
+  assert.equal(L.planForDate(s, d).sessions[0].sport, 'mob');
+});
+
+test('Tag tauschen und rückgängig', () => {
+  const s = st(); const a = '2027-03-06', b = '2027-03-08';
+  const ta = L.basePlan(s, a).sessions[0].title, tb = L.basePlan(s, b).sessions[0].title;
+  L.swapTraining(s, a, b);
+  assert.equal(L.basePlan(s, a).sessions[0].title, tb);
+  assert.equal(L.basePlan(s, b).sessions[0].title, ta);
+  L.swapTraining(s, a, b);
+  assert.deepEqual(s.trainingSwaps, {});
+});
+
+test('Ernährungsziele plausibel', () => {
+  const s = st();
+  const t = L.nutritionTargets(s, '2027-03-06');
+  assert.ok(t.kcal > 2500 && t.kcal < 5500, t.kcal);
+  assert.equal(t.kcal, t.protein * 4 + t.fat * 9 + t.carbs * 4);
+  assert.ok(t.carbs >= 75 * 3);
+  s.shifts['2027-03-06'] = 'nacht';
+  assert.ok(L.nutritionTargets(s, '2027-03-06').kcal < t.kcal);
+});
+
+test('Alle Rezepte referenzieren existierende Lebensmittel', () => {
+  for (const r of RECIPES) {
+    for (const i of r.ing) if (Array.isArray(i)) assert.ok(FOODS[i[0]], r.id + ': ' + i[0]);
+    const m = L.recipeMacros(r);
+    assert.ok(m.kcal > 100 && m.kcal < 1300, r.id + ' ' + m.kcal);
+    // kcal aus Makros ≈ kcal-Summe (Plausibilität der Datenbank)
+    const calc = m.p * 4 + m.c * 4 + m.f * 9 + m.fib * 2;
+    assert.ok(Math.abs(calc - m.kcal) / m.kcal < 0.15, r.id + ` ${calc} vs ${m.kcal}`);
+  }
+});
+
+test('Lebensmittel-Datenbank: kcal passen zu Makros', () => {
+  for (const [k, f] of Object.entries(FOODS)) {
+    if (['bier', 'wein'].includes(k)) continue; // Alkohol 7 kcal/g
+    const calc = f.p * 4 + f.c * 4 + f.f * 9 + f.fib * 2;
+    const tol = Math.max(12, f.kcal * 0.12);
+    assert.ok(Math.abs(calc - f.kcal) <= tol, `${k}: ${calc} vs ${f.kcal}`);
+  }
+});
+
+test('Essensplan respektiert Ernährungsform und Ausschlüsse', () => {
+  const s = st(); s.profile.diet = 'vegan'; s.profile.exclude = 'Tofu';
+  const plan = L.suggestMealPlan(s, '2027-01-04', 7, 1);
+  assert.equal(plan.length, 7);
+  for (const day of plan) {
+    assert.ok(day.meals.length >= 3);
+    for (const id of day.meals) {
+      const r = L.findRecipe(s, id);
+      assert.equal(r.diet, 'vegan');
+      assert.ok(!r.ing.some((i) => Array.isArray(i) && i[0] === 'tofu'));
+    }
+  }
+});
+
+test('Einkaufsliste skaliert mit Personen und Tagen', () => {
+  const s = st();
+  const plan = [{ date: '2027-01-04', meals: ['oats'] }, { date: '2027-01-05', meals: ['oats'] }];
+  const one = L.buildShopping(s, plan, 1, 1).find((x) => x.id === 'f:hafer');
+  const four = L.buildShopping(s, plan, 2, 2).find((x) => x.id === 'f:hafer');
+  assert.equal(one.qty, '70 g');
+  assert.equal(four.qty, '280 g');
+  const eggs = L.buildShopping(s, [{ date: 'x', meals: ['ruehrei'] }], 2, 1).find((x) => x.id === 'f:ei');
+  assert.match(eggs.qty, /^6 Stk/);
+});
+
+test('Aufgaben-Wiederholungen', () => {
+  const t = { date: '2026-12-21', recur: 'weekdays' };
+  assert.ok(L.taskOccurs(t, '2026-12-25'));
+  assert.ok(!L.taskOccurs(t, '2026-12-26'));
+  assert.ok(!L.taskOccurs(t, '2026-12-20'));
+  assert.ok(L.taskOccurs({ date: '2026-12-21', recur: 'weekly' }, '2026-12-28'));
+  assert.ok(L.taskOccurs({ date: '2026-12-21', recur: 'monthly' }, '2027-01-21'));
+  assert.ok(!L.taskOccurs({ date: '2026-12-21', recur: 'daily', until: '2026-12-22' }, '2026-12-23'));
+});
+
+test('Gewohnheits-Streak', () => {
+  const h = { doneDates: ['2026-12-19', '2026-12-20', '2026-12-21'] };
+  assert.equal(L.habitStreak(h, '2026-12-21'), 3);
+  assert.equal(L.habitStreak(h, '2026-12-22'), 3); // heute noch offen
+  assert.equal(L.habitStreak(h, '2026-12-23'), 0);
+});
+
+test('Garmin-CSV-Import (deutsch & englisch)', () => {
+  const s = st();
+  const de = 'Datum;Schlafdauer;Schlaf-Score;HRV (ms);Ruhepuls;Body Battery;Stress\n20.12.2026;7h 30min;82;61;47;85;28\n21.12.2026;6:45;70;55;50;60;40\n';
+  const r = L.importCsvWellbeing(s, de);
+  assert.equal(r.imported, 2);
+  assert.equal(s.wellbeing['2026-12-20'].sleepH, 7.5);
+  assert.equal(s.wellbeing['2026-12-21'].sleepH, 6.8);
+  assert.equal(s.wellbeing['2026-12-20'].sleepScore, 82);
+  assert.equal(s.wellbeing['2026-12-20'].hrv, 61);
+  assert.equal(s.wellbeing['2026-12-20'].stressGarmin, 28);
+  const en = 'Date,Resting Heart Rate,Weight\n"2026-12-19",49,"74,5"\n';
+  assert.equal(L.importCsvWellbeing(s, en).imported, 1);
+  assert.equal(s.wellbeing['2026-12-19'].rhr, 49);
+  assert.equal(s.wellbeing['2026-12-19'].weight, 74.5);
+  assert.ok(L.importCsvWellbeing(s, 'foo,bar\n1,2').error);
+});
+
+test('Text-Import aus Kurzbefehl', () => {
+  const s = st();
+  const r = L.importTextWellbeing(s, 'Schlaf: 7,4\nHRV: 58\nRuhepuls: 47 bpm\nBody Battery: 80', '2026-12-21');
+  assert.equal(r.imported, 1);
+  assert.deepEqual({ ...s.wellbeing['2026-12-21'], src: undefined }, { sleepH: 7.4, hrv: 58, rhr: 47, bodyBattery: 80, src: undefined });
+  assert.equal(L.importTextWellbeing(s, '{"date":"2026-12-20","sleepH":420}', 'x').date, '2026-12-20');
+  assert.equal(s.wellbeing['2026-12-20'].sleepH, 7);
+  assert.ok(L.importTextWellbeing(s, 'hallo', '2026-12-21').error);
+});
+
+test('Readiness und Empfehlungen', () => {
+  const s = st(); const d = '2026-12-21';
+  for (let i = 1; i <= 7; i++) s.wellbeing[L.addDays(d, -i)] = { hrv: 60, rhr: 48, sleepH: 7.5 };
+  s.wellbeing[d] = { hrv: 45, rhr: 56, sleepH: 5.2, energy: 2 };
+  const r = L.readiness(s, d);
+  assert.equal(r.level, 'rot');
+  const recs = L.recommendations(s, d).map((x) => x.txt).join(' ');
+  assert.match(recs, /HRV/); assert.match(recs, /Ruhepuls/); assert.match(recs, /Schlaf/);
+  s.wellbeing[d] = { hrv: 66, rhr: 47, sleepH: 8, energy: 5 };
+  assert.equal(L.readiness(s, d).level, 'gruen');
+});
+
+test('Zahlen-Parser', () => {
+  assert.equal(L.parseNumber('7,5'), 7.5);
+  assert.equal(L.parseNumber('1.234'), 1234);
+  assert.equal(L.parseNumber('12,345'), 12345);
+  assert.equal(L.parseNumber('7h 32min'), 7.5);
+  assert.equal(L.parseNumber('--'), null);
+  assert.equal(L.parseNumber('62 ms'), 62);
+});
+
+test('JSON aus KI-Antwort extrahieren', () => {
+  assert.deepEqual(L.extractJson('Hier:\n```json\n{"a":1}\n```'), { a: 1 });
+  assert.deepEqual(L.extractJson('Text {"a":{"b":2}} Ende'), { a: { b: 2 } });
+  assert.equal(L.extractJson('kein json'), null);
+});
+
+test('Migration ergänzt fehlende Felder ohne Datenverlust', () => {
+  const old = { tasks: [{ id: 'x', title: 'a', date: '2026-01-01', recur: 'none', doneDates: [] }], profile: { name: 'Max' } };
+  const m = L.migrate(old);
+  assert.equal(m.tasks.length, 1);
+  assert.equal(m.profile.name, 'Max');
+  assert.equal(m.profile.raceDate, '2027-06-13');
+  assert.ok(m.business.ideas);
+});
+
+test('Fortschritt des Tages', () => {
+  const s = st(); const d = L.today();
+  const p0 = L.dayProgress(s, d);
+  assert.ok(p0.total >= 1);
+  const t = L.tasksForDate(s, d)[0]; t.doneDates.push(d);
+  assert.ok(L.dayProgress(s, d).done === p0.done + 1);
+});

@@ -1,0 +1,1086 @@
+import { store, save, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
+import * as L from './logic.js';
+import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS } from './data.js';
+import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
+
+const { today, addDays, fmtDate, fmtShort, weekday, WD, WD_LONG, MONTHS, uid, clamp } = L;
+
+/* ---------- Helfer ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = () => store.state;
+const main = () => $('#main');
+const pct = (a, b) => (b ? clamp(Math.round((a / b) * 100), 0, 100) : 0);
+const bar = (p, cls = '') => `<div class="bar ${cls}"><i style="width:${clamp(+p || 0, 0, 100)}%"></i></div>`;
+const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(label)}</option>`;
+const n1 = (v) => (Math.round((+v || 0) * 10) / 10).toLocaleString('de-DE');
+const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
+
+const ui = {
+  calMonth: null, selDate: null, foodDate: null, sportDate: null, wbDate: null, workWeek: null,
+  foodSeg: 'tagebuch', sportSeg: 'plan', mealDraft: null, mealSeed: 0, mealDays: 3,
+  busy: {}, foodResult: null, aiRecipe: null, newsError: '', foodQuery: '',
+};
+function resetDates() {
+  const t = today();
+  ui.selDate = ui.selDate || t; ui.foodDate = ui.foodDate || t; ui.sportDate = ui.sportDate || t; ui.wbDate = ui.wbDate || t;
+  ui.calMonth = ui.calMonth || t.slice(0, 7); ui.workWeek = ui.workWeek || L.weekStart(t);
+}
+
+function toast(msg, ms = 2600) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+function commit(rerender = true) { save(); if (rerender) render(); }
+
+function openSheet(html) {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  bg.addEventListener('click', (e) => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+  const first = bg.querySelector('input:not([type=checkbox]):not([type=file]), textarea');
+  if (first && !first.dataset.noautofocus) setTimeout(() => first.focus(), 250);
+}
+function closeSheet() { $('#sheet')?.remove(); }
+
+function spark(values) {
+  const pts = values.map((v, i) => [i, v]).filter(([, v]) => v !== null && v !== undefined && v !== '' && !isNaN(+v));
+  if (pts.length < 2) return '<p class="muted small">Noch zu wenige Daten für einen Verlauf.</p>';
+  const vs = pts.map(([, v]) => +v); const mn = Math.min(...vs); const mx = Math.max(...vs); const span = mx - mn || 1;
+  const W = 300, H = 60, n = values.length - 1 || 1;
+  const xy = pts.map(([i, v]) => [(i / n) * (W - 8) + 4, H - 6 - ((+v - mn) / span) * (H - 12)]);
+  const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const last = xy[xy.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/><circle cx="${last[0]}" cy="${last[1]}" r="3"/></svg>
+  <div class="row between small muted"><span>min ${n1(mn)}</span><span>aktuell ${n1(vs[vs.length - 1])}</span><span>max ${n1(mx)}</span></div>`;
+}
+
+const ICONS = {
+  heute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  kalender: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  sport: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="15" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v4M6 12l3-4 4 1 3 3 3 1M10 15l-1-4"/></svg>',
+  essen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3v8a2 2 0 002 2h0a2 2 0 002-2V3M7 13v8M16 21V3c-2 1-3 4-3 8h3"/></svg>',
+  mehr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+};
+const TABS = [['heute', 'Heute'], ['kalender', 'Kalender'], ['sport', 'Sport'], ['essen', 'Ernährung'], ['mehr', 'Mehr']];
+const MORE = [
+  ['ziele', '🎯', 'Ziele 2027'], ['wellbeing', '💚', 'Wellbeing'], ['habits', '🔁', 'Gewohnheiten'],
+  ['arbeit', '🩺', 'Arbeit'], ['business', '🚀', 'Business'], ['news', '📰', 'News'],
+  ['einkauf', '🛒', 'Einkaufsliste'], ['einstellungen', '⚙️', 'Einstellungen'], ['datenschutz', '🔒', 'Datenschutz'],
+];
+const PARENT = { ziele: 'mehr', wellbeing: 'mehr', habits: 'mehr', arbeit: 'mehr', business: 'mehr', news: 'mehr', einkauf: 'essen', einstellungen: 'mehr', datenschutz: 'mehr' };
+
+/* ---------- Gemeinsame Bausteine ---------- */
+function taskItem(t, date) {
+  const done = L.taskDone(t, date);
+  const rec = { daily: 'täglich', weekdays: 'Mo–Fr', weekly: 'wöchentlich', monthly: 'monatlich' }[t.recur] || '';
+  return `<li class="item ${done ? 'done' : ''}">
+    <button class="check ${done ? 'on' : ''}" data-act="toggleTask" data-id="${t.id}" data-date="${date}" aria-label="Erledigt">${done ? '✓' : ''}</button>
+    <div class="t" data-act="editTask" data-id="${t.id}"><div class="title">${esc(t.title)}</div>
+    <div class="small muted">${esc(AREAS[t.area] || '')}${t.time ? ' · ' + esc(t.time) : ''}${rec ? ' · ↻ ' + rec : ''}${t.date !== date && t.recur === 'none' ? ' · <span class="pill bad">überfällig seit ' + fmtShort(t.date) + '</span>' : ''}</div></div></li>`;
+}
+
+function sessionBlock(date, s, i, withLog = true) {
+  const log = S().trainingLog?.[date]?.[i] || {};
+  const sp = L.SPORTS[s.sport] || L.SPORTS.mob;
+  const canCheck = s.sport !== 'rest';
+  return `<div class="session ${log.done ? 'done' : ''}">
+    <div class="row">
+      ${canCheck ? `<button class="check ${log.done ? 'on' : ''}" data-act="toggleSession" data-date="${date}" data-i="${i}" aria-label="Einheit erledigt">${log.done ? '✓' : ''}</button>` : ''}
+      <div class="grow"><div class="title">${sp.icon} ${esc(s.title)}</div>
+      <div class="small muted">${s.min ? s.min + ' min' : ''}${s.key ? ' · <span class="pill blue">Schlüsseleinheit</span>' : ''}${log.done && (log.rpe || log.min) ? ` · erledigt${log.min ? ' ' + log.min + ' min' : ''}${log.rpe ? ' · RPE ' + log.rpe : ''}` : ''}</div></div>
+      ${withLog && canCheck ? `<button class="ghost small" data-act="logSession" data-date="${date}" data-i="${i}">Details</button>` : ''}
+    </div>
+    <div class="desc">${esc(s.desc)}</div></div>`;
+}
+
+function macroBars(t, s) {
+  const row = (label, v, target, unit, cls) => `<div class="macro"><div class="row between"><span>${label}</span><span class="muted">${v} / ${target} ${unit}</span></div>${bar(pct(v, target), cls)}</div>`;
+  return row('Kalorien', s.kcal, t.kcal, 'kcal', s.kcal > t.kcal * 1.1 ? 'warn' : '')
+    + row('Protein', s.p, t.protein, 'g', 'good')
+    + row('Kohlenhydrate', s.c, t.carbs, 'g', 'orange')
+    + row('Fett', s.f, t.fat, 'g', 'warn')
+    + row('Ballaststoffe', s.fib, t.fiber, 'g', 'good');
+}
+
+function shiftSelect(date, act = 'setShift') {
+  const cur = S().shifts[date] || 'frei';
+  return `<select data-change="${act}" data-date="${date}" aria-label="Dienst">${Object.entries(SHIFTS).map(([k, v]) => opt(k, v.label, cur)).join('')}</select>`;
+}
+
+function dayNav(kind, date) {
+  return `<div class="row between" style="margin-bottom:8px">
+    <button class="secondary small" data-act="dayNav" data-kind="${kind}" data-d="-1" aria-label="Vorheriger Tag">‹</button>
+    <div class="center"><b>${fmtDate(date)}</b>${date === today() ? ' <span class="pill blue">heute</span>' : ''}</div>
+    <button class="secondary small" data-act="dayNav" data-kind="${kind}" data-d="1" aria-label="Nächster Tag">›</button></div>
+    ${date !== today() ? `<div class="center"><button class="ghost small" data-act="dayNav" data-kind="${kind}" data-d="0">Zu heute</button></div>` : ''}`;
+}
+
+function autoValue(kind) {
+  const s = S();
+  if (kind === 'trainingHours') return L.totalTrainingHours(s);
+  if (kind === 'longevityDays') return Object.keys(s.longevity || {}).filter((d) => L.longevityScore(s, d) >= 80).length;
+  if (kind === 'businessHours') return Math.round(Object.values(s.business.hours || {}).reduce((a, b) => a + (+b || 0), 0) * 10) / 10;
+  return 0;
+}
+function goalWithAuto(g) { return { ...g, krs: (g.krs || []).map((k) => (k.auto ? { ...k, current: autoValue(k.auto) } : k)) }; }
+
+/* ---------- Views ---------- */
+const views = {};
+
+views.heute = () => {
+  const s = S(); const t = today(); const p = s.profile;
+  const prog = L.dayProgress(s, t);
+  const plan = L.planForDate(s, t);
+  const rd = L.readiness(s, t);
+  const tasks = L.tasksForDate(s, t); const overdue = L.overdueTasks(s, t);
+  const tg = L.nutritionTargets(s, t); const fs = L.sumFood(s.foodLog[t]);
+  const recs = L.recommendations(s, t).slice(0, 4);
+  const h = new Date().getHours();
+  const greet = h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend';
+  const dtr = L.daysBetween(t, p.raceDate);
+  return `
+  <h1>${greet}${p.name ? ', ' + esc(p.name) : ''}</h1>
+  <p class="sub">${fmtDate(t)}${plan.shift !== 'frei' ? ' · ' + esc(SHIFTS[plan.shift]?.label) : ''}</p>
+  <div class="card accent">
+    <div class="row">
+      <div class="ring" style="--p:${prog.pct}"><div>${prog.pct}%</div></div>
+      <div class="grow">
+        <div class="quote">„${esc(L.quoteOfDay(t))}“</div>
+        <div class="small muted mt">${prog.done} von ${prog.total} Punkten heute erledigt</div>
+      </div>
+    </div>
+    ${L.isYmd(p.raceDate) && dtr >= 0 ? `<div class="row between mt"><span>🏁 ${esc(p.raceName)}</span><b>${dtr === 0 ? 'HEUTE!' : 'noch ' + dtr + ' Tage'}</b></div>
+    <div class="small muted">Phase: ${esc(plan.phase.name)}</div>` : ''}
+  </div>
+
+  <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
+
+  <div class="card">
+    <div class="row between"><h2>Erholung</h2><a class="small" href="#/wellbeing">Check-in →</a></div>
+    ${rd ? `<div class="row"><div class="big">${rd.score}</div><div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>`
+      : `<p class="muted">Noch kein Check-in heute.</p><button class="block" data-act="go" data-to="wellbeing">Morgen-Check-in (30 Sek.)</button>`}
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2>Training</h2><a class="small" href="#/sport">Plan →</a></div>
+    ${plan.note ? `<div class="banner">${esc(plan.note)}</div>` : ''}
+    ${rd && rd.level === 'rot' && plan.sessions.some((x) => x.key) ? '<div class="banner warn">Readiness niedrig: Schlüsseleinheit heute nur locker oder verschieben.</div>' : ''}
+    ${plan.sessions.map((x, i) => sessionBlock(t, x, i)).join('')}
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2>Aufgaben</h2><button class="ghost small" data-act="addTask" data-date="${t}">+ Neu</button></div>
+    <ul class="list">${overdue.map((x) => taskItem(x, x.date)).join('')}${tasks.map((x) => taskItem(x, t)).join('') || (overdue.length ? '' : '<li class="muted">Keine Aufgaben für heute.</li>')}</ul>
+    <form data-form="quickTask" class="row mt"><input name="title" placeholder="Schnell hinzufügen …" autocomplete="off" data-noautofocus="1"><button class="small" aria-label="Hinzufügen">+</button></form>
+  </div>
+
+  ${s.habits.length ? `<div class="card"><div class="row between"><h2>Gewohnheiten</h2><a class="small" href="#/habits">alle →</a></div>
+    <ul class="list">${s.habits.map((hb) => { const d = (hb.doneDates || []).includes(t); return `<li class="item ${d ? 'done' : ''}"><button class="check ${d ? 'on' : ''}" data-act="toggleHabit" data-id="${hb.id}" data-date="${t}" aria-label="Erledigt">${d ? '✓' : ''}</button><div class="t"><div class="title">${esc(hb.name)}</div><div class="small muted">🔥 ${L.habitStreak(hb, t)} Tage</div></div></li>`; }).join('')}</ul></div>`
+    : `<div class="card"><h2>Gewohnheiten</h2><p class="muted">Noch keine Gewohnheiten. Starte mit 1–2 kleinen.</p><button class="secondary block" data-act="go" data-to="habits">Gewohnheiten einrichten</button></div>`}
+
+  <div class="card">
+    <div class="row between"><h2>Ernährung</h2><a class="small" href="#/essen">Tagebuch →</a></div>
+    ${macroBars(tg, fs)}
+    <div class="row between small"><span>Longevity-Score heute</span><b>${L.longevityScore(s, t)} %</b></div>
+    <div class="btnrow"><button class="secondary" data-act="addFood">+ Essen</button><label class="btn secondary">📷 Foto<input type="file" accept="image/*" capture="environment" class="hidden" data-change="foodPhoto"></label></div>
+  </div>
+
+  <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
+
+  <div class="card"><div class="row between"><h2>Ziele 2027</h2><a class="small" href="#/ziele">alle →</a></div>
+    ${s.goals.map((g) => { const gp = L.goalProgress(goalWithAuto(g)); return `<div class="macro"><div class="row between"><span>${esc(g.title)}</span><span class="muted">${gp} %</span></div>${bar(gp, 'good')}</div>`; }).join('') || '<p class="muted">Noch keine Ziele.</p>'}
+  </div>`;
+};
+
+views.kalender = () => {
+  const s = S(); const t = today();
+  const [y, m] = ui.calMonth.split('-').map(Number);
+  const first = `${ui.calMonth}-01`;
+  const start = addDays(first, -weekday(first));
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i);
+    if (i >= 35 && d.slice(0, 7) !== ui.calMonth) break;
+    const sh = s.shifts[d]; const shi = sh && SHIFTS[sh]?.short ? `<span class="sh" style="background:${SHIFTS[sh].color}">${SHIFTS[sh].short}</span>` : '';
+    const tc = L.tasksForDate(s, d); const open = tc.filter((x) => !L.taskDone(x, d)).length;
+    const tm = L.trainingMinutes(s, d);
+    cells += `<button class="${d.slice(0, 7) !== ui.calMonth ? 'other' : ''} ${d === t ? 'today' : ''} ${d === ui.selDate ? 'sel' : ''}" data-act="calSel" data-date="${d}">
+      <span>${+d.slice(8)}</span><span class="dots">${shi}${tm >= 30 ? '<i class="dot t"></i>' : ''}${open ? '<i class="dot"></i>' : ''}</span></button>`;
+  }
+  const d = ui.selDate; const plan = L.planForDate(s, d);
+  const tasks = L.tasksForDate(s, d);
+  return `<h1>Kalender</h1>
+  <div class="card">
+    <div class="row between"><button class="secondary small" data-act="calMonth" data-d="-1" aria-label="Vormonat">‹</button><b>${MONTHS[m - 1]} ${y}</b><button class="secondary small" data-act="calMonth" data-d="1" aria-label="Nächster Monat">›</button></div>
+    <div class="cal mt">${WD.map((w) => `<div class="h">${w}</div>`).join('')}${cells}</div>
+    <div class="small muted mt"><i class="dot t"></i> Training · <i class="dot"></i> offene Aufgaben · farbig = Dienst</div>
+  </div>
+  <div class="card">
+    <h2>${fmtDate(d)}</h2>
+    <label>Dienst</label>${shiftSelect(d)}
+    <h3>Training <span class="pill">${esc(plan.phase.name)}</span></h3>
+    ${plan.note ? `<div class="banner">${esc(plan.note)}</div>` : ''}
+    ${plan.sessions.map((x, i) => sessionBlock(d, x, i)).join('')}
+    <div class="row between"><h3>Aufgaben</h3><button class="ghost small" data-act="addTask" data-date="${d}">+ Aufgabe</button></div>
+    <ul class="list">${tasks.map((x) => taskItem(x, d)).join('') || '<li class="muted">Keine Aufgaben.</li>'}</ul>
+    <div class="row between mt small"><span>Ernährung</span><span class="muted">${L.sumFood(s.foodLog[d]).kcal} / ${L.nutritionTargets(s, d).kcal} kcal</span></div>
+  </div>`;
+};
+
+views.sport = () => {
+  const seg = ui.sportSeg;
+  return `<h1>Sport · Ironman</h1>
+  <div class="seg">${[['plan', 'Plan'], ['woche', 'Woche'], ['tools', 'Tools'], ['stats', 'Statistik']].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" data-act="seg" data-k="sportSeg" data-v="${k}">${l}</button>`).join('')}</div>
+  ${({ plan: sportPlan, woche: sportWeek, tools: sportTools, stats: sportStats })[seg]()}`;
+};
+
+function sportPlan() {
+  const s = S(); const d = ui.sportDate; const plan = L.planForDate(s, d); const rd = L.readiness(s, d);
+  const swapped = s.trainingSwaps?.[d];
+  return `<div class="card">${dayNav('sport', d)}
+    <div class="row wrap"><span class="pill blue">${esc(plan.phase.name)}</span>${plan.phase.wk ? `<span class="pill">noch ${plan.phase.wk} ${plan.phase.wk === 1 ? 'Woche' : 'Wochen'}</span>` : ''}${plan.shift !== 'frei' ? `<span class="pill warn">${esc(SHIFTS[plan.shift]?.label)}</span>` : ''}${swapped ? `<span class="pill">getauscht mit ${fmtShort(swapped)}</span>` : ''}</div>
+    ${plan.note ? `<div class="banner">${esc(plan.note)}</div>` : ''}
+    ${rd ? `<div class="banner ${rd.level === 'rot' ? 'warn' : ''}">Readiness ${rd.score}: ${esc(rd.text)}</div>` : ''}
+    ${plan.sessions.map((x, i) => sessionBlock(d, x, i)).join('')}
+    <div class="btnrow"><button class="secondary" data-act="swapSheet" data-date="${d}">⇄ Tag tauschen</button><label class="grow"></label></div>
+    <p class="small muted">Dienst eintragen passt den Plan automatisch an. Mit „Tag tauschen“ verschiebst du z. B. die lange Radeinheit auf deinen freien Tag.</p>
+  </div>
+  <div class="card"><h2>Grundprinzipien</h2>
+    <ul class="small">
+      <li>~80 % locker (Z1–2), ~20 % intensiv. Lockere Einheiten wirklich locker.</li>
+      <li>Schlüsseleinheiten: lange Radeinheit, langer Lauf, ein Intervalltag. Lieber andere Einheiten streichen als diese.</li>
+      <li>Jede 4. Woche Entlastung (–35 %). Krank = kein Training (Halsregel: unter dem Hals → Pause).</li>
+      <li>Training während langer Einheiten = Ernährungstraining: 60–90 g KH/h üben.</li>
+      <li>Kraft 1–2×/Woche reduziert Verletzungsrisiko – gerade bei wenig Zeit.</li>
+    </ul></div>`;
+}
+
+function sportWeek() {
+  const s = S(); const ws = L.weekStart(ui.sportDate); let tot = 0, done = 0;
+  const rows = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(ws, i); const plan = L.planForDate(s, d); const log = s.trainingLog[d] || {};
+    const mins = plan.sessions.filter((x) => x.sport !== 'rest').reduce((a, x) => a + x.min, 0); tot += mins;
+    plan.sessions.forEach((x, j) => { if (log[j]?.done) done += +log[j].min || x.min; });
+    rows.push(`<li class="item" data-act="gotoSportDay" data-date="${d}"><div class="t"><div class="title">${WD_LONG[i]} ${fmtShort(d)} ${s.shifts[d] && s.shifts[d] !== 'frei' ? `<span class="pill warn">${esc(SHIFTS[s.shifts[d]]?.label)}</span>` : ''}</div>
+      <div class="small muted">${plan.sessions.map((x, j) => `${log[j]?.done ? '✅' : L.SPORTS[x.sport]?.icon || ''} ${esc(x.title)}${x.min ? ' ' + x.min + '′' : ''}`).join(' · ')}</div></div><span class="muted">›</span></li>`);
+  }
+  return `<div class="card"><div class="row between"><button class="secondary small" data-act="dayNav" data-kind="sport" data-d="-7" aria-label="Vorwoche">‹</button><b>Woche ab ${fmtShort(ws)}</b><button class="secondary small" data-act="dayNav" data-kind="sport" data-d="7" aria-label="Nächste Woche">›</button></div>
+    <div class="row between mt"><span>Geplant: <b>${Math.floor(tot / 60)} h ${tot % 60} min</b></span><span>Erledigt: <b>${Math.floor(done / 60)} h ${done % 60} min</b></span></div>${bar(pct(done, tot), 'good')}
+    <ul class="list mt">${rows.join('')}</ul></div>`;
+}
+
+function sportTools() {
+  const s = S(); const p = s.profile; const z = L.hrZones(p);
+  const f = ui.fuel || (ui.fuel = { bike: 6, run: 4.5 });
+  const rf = L.raceFueling(p.weightKg, +f.bike, +f.run);
+  const st = ui.split || (ui.split = { swim: '2:00', bike: 30, run: '6:00', t: 12 });
+  const pace = (str) => { const m = String(str).match(/^(\d+):(\d{1,2})$/); return m ? +m[1] + +m[2] / 60 : (+String(str).replace(',', '.') || 0); };
+  const swimMin = pace(st.swim) * 38; const bikeMin = (+st.bike > 0 ? 180 / +st.bike : 0) * 60; const runMin = pace(st.run) * 42.195; const totMin = swimMin + bikeMin + runMin + (+st.t || 0);
+  const hm = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')} h`;
+  return `<div class="card"><h2>Herzfrequenz-Zonen</h2><p class="small muted">Karvonen-Methode aus Max-Puls ${esc(p.maxHr)} und Ruhepuls ${esc(p.restHr)} (in den Einstellungen anpassbar). Ein Laktat-/Leistungstest ist genauer.</p>
+    <table class="zones">${z.map(([n, a, b]) => `<tr><td>${n}</td><td style="text-align:right"><b>${a}–${b}</b> bpm</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>Zielzeit-Rechner</h2>
+    <form data-form="split" class="grid2">
+      <div><label>Schwimmen min/100 m</label><input name="swim" value="${esc(st.swim)}" inputmode="decimal"></div>
+      <div><label>Rad km/h</label><input name="bike" value="${esc(st.bike)}" inputmode="decimal"></div>
+      <div><label>Laufen min/km</label><input name="run" value="${esc(st.run)}" inputmode="decimal"></div>
+      <div><label>Wechsel gesamt (min)</label><input name="t" value="${esc(st.t)}" inputmode="numeric"></div>
+      <button class="secondary" style="grid-column:1/-1">Berechnen</button></form>
+    <div class="kv mt"><span>Schwimmen 3,8 km</span><b>${hm(swimMin)}</b><span>Rad 180 km</span><b>${hm(bikeMin)}</b><span>Laufen 42,2 km</span><b>${hm(runMin)}</b><span>Gesamt</span><b>${hm(totMin)}</b></div>
+    <p class="small muted">Zielschluss bei IRONMAN-Rennen ist üblicherweise nach 17 Stunden.</p></div>
+  <div class="card"><h2>Renn-Verpflegung</h2>
+    <form data-form="fuel" class="grid2"><div><label>Erwartete Radzeit (h)</label><input name="bike" value="${esc(f.bike)}" inputmode="decimal"></div><div><label>Erwartete Laufzeit (h)</label><input name="run" value="${esc(f.run)}" inputmode="decimal"></div><button class="secondary" style="grid-column:1/-1">Berechnen</button></form>
+    <div class="kv mt">
+      <span>Rad: Kohlenhydrate</span><b>${rf.bike.carbs} g (${rf.carbsH} g/h)</b>
+      <span>Rad: Flüssigkeit</span><b>≈ ${n1(rf.bike.fluid * 1)} l (0,5–1 l/h nach Hitze)</b>
+      <span>Rad: Natrium</span><b>≈ ${rf.bike.sodium} mg</b>
+      <span>Lauf: Kohlenhydrate</span><b>${rf.run.carbs} g (60 g/h)</b>
+      <span>Carb-Loading (2 Tage vorher)</span><b>${rf.carbLoad[0]}–${rf.carbLoad[1]} g KH/Tag</b>
+      <span>Frühstück (3 h vor Start)</span><b>≈ ${rf.breakfast} g KH</b>
+    </div>
+    <p class="small muted">Richtwerte – im Training ausprobieren („Nothing new on race day“). Natriumbedarf individuell (Schweißtest).</p></div>
+  <div class="card"><h2>Klagenfurt-Spezifisch</h2><ul class="small">
+    <li>Schwimmen im Wörthersee – Freiwasser mit Neo regelmäßig ab dem Frühjahr üben, Orientierung (Sighting) trainieren.</li>
+    <li>Radstrecke ist hügelig: Anstiege im Sitzen mit gleichmäßiger Leistung üben, Abfahrten sicher fahren.</li>
+    <li>Rennen im Frühsommer: Hitzeakklimatisation 2–3 Wochen vorher (z. B. Sauna nach dem Training, Mittagshitze-Einheiten kurz & locker).</li>
+    <li>Aktuelles Datum und Details immer auf der offiziellen Veranstaltungsseite prüfen.</li></ul></div>`;
+}
+
+function sportStats() {
+  const s = S(); const t = today();
+  const c = L.trainingCompliance(s, t, 28);
+  const weeks = [];
+  for (let w = 7; w >= 0; w--) {
+    const ws = addDays(L.weekStart(t), -7 * w); let pl = 0, dn = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(ws, i); const plan = L.planForDate(s, d).sessions; const log = s.trainingLog[d] || {};
+      plan.forEach((x, j) => { if (!['rest', 'mob'].includes(x.sport)) pl += x.min; if (log[j]?.done) dn += +log[j].min || x.min; });
+    }
+    weeks.push({ ws, pl, dn });
+  }
+  const mx = Math.max(60, ...weeks.map((w) => Math.max(w.pl, w.dn)));
+  return `<div class="card"><h2>Letzte 4 Wochen</h2><div class="big">${c.pct} %</div><p class="muted">des geplanten Umfangs erledigt (${Math.round(c.done / 60)} von ${Math.round(c.planned / 60)} h)</p>${bar(c.pct, 'good')}</div>
+  <div class="card"><h2>Wochenumfang (Stunden)</h2><div class="weekbars">${weeks.map((w) => `<div><i style="height:${Math.round((w.dn / mx) * 70)}px"></i><span>${n1(w.dn / 60)}</span><span>${fmtShort(w.ws).slice(0, 5)}</span></div>`).join('')}</div><p class="small muted">Erledigte Stunden pro Woche (Montag = Datum).</p></div>
+  <div class="card"><div class="kv"><span>Trainingsstunden gesamt (erfasst)</span><b>${n1(L.totalTrainingHours(s))} h</b><span>Saison-Fortschritt bis Rennen</span><b>${L.seasonProgress(s, t)} %</b></div>${bar(L.seasonProgress(s, t))}</div>`;
+}
+
+views.essen = () => {
+  const seg = ui.foodSeg;
+  return `<h1>Ernährung</h1>
+  <div class="seg">${[['tagebuch', 'Tagebuch'], ['planer', 'Essensplan'], ['longevity', 'Longevity']].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" data-act="seg" data-k="foodSeg" data-v="${k}">${l}</button>`).join('')}<button data-act="go" data-to="einkauf">🛒 Einkauf</button></div>
+  ${({ tagebuch: foodDiary, planer: foodPlanner, longevity: foodLongevity })[seg]()}`;
+};
+
+function foodDiary() {
+  const s = S(); const d = ui.foodDate; const tg = L.nutritionTargets(s, d); const entries = s.foodLog[d] || []; const fs = L.sumFood(entries);
+  const planDay = s.mealPlan?.days?.find((x) => x.date === d);
+  return `<div class="card">${dayNav('food', d)}
+    <div class="small muted">Ziel heute: ${tg.kcal} kcal · ${tg.carbsPerKg} g KH/kg · Training ${tg.trainMin} min · Wasser ≈ ${n1(tg.water)} l</div>
+    ${macroBars(tg, fs)}</div>
+  <div class="card"><div class="row between"><h2>Mahlzeiten</h2></div>
+    <ul class="list">${entries.map((e, i) => `<li class="item"><div class="t"><div class="title">${esc(e.name)}</div><div class="small muted">${e.grams ? esc(e.grams) + ' g · ' : ''}${e.kcal} kcal · P ${e.p} · KH ${e.c} · F ${e.f}${e.src === 'ki' ? ' · <span class="pill blue">KI</span>' : ''}</div></div><button class="ghost small" data-act="delFood" data-i="${i}" aria-label="Löschen">✕</button></li>`).join('') || '<li class="muted">Noch nichts erfasst.</li>'}</ul>
+    <div class="btnrow"><button data-act="addFood">+ Lebensmittel</button>
+    <label class="btn secondary">📷 Foto (KI)<input type="file" accept="image/*" capture="environment" class="hidden" data-change="foodPhoto"></label>
+    <button class="secondary" data-act="manualFood">✎ Manuell</button></div>
+    ${ui.busy.photo ? '<p class="muted">KI analysiert dein Foto …</p>' : ''}
+  </div>
+  ${planDay ? `<div class="card"><h2>Aus deinem Essensplan</h2><ul class="list">${planDay.meals.map((id) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} g</div></div><button class="small secondary" data-act="eatRecipe" data-id="${esc(id)}">gegessen</button></li>`; }).join('')}</ul></div>` : ''}
+  <p class="small muted center">Nährwerte sind Richtwerte. KI-Schätzungen aus Fotos können um 20–30 % abweichen.</p>`;
+}
+
+function foodPlanner() {
+  const s = S(); const p = s.profile; const draft = ui.mealDraft;
+  const planCard = (days, isDraft) => days.map((day, di) => {
+    const tot = day.meals.reduce((a, id) => { const r = L.findRecipe(s, id); const m = r ? L.recipeMacros(r) : { kcal: 0, p: 0 }; a.kcal += m.kcal; a.p += m.p; return a; }, { kcal: 0, p: 0 });
+    return `<div class="card"><div class="row between"><b>${fmtDate(day.date)}</b>${day.highDay ? '<span class="pill warn">Trainingstag: mehr KH</span>' : ''}</div>
+      <ul class="list">${day.meals.map((id, mi) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} · KH ${m.c} · F ${m.f} · ${r.min} min</div></div>${isDraft ? `<button class="ghost small" data-act="reroll" data-di="${di}" data-mi="${mi}" aria-label="Anderes Rezept">↻</button>` : ''}</li>`; }).join('')}</ul>
+      <div class="small muted">Summe ${tot.kcal} kcal · ${tot.p} g Protein · Ziel ≈ ${day.targetKcal} kcal</div>${day.targetKcal - tot.kcal > 250 ? `<div class="small">➕ Es fehlen ≈ ${day.targetKcal - tot.kcal} kcal: Portionen größer machen, Brot/Obst/Nüsse ergänzen${day.highDay ? ' – an Trainingstagen v. a. Kohlenhydrate (+ Sportgetränk/Gels während der Einheit)' : ''}.</div>` : ''}</div>`;
+  }).join('');
+  return `<div class="card"><h2>Deine Vorlieben</h2>
+    <form data-form="prefs">
+      <div class="grid2"><div><label>Ernährungsform</label><select name="diet">${['omnivor', 'pescetarisch', 'vegetarisch', 'vegan'].map((x) => opt(x, x[0].toUpperCase() + x.slice(1), p.diet)).join('')}</select></div>
+      <div><label>Ziel</label><select name="goalMode">${opt('halten', 'Gewicht halten', p.goalMode)}${opt('leicht_ab', 'Leicht abnehmen', p.goalMode)}${opt('aufbau', 'Muskelaufbau', p.goalMode)}</select></div></div>
+      <label>Nicht essen / Allergien (Komma-getrennt, z. B. „Lachs, Pilze“)</label><input name="exclude" value="${esc(p.exclude)}">
+      <label>Mag ich besonders (z. B. „Curry, Pasta“)</label><input name="likes" value="${esc(p.likes)}">
+      <div class="grid2"><div><label>Snacks pro Tag</label><select name="snacks">${[0, 1, 2, 3].map((x) => opt(x, x, p.snacks)).join('')}</select></div>
+      <div><label>Tage planen</label><select name="days">${[1, 2, 3, 4, 5, 6, 7].map((x) => opt(x, x + (x === 1 ? ' Tag' : ' Tage'), ui.mealDays)).join('')}</select></div></div>
+      <button class="block mt">Vorschläge erstellen</button></form>
+    <p class="small muted">Die Vorschläge richten sich nach deinem Trainingsplan: vor/an langen Einheiten mehr Kohlenhydrate, sonst Fokus auf Gemüse, Protein und Ballaststoffe.</p></div>
+  ${draft ? `<h3>Vorschlag</h3>${planCard(draft, true)}<button class="block" data-act="acceptPlan">✓ Akzeptieren → Einkaufsliste</button><div class="btnrow"><button class="secondary grow" data-act="rerollAll">↻ Alle neu</button><button class="secondary grow" data-act="discardPlan">Verwerfen</button></div>` : ''}
+  ${!draft && s.mealPlan ? `<h3>Aktueller Plan</h3>${planCard(s.mealPlan.days, false)}<div class="btnrow"><button class="secondary" data-act="go" data-to="einkauf">🛒 Einkaufsliste öffnen</button><button class="secondary" data-act="clearPlan">Plan löschen</button></div>` : ''}
+  <div class="card"><h2>KI-Rezeptidee</h2><p class="small muted">Beschreibe, worauf du Lust hast – die KI erstellt ein passendes Rezept (online, mit API-Key).</p>
+    <form data-form="aiRecipe" class="row"><input name="wish" placeholder="z. B. schnelles Abendessen mit Linsen" data-noautofocus="1"><button class="small" ${ui.busy.recipe ? 'disabled' : ''}>${ui.busy.recipe ? '…' : 'Los'}</button></form>
+    ${s.customRecipes.length ? `<h3>Gespeicherte Rezepte</h3><ul class="list">${s.customRecipes.map((r) => `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(r.id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${L.recipeMacros(r).kcal} kcal · P ${L.recipeMacros(r).p} g</div></div><button class="ghost small" data-act="delRecipe" data-id="${esc(r.id)}" aria-label="Löschen">✕</button></li>`).join('')}</ul>` : ''}</div>`;
+}
+
+function foodLongevity() {
+  const s = S(); const d = ui.foodDate; const l = s.longevity[d] || {};
+  return `<div class="card">${dayNav('food', d)}<div class="row between"><h2>Longevity-Check</h2><b>${L.longevityScore(s, d)} %</b></div>${bar(L.longevityScore(s, d), 'good')}
+    <ul class="list mt">${LONGEVITY_ITEMS.map(([k, label, kind]) => kind === 'counter'
+      ? `<li class="item"><div class="t"><div class="title">${esc(label)}</div></div><div class="counter"><button class="secondary" data-act="lvCount" data-k="${k}" data-d="-1" aria-label="weniger">−</button><b>${+l[k] || 0}</b><button class="secondary" data-act="lvCount" data-k="${k}" data-d="1" aria-label="mehr">+</button></div></li>`
+      : `<li class="item ${l[k] ? 'done' : ''}"><button class="check ${l[k] ? 'on' : ''}" data-act="lvToggle" data-k="${k}" aria-label="Erledigt">${l[k] ? '✓' : ''}</button><div class="t"><div class="title">${esc(label)}</div></div></li>`).join('')}</ul></div>
+  <div class="card"><h2>Was die Evidenz sagt</h2><ul class="small">
+    <li><b>Ernährungsmuster vor Einzelstoffen:</b> Mediterrane bzw. pflanzenbetonte Kost ist in Kohorten und RCTs (z. B. PREDIMED) mit weniger Herz-Kreislauf-Ereignissen verbunden.</li>
+    <li><b>Ballaststoffe 30–35 g/Tag+</b> (Vollkorn, Hülsenfrüchte, Gemüse) – assoziiert mit niedrigerer Gesamtmortalität.</li>
+    <li><b>Protein:</b> Für Ausdauersportler 1,6–2,0 g/kg/Tag, verteilt auf 3–4 Mahlzeiten (je ~0,3–0,4 g/kg) – wichtig für Muskelerhalt im Alter.</li>
+    <li><b>Omega-3:</b> 1–2× pro Woche fetter Seefisch oder Algenöl.</li>
+    <li><b>Hochverarbeitete Lebensmittel und Alkohol</b> so gering wie möglich – für Alkohol gibt es keine gesundheitlich sichere Menge.</li>
+    <li><b>Kein Energiedefizit in harten Trainingsphasen</b> (Risiko RED-S: Leistung ↓, Infekte ↑, Knochengesundheit ↓).</li>
+    <li><b>Zeitfenster-Essen:</b> Daten für Longevity beim Menschen noch uneindeutig – mit Ironman-Training nicht auf Kosten der Energiezufuhr umsetzen.</li>
+  </ul><p class="small muted">Keine medizinische Beratung. Blutwerte (z. B. Ferritin, Vitamin D, B12, Lipide, HbA1c) regelmäßig ärztlich prüfen.</p></div>`;
+}
+
+views.einkauf = () => {
+  const s = S(); const plan = s.mealPlan; const sh = s.shopping;
+  const maxDays = plan?.days?.length || 0;
+  const days = clamp(+sh.days || maxDays, 1, Math.max(1, maxDays));
+  const items = [...(plan ? L.buildShopping(s, plan.days, +sh.persons || 1, days) : []), ...sh.items.map((x) => ({ ...x, cat: x.cat || 'sonst', manual: true }))];
+  const groups = {};
+  for (const it of items) (groups[it.cat] = groups[it.cat] || []).push(it);
+  const open = items.filter((x) => !sh.checked[x.id]).length;
+  return `<h1>Einkaufsliste</h1>
+  <div class="card">
+    ${plan ? `<div class="grid2"><div><label>Personen</label><select data-change="shopPersons">${[1, 2, 3, 4, 5, 6].map((x) => opt(x, x + (x === 1 ? ' Person' : ' Personen'), sh.persons)).join('')}</select></div>
+    <div><label>Für wie viele Tage</label><select data-change="shopDays">${Array.from({ length: maxDays }, (_, i) => i + 1).map((x) => opt(x, x + (x === 1 ? ' Tag' : ' Tage'), days)).join('')}</select></div></div>
+    <p class="small muted">Aus deinem Essensplan ab ${fmtShort(plan.days[0].date)}. Noch ${open} Artikel offen.</p>`
+      : '<p class="muted">Noch kein Essensplan akzeptiert. Erstelle einen unter Ernährung → Essensplan – die Einkaufsliste entsteht dann automatisch.</p><button class="secondary" data-act="planerGo">Zum Essensplan</button>'}
+  </div>
+  ${Object.keys(CATS).filter((c) => groups[c]).map((c) => `<div class="card"><h2>${esc(CATS[c])}</h2><ul class="list">${groups[c].map((it) => { const on = !!sh.checked[it.id]; return `<li class="item ${on ? 'done' : ''}"><button class="check ${on ? 'on' : ''}" data-act="shopToggle" data-id="${esc(it.id)}" aria-label="Abhaken">${on ? '✓' : ''}</button><div class="t"><div class="title">${esc(it.name)}</div><div class="small muted">${esc(it.qty || '')}</div></div>${it.manual ? `<button class="ghost small" data-act="shopDel" data-id="${esc(it.id)}" aria-label="Löschen">✕</button>` : ''}</li>`; }).join('')}</ul></div>`).join('')}
+  <div class="card"><form data-form="shopAdd" class="row"><input name="name" placeholder="Eigener Artikel …" data-noautofocus="1"><input name="qty" placeholder="Menge" style="width:30%" data-noautofocus="1"><button class="small" aria-label="Hinzufügen">+</button></form>
+  <div class="btnrow"><button class="secondary small" data-act="shopUncheck">Häkchen zurücksetzen</button><button class="secondary small" data-act="shopClearManual">Eigene Artikel löschen</button></div></div>`;
+};
+
+views.mehr = () => `<h1>Mehr</h1><div class="tiles">${MORE.map(([r, i, l]) => `<a class="tile" href="#/${r}"><span>${i}</span>${l}</a>`).join('')}</div>
+  <div class="card mt"><h2>Sport & Arbeit vereinen</h2><ul class="small">
+    <li><b>Dienstplan zuerst:</b> Trag deine Dienste im Kalender ein – der Trainingsplan passt sich automatisch an (Nacht/24 h → frei, danach nur locker, Arbeitstage gekürzt).</li>
+    <li><b>Minimum-Plan:</b> In stressigen Wochen nur die 3 Schlüsseleinheiten (lang Rad, lang Lauf, 1× Intervalle) – das reicht, um auf Kurs zu bleiben.</li>
+    <li><b>Pendeln = Training:</b> Mit dem Rad oder laufend zur Klinik sammelst du Grundlagenminuten ohne Extrazeit.</li>
+    <li><b>Sonntags-Planung (15 min):</b> Dienste, Training, Business-Block und Meal-Prep für die Woche festlegen.</li>
+    <li><b>Dienst-Box:</b> Vorgekochtes (Chili, Dal, Quinoa-Salat) verhindert Kantinen- und Automatenessen.</li>
+  </ul></div>`;
+
+views.ziele = () => {
+  const s = S();
+  return `<h1>Ziele 2027</h1><p class="sub">Ziele mit messbaren Schlüsselergebnissen. Automatisch verknüpfte Werte (🔗) aktualisieren sich selbst.</p>
+  ${s.goals.map((g0) => { const g = goalWithAuto(g0); const gp = L.goalProgress(g); return `<div class="card">
+    <div class="row between"><h2 class="grow">${esc(g.title)}</h2><button class="ghost small" data-act="editGoal" data-id="${g.id}">Bearbeiten</button></div>
+    <div class="row between small muted"><span>${esc(AREAS[g.area] || '')}${g.deadline ? ' · bis ' + fmtShort(g.deadline) + g.deadline.slice(0, 4) : ''}</span><b>${gp} %</b></div>${bar(gp, 'good')}
+    <ul class="list mt">${g.krs.map((k) => `<li class="item"><div class="t"><div class="title">${k.auto ? '🔗 ' : ''}${esc(k.title)}</div><div class="small muted">${n1(k.current)} / ${n1(k.target)} ${esc(k.unit)}</div>${bar(pct(+k.current, +k.target))}</div>
+      ${k.auto ? '' : `<button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="-1" aria-label="weniger">−</button><button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="1" aria-label="mehr">+</button><button class="ghost small" data-act="krSet" data-g="${g.id}" data-k="${k.id}">✎</button>`}</li>`).join('')}</ul></div>`; }).join('')}
+  <button class="block" data-act="editGoal" data-id="">+ Neues Ziel</button>
+  <div class="card mt"><h2>So erreichst du 2027 deine Ziele</h2><ul class="small">
+    <li>Jedes Ziel braucht einen <b>nächsten konkreten Schritt</b> als Aufgabe im Kalender.</li>
+    <li>Monatlicher Review (1. des Monats): Was lief? Was ändere ich? Welche Zahl bewegt sich nicht?</li>
+    <li>Maximal 3–4 große Ziele parallel – sonst verlierst du Fokus.</li></ul>
+    <button class="secondary block" data-act="monthlyReview">Monats-Review als Aufgabe anlegen</button></div>`;
+};
+
+views.wellbeing = () => {
+  const s = S(); const d = ui.wbDate; const w = s.wellbeing[d] || {}; const rd = L.readiness(s, d); const recs = L.recommendations(s, d);
+  const last = (f) => Array.from({ length: 30 }, (_, i) => s.wellbeing[addDays(today(), i - 29)]?.[f] ?? null);
+  const field = (name, label, ph, mode = 'decimal') => `<div><label>${label}</label><input name="${name}" value="${esc(w[name] ?? '')}" placeholder="${ph}" inputmode="${mode}" data-noautofocus="1"></div>`;
+  const scale = (name, label, lo, hi) => `<div><label>${label} (1–5)</label><select name="${name}"><option value="">– 1 = ${lo}, 5 = ${hi}</option>${[1, 2, 3, 4, 5].map((x) => opt(x, x, w[name])).join('')}</select></div>`;
+  return `<h1>Wellbeing</h1>
+  <div class="card">${dayNav('wb', d)}
+    ${rd ? `<div class="row"><div class="big">${rd.score}</div><div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>` : '<p class="muted">Noch keine Werte für diesen Tag.</p>'}
+  </div>
+  <div class="card"><h2>Check-in</h2>
+    <form data-form="wb"><div class="grid2">
+      ${field('sleepH', 'Schlaf (Stunden)', 'z. B. 7,5')}${field('sleepScore', 'Schlaf-Score (0–100)', 'Garmin', 'numeric')}
+      ${field('hrv', 'HRV (ms, Nacht-Ø)', 'z. B. 62', 'numeric')}${field('rhr', 'Ruhepuls (bpm)', 'z. B. 48', 'numeric')}
+      ${field('bodyBattery', 'Body Battery morgens', '0–100', 'numeric')}${field('weight', 'Gewicht (kg)', 'optional')}
+      ${scale('energy', 'Energie', 'leer', 'top')}${scale('mood', 'Stimmung', 'schlecht', 'super')}
+      ${scale('stress', 'Stress', 'entspannt', 'sehr hoch')}${scale('soreness', 'Muskelkater', 'keiner', 'stark')}
+      ${field('steps', 'Schritte', 'optional', 'numeric')}${w.stressGarmin != null ? `<div><label>Garmin-Stress</label><input value="${esc(w.stressGarmin)}" disabled></div>` : '<div></div>'}
+    </div><button class="block mt">Speichern</button></form></div>
+  <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
+  <div class="card"><h2>Verlauf (30 Tage)</h2>
+    <h3>Schlaf (h)</h3>${spark(last('sleepH'))}<h3>HRV (ms)</h3>${spark(last('hrv'))}<h3>Ruhepuls</h3>${spark(last('rhr'))}<h3>Gewicht</h3>${spark(last('weight'))}</div>
+  <div class="card"><h2>Garmin-Daten übernehmen</h2>
+    <p class="small">Garmin erlaubt den automatischen Datenabruf nur für zugelassene Firmen über ein Partnerprogramm mit eigenem Server. Damit deine Daten privat auf deinem iPhone bleiben, gibt es drei Wege:</p>
+    <details><summary>1. Kurzbefehl über Apple Health (empfohlen)</summary><div class="small">
+      <p>Garmin Connect App → Einstellungen → Verbundene Apps → Apple Health aktivieren (Schlaf, Ruhepuls, Schritte, Gewicht …).</p>
+      <p>Kurzbefehle-App → neuer Kurzbefehl: „Health-Messwerte suchen“ für Schlaf, Ruheherzfrequenz und Herzfrequenzvariabilität (jeweils „heute“, Mittelwert) → „Text“ mit z. B.<br><code>Schlaf: [Schlafdauer in h]<br>HRV: [Wert]<br>Ruhepuls: [Wert]</code><br>→ „In Zwischenablage kopieren“.</p>
+      <p>Morgens Kurzbefehl antippen, dann hier unten „Aus Zwischenablage einfügen“.</p></div></details>
+    <details><summary>2. CSV-Export aus Garmin Connect</summary><div class="small"><p>Garmin Connect (Web) → Berichte (z. B. Schlaf, Ruhepuls, HRV-Status) → als CSV exportieren → Datei hier importieren. Erkannte Spalten: Datum, Schlaf, Schlaf-Score, HRV, Ruhepuls, Body Battery, Stress, Gewicht, Schritte (deutsch/englisch).</p></div></details>
+    <details><summary>3. Manuell</summary><div class="small"><p>Die 4 Kernwerte morgens aus der Garmin-App abtippen dauert ca. 30 Sekunden.</p></div></details>
+    <div class="btnrow"><label class="btn secondary">📄 CSV importieren<input type="file" accept=".csv,text/csv,text/plain" class="hidden" data-change="wbCsv"></label><button class="secondary" data-act="wbPaste">📋 Aus Zwischenablage</button></div>
+    <form data-form="wbText" class="mt"><textarea name="text" placeholder="Oder Text hier einfügen, z. B.&#10;Schlaf: 7,4&#10;HRV: 58&#10;Ruhepuls: 47&#10;Body Battery: 80" data-noautofocus="1"></textarea><button class="secondary block mt">Text übernehmen (für ${fmtShort(d)})</button></form>
+  </div>`;
+};
+
+views.habits = () => {
+  const s = S(); const t = today();
+  return `<h1>Gewohnheiten</h1>
+  <div class="card"><h2>Deine Strategie</h2><ul class="small">
+    <li><b>Klein anfangen (2-Minuten-Regel):</b> „Laufschuhe anziehen“ statt „10 km laufen“. Erst Konstanz, dann Umfang.</li>
+    <li><b>Wenn-Dann-Pläne:</b> „Wenn ich nach dem Dienst heimkomme, dann …“ – verdoppeln laut Studien die Umsetzungsrate.</li>
+    <li><b>Habit Stacking:</b> Neue Gewohnheit an eine bestehende hängen (Kaffee, Zähneputzen, Umkleide).</li>
+    <li><b>Umgebung gestalten:</b> Rad auf dem Trainer lassen, Obst sichtbar, Handy außerhalb des Schlafzimmers.</li>
+    <li><b>Nie zweimal auslassen:</b> Ein verpasster Tag ist normal, zwei sind der Anfang eines neuen Musters.</li>
+    <li><b>Dienstwochen:</b> Eigene Mini-Version definieren (z. B. 5 min Mobility statt Training).</li></ul></div>
+  <div class="card"><h2>Heute</h2><ul class="list">${s.habits.map((h) => { const d = (h.doneDates || []).includes(t); return `<li class="item ${d ? 'done' : ''}"><button class="check ${d ? 'on' : ''}" data-act="toggleHabit" data-id="${h.id}" data-date="${t}" aria-label="Erledigt">${d ? '✓' : ''}</button>
+    <div class="t"><div class="title">${esc(h.name)}</div><div class="small muted">🔥 ${L.habitStreak(h, t)} Tage · ${L.habitRate(h, t)} % (30 T.)${h.cue ? '<br>' + esc(h.cue) : ''}</div>
+    <div class="row" style="gap:3px;margin-top:4px">${Array.from({ length: 14 }, (_, i) => { const dd = addDays(t, i - 13); return `<i style="width:12px;height:12px;border-radius:3px;background:${(h.doneDates || []).includes(dd) ? 'var(--good)' : 'var(--chip)'}" title="${dd}"></i>`; }).join('')}</div></div>
+    <button class="ghost small" data-act="delHabit" data-id="${h.id}" aria-label="Löschen">✕</button></li>`; }).join('') || '<li class="muted">Noch keine Gewohnheiten.</li>'}</ul></div>
+  <div class="card"><h2>Neue Gewohnheit</h2><form data-form="habit"><input name="name" placeholder="Was? (klein & konkret)" data-noautofocus="1"><label>Wenn-Dann-Auslöser</label><input name="cue" placeholder="Wenn …, dann …" data-noautofocus="1"><button class="block mt">Hinzufügen</button></form>
+    <h3>Vorschläge für Arzt + Triathlet</h3><ul class="list">${HABIT_PRESETS.map((h, i) => `<li class="item"><div class="t"><div class="title">${esc(h.name)}</div><div class="small muted">${esc(h.cue)}</div></div><button class="secondary small" data-act="habitPreset" data-i="${i}" ${s.habits.some((x) => x.name === h.name) ? 'disabled' : ''}>+</button></li>`).join('')}</ul></div>`;
+};
+
+views.arbeit = () => {
+  const s = S(); const ws = ui.workWeek; const t = today();
+  const cmeSum = s.work.cme.reduce((a, c) => a + (+c.points || 0), 0);
+  const upcoming = []; for (let i = 0; i < 7; i++) { const d = addDays(t, i); L.tasksForDate(s, d).filter((x) => x.area === 'arbeit').forEach((x) => upcoming.push([x, d])); }
+  return `<h1>Arbeit</h1>
+  <div class="card"><div class="row between"><button class="secondary small" data-act="workWeek" data-d="-7" aria-label="Vorwoche">‹</button><b>Dienstplan ab ${fmtShort(ws)}</b><button class="secondary small" data-act="workWeek" data-d="7" aria-label="Nächste Woche">›</button></div>
+    ${Array.from({ length: 7 }, (_, i) => { const d = addDays(ws, i); return `<div class="row mt"><span style="width:92px" class="${d === t ? '' : 'muted'}">${WD[i]} ${fmtShort(d)}</span><div class="grow">${shiftSelect(d)}</div></div>`; }).join('')}
+    <div class="btnrow"><button class="secondary small" data-act="copyWeek">Woche in nächste Woche kopieren</button></div>
+    <p class="small muted">Dienste steuern automatisch Trainingsplan, Empfehlungen und Ernährungstipps.</p></div>
+  <div class="card"><h2>Dienst-Survival</h2><ul class="small">
+    <li><b>Vor dem Nachtdienst:</b> 60–90 min Schlaf am Nachmittag, Hauptmahlzeit vor Dienstbeginn.</li>
+    <li><b>Im Dienst:</b> Koffein nur in der ersten Hälfte, Wasserflasche griffbereit, proteinreiche Snacks (Nüsse, Quark, Edamame).</li>
+    <li><b>Nach dem Dienst:</b> Sonnenbrille, kühles dunkles Zimmer, Ohrstöpsel. Kein hartes Training am selben Tag.</li>
+    <li><b>Frühdienst:</b> Training nach dem Dienst als Ventil – Intensität vor 19 Uhr.</li></ul></div>
+  <div class="card"><h2>Arbeits-Aufgaben (7 Tage)</h2><ul class="list">${upcoming.map(([x, d]) => taskItem(x, d)).join('') || '<li class="muted">Keine.</li>'}</ul><button class="secondary block mt" data-act="addTask" data-date="${t}" data-area="arbeit">+ Arbeits-Aufgabe</button></div>
+  <div class="card"><h2>Fortbildungspunkte (CME)</h2>
+    <div class="row between"><span>${cmeSum} von ${s.work.cmeTarget} Punkten</span><span class="muted small">5-Jahres-Zeitraum ab ${fmtShort(s.work.cmeStart)}${s.work.cmeStart.slice(0, 4)}</span></div>${bar(pct(cmeSum, s.work.cmeTarget), 'good')}
+    <ul class="list mt">${s.work.cme.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).map((c) => `<li class="item"><div class="t"><div class="title">${esc(c.title)}</div><div class="small muted">${fmtShort(c.date)}${c.date.slice(0, 4)} · ${esc(c.points)} Punkte</div></div><button class="ghost small" data-act="delCme" data-id="${c.id}" aria-label="Löschen">✕</button></li>`).join('')}</ul>
+    <form data-form="cme" class="mt"><input name="title" placeholder="Fortbildung (z. B. AO-Kurs, Kongress)" data-noautofocus="1"><div class="grid2"><div><label>Datum</label><input type="date" name="date" value="${t}"></div><div><label>Punkte</label><input name="points" inputmode="numeric" placeholder="z. B. 8"></div></div><button class="secondary block mt">Hinzufügen</button></form>
+    <details class="mt"><summary class="small">Zeitraum & Ziel ändern</summary><form data-form="cmeSettings" class="grid2"><div><label>Start</label><input type="date" name="cmeStart" value="${s.work.cmeStart}"></div><div><label>Zielpunkte</label><input name="cmeTarget" inputmode="numeric" value="${s.work.cmeTarget}"></div><button class="secondary" style="grid-column:1/-1">Speichern</button></form></details></div>`;
+};
+
+views.business = () => {
+  const s = S(); const t = today(); const b = s.business; const wh = L.businessWeekHours(s, t);
+  const stages = ['Idee', 'Validierung', 'Prototyp/MVP', 'Launch', 'Pausiert'];
+  const crit = [['sinn', 'Sinn'], ['einkommen', 'Einkommen'], ['freiheit', 'Freiheit'], ['sicherheit', 'Sicherheit'], ['sport', 'Vereinbar mit Sport']];
+  const score = (o) => Math.round((crit.reduce((a, [k]) => a + (+o[k] || 0), 0) / crit.length) * 10) / 10;
+  const tasks = []; for (let i = 0; i < 7; i++) { const d = addDays(t, i); L.tasksForDate(s, d).filter((x) => x.area === 'business').forEach((x) => tasks.push([x, d])); }
+  return `<h1>Business & Karriere</h1>
+  <div class="card"><div class="row between"><h2>Fokuszeit diese Woche</h2><b>${n1(wh)} / ${b.weeklyHoursGoal} h</b></div>${bar(pct(wh, b.weeklyHoursGoal), 'good')}
+    <div class="btnrow"><button class="secondary small" data-act="bizHours" data-h="0.5">+30 min</button><button class="secondary small" data-act="bizHours" data-h="1">+1 h</button><button class="secondary small" data-act="bizHours" data-h="2">+2 h</button><button class="ghost small" data-act="bizHours" data-h="-0.5">−30 min</button></div>
+    <p class="small muted">Heute: ${n1(b.hours[t] || 0)} h. Tipp: 3–5 feste Blöcke à 60 min pro Woche schlagen „wenn Zeit ist“.</p></div>
+  <div class="card"><h2>Ideen-Pipeline</h2><ul class="list">${b.ideas.map((i) => `<li class="item"><div class="t"><div class="title">${esc(i.title)}</div><div class="small muted">${i.problem ? 'Problem: ' + esc(i.problem) + '<br>' : ''}${i.next ? '➡️ Nächster Schritt: ' + esc(i.next) : ''}</div>
+      <select class="mt" data-change="ideaStage" data-id="${i.id}">${stages.map((x) => opt(x, x, i.stage)).join('')}</select></div><button class="ghost small" data-act="delIdea" data-id="${i.id}" aria-label="Löschen">✕</button></li>`).join('') || '<li class="muted">Noch keine Ideen.</li>'}</ul>
+    <form data-form="idea" class="mt"><input name="title" placeholder="Idee (z. B. Telemedizin für Sportverletzungen)" data-noautofocus="1"><input class="mt" name="problem" placeholder="Welches Problem löst sie? Für wen?" data-noautofocus="1"><input class="mt" name="next" placeholder="Kleinster nächster Schritt" data-noautofocus="1"><button class="secondary block mt">Hinzufügen</button></form></div>
+  <div class="card"><h2>Karriere-Kompass</h2><p class="small muted">Bewerte deine Optionen (1–10). Hilft, Bauchgefühl und Fakten zu trennen.</p>
+    ${b.options.slice().sort((x, y) => score(y) - score(x)).map((o) => `<div class="session"><div class="row between"><b>${esc(o.name)}</b><span><span class="pill blue">Ø ${n1(score(o))}</span> <button class="ghost small" data-act="delOption" data-id="${o.id}" aria-label="Löschen">✕</button></span></div>
+      ${crit.map(([k, l]) => `<div class="row small"><span style="width:45%">${l}</span><input type="range" min="1" max="10" value="${+o[k] || 5}" data-change="optScore" data-id="${o.id}" data-k="${k}" aria-label="${l}"><b style="width:22px;text-align:right">${+o[k] || 5}</b></div>`).join('')}</div>`).join('')}
+    <form data-form="option" class="row mt"><input name="name" placeholder="Option (z. B. Oberarzt, Praxis, Health-Startup)" data-noautofocus="1"><button class="small" aria-label="Hinzufügen">+</button></form></div>
+  <div class="card"><h2>Business-Aufgaben (7 Tage)</h2><ul class="list">${tasks.map(([x, d]) => taskItem(x, d)).join('') || '<li class="muted">Keine.</li>'}</ul><button class="secondary block mt" data-act="addTask" data-date="${t}" data-area="business">+ Business-Aufgabe</button></div>
+  <div class="card"><h2>Wöchentliche Fragen</h2><ul class="small"><li>Mit welchen 2 Menschen aus der Zielgruppe spreche ich diese Woche?</li><li>Was ist die riskanteste Annahme – und wie teste ich sie für < 100 €?</li><li>Was würde ich tun, wenn ich nur 3 Stunden pro Woche hätte?</li><li>Was mache ich in der Medizin, das mir Energie gibt – und lässt sich das skalieren?</li></ul>
+    <div class="kv mt"><span>Wochenziel Fokusstunden</span><span><select data-change="bizGoal" style="min-width:90px">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((x) => opt(x, x + ' h', b.weeklyHoursGoal)).join('')}</select></span></div></div>`;
+};
+
+views.news = () => {
+  const s = S(); const n = s.news; const hasKey = !!s.settings.apiKey;
+  const sec = (title, arr) => (Array.isArray(arr) && arr.length ? `<div class="card"><h2>${title}</h2>${arr.map((x) => `<div class="news-item"><div class="title">${esc(x.titel)}</div><div class="small">${esc(x.text)}</div><div class="src">${x.evidenz ? esc(x.evidenz) + ' · ' : ''}${safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.quelle || 'Quelle')}</a>` : esc(x.quelle || '')}</div></div>`).join('')}</div>` : '');
+  return `<h1>News</h1><p class="sub">Tägliche Zusammenfassung – Welt, Longevity-Forschung, Unfallchirurgie, Ausdauersport.</p>
+  <div class="card">${hasKey ? `<button class="block" data-act="loadNews" ${ui.busy.news ? 'disabled' : ''}>${ui.busy.news ? 'KI recherchiert … (bis ~1 min)' : n?.datum === today() ? '↻ Neu laden' : 'Heutige News laden'}</button>`
+    : '<p>Für die KI-Zusammenfassung brauchst du einen Claude-API-Key (Einstellungen → KI). Ohne Key findest du unten die wichtigsten Quellen.</p><button class="secondary block" data-act="go" data-to="einstellungen">Zu den Einstellungen</button>'}
+    ${ui.newsError ? `<div class="banner warn mt">${esc(ui.newsError)}</div>` : ''}
+    ${n ? `<p class="small muted mt">Stand: ${esc(n.datum || '')}${n.datum !== today() ? ' (gespeichert, offline verfügbar)' : ''}</p>` : ''}</div>
+  ${n?.fazit ? `<div class="card accent"><div class="quote">${esc(n.fazit)}</div></div>` : ''}
+  ${n ? sec('🌍 Wichtigste Nachrichten', n.welt) + sec('🥦 Ernährung & Longevity', n.longevity) + sec('🦴 Unfallchirurgie & Orthopädie', n.unfallchirurgie) + sec('🏊‍♂️ Ausdauer & Triathlon', n.ausdauer) : ''}
+  <div class="card"><h2>Quellen direkt</h2><ul class="small">
+    <li><a href="https://www.tagesschau.de" target="_blank" rel="noopener noreferrer">tagesschau.de</a> · <a href="https://orf.at" target="_blank" rel="noopener noreferrer">orf.at</a></li>
+    <li><a href="https://www.aerzteblatt.de" target="_blank" rel="noopener noreferrer">Deutsches Ärzteblatt</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=%28longevity+OR+healthy+aging%29+AND+%28diet+OR+nutrition%29&sort=date" target="_blank" rel="noopener noreferrer">PubMed: Ernährung & Longevity (neueste)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=trauma+surgery+OR+orthopaedic+trauma&sort=date" target="_blank" rel="noopener noreferrer">PubMed: Unfallchirurgie (neueste)</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=triathlon+OR+endurance+training&sort=date" target="_blank" rel="noopener noreferrer">PubMed: Triathlon/Ausdauer (neueste)</a></li></ul></div>`;
+};
+
+views.einstellungen = () => {
+  const s = S(); const p = s.profile; const st = s.settings;
+  const f = (name, label, val, mode = 'text', extra = '') => `<div><label>${label}</label><input name="${name}" value="${esc(val)}" inputmode="${mode}" ${extra} data-noautofocus="1"></div>`;
+  return `<h1>Einstellungen</h1>
+  <div class="card"><h2>Profil</h2><form data-form="profile"><div class="grid2">
+    ${f('name', 'Vorname', p.name)}<div><label>Geschlecht (für Kalorienformel)</label><select name="sex">${opt('m', 'männlich', p.sex)}${opt('w', 'weiblich', p.sex)}</select></div>
+    ${f('age', 'Alter', p.age, 'numeric')}${f('weightKg', 'Gewicht (kg)', p.weightKg, 'decimal')}
+    ${f('heightCm', 'Größe (cm)', p.heightCm, 'numeric')}<div><label>Alltagsaktivität</label><select name="pal">${opt('1.4', 'eher sitzend (1,4)', p.pal)}${opt('1.5', 'Klinik, viel auf den Beinen (1,5)', p.pal)}${opt('1.6', 'sehr aktiv (1,6)', p.pal)}</select></div>
+    ${f('maxHr', 'Max-Puls', p.maxHr, 'numeric')}${f('restHr', 'Ruhepuls', p.restHr, 'numeric')}
+  </div>
+  <h3>Wettkampf & Training</h3><div class="grid2">
+    ${f('raceName', 'Wettkampf', p.raceName)}<div><label>Datum</label><input type="date" name="raceDate" value="${esc(p.raceDate)}"></div>
+    ${f('weeklyHoursMax', 'Max. Trainingsstunden/Woche (Peak)', p.weeklyHoursMax, 'decimal')}<div></div>
+  </div><button class="block mt">Speichern</button></form>
+  <p class="small muted">Das Renndatum bitte mit der offiziellen IRONMAN-Seite abgleichen. Der Plan rechnet die Phasen (Grundlage → Aufbau → Wettkampfspezifisch → Taper) rückwärts vom Renntag.</p></div>
+
+  <div class="card"><h2>KI (optional, online)</h2>
+    <p class="small">Für Essensfoto-Analyse, News und KI-Rezepte. Du brauchst einen eigenen Claude-API-Key (console.anthropic.com → API Keys, kostenpflichtig nach Verbrauch, typ. wenige Cent pro Anfrage).</p>
+    <form data-form="apikey" class="row"><input name="key" type="password" autocomplete="off" placeholder="${st.apiKey ? '•••••••• gespeichert' : 'sk-ant-…'}" data-noautofocus="1"><button class="small">Speichern</button></form>
+    ${st.apiKey ? '<button class="ghost small mt" data-act="delKey">Key entfernen</button>' : ''}
+    <p class="small muted">Der Key bleibt nur auf diesem Gerät${st.lockEnabled ? ' (verschlüsselt)' : ''}. Tipp: In der Anthropic-Konsole ein monatliches Ausgabenlimit setzen.</p></div>
+
+  <div class="card"><h2>Sicherheit</h2>
+    ${st.lockEnabled ? `<p>🔒 App-Sperre aktiv: Alle Daten sind mit AES-256 verschlüsselt gespeichert. Sperre nach ${st.autoLockMin} min im Hintergrund.</p>
+      <div class="btnrow"><button class="secondary" data-act="lockNow">Jetzt sperren</button><button class="secondary" data-act="disableLock">Sperre deaktivieren</button></div>`
+      : `<p class="small">Schütze deine Daten mit einem Code (mind. 6 Zeichen). Sie werden dann verschlüsselt gespeichert – ohne Code kann niemand sie lesen, auch nicht bei Zugriff auf den Speicher. <b>Code vergessen = Daten weg</b> (außer du hast ein Backup).</p>
+      <form data-form="lock"><input name="p1" type="password" placeholder="Code" autocomplete="new-password" data-noautofocus="1"><input class="mt" name="p2" type="password" placeholder="Code wiederholen" autocomplete="new-password" data-noautofocus="1"><button class="block mt">Sperre aktivieren</button></form>`}
+  </div>
+
+  <div class="card"><h2>Daten</h2>
+    <p class="small">Alles liegt nur lokal auf deinem iPhone. Mach regelmäßig ein Backup (z. B. monatlich in „Dateien“ sichern).</p>
+    <div class="btnrow"><button class="secondary" data-act="exportData">⬇︎ Backup exportieren</button><label class="btn secondary">⬆︎ Backup importieren<input type="file" accept=".json,application/json" class="hidden" data-change="importData"></label></div>
+    <div class="btnrow"><button class="danger" data-act="wipe">Alle Daten löschen</button></div></div>
+
+  <div class="card"><h2>Über die App</h2><div class="kv small"><span>Version</span><b>${L.APP_VERSION}</b><span>Speicher</span><b id="storageInfo">…</b></div>
+    <p class="small"><a href="#/datenschutz">Datenschutz & Haftungsausschluss</a></p>
+    <p class="small muted">Updates: Sag Claude, was du ändern willst – die neue Version wird veröffentlicht und die App lädt sie beim nächsten Öffnen mit Internet. Deine Daten bleiben dabei erhalten.</p></div>`;
+};
+
+views.datenschutz = () => `<h1>Datenschutz</h1>
+  <div class="card small"><h2>Kurzfassung</h2>
+  <ul><li>Diese App ist für die <b>private Nutzung</b> durch dich selbst gebaut.</li>
+  <li>Alle Eingaben (Aufgaben, Training, Ernährung, Gesundheitswerte, Ziele) werden <b>ausschließlich lokal</b> im Speicher deines Geräts abgelegt. Es gibt keinen eigenen Server, kein Konto, kein Tracking, keine Cookies, keine Werbung und keine externen Schriftarten.</li>
+  <li>Mit aktivierter App-Sperre werden alle Daten mit <b>AES-GCM-256</b> verschlüsselt (Schlüssel aus deinem Code via PBKDF2-SHA-256, 310.000 Iterationen). Der Code wird nirgends gespeichert.</li>
+  <li><b>Hosting:</b> Die App-Dateien (nur Programmcode, keine Daten von dir) werden von einem Webhoster ausgeliefert. Dieser verarbeitet beim Laden technisch notwendig deine IP-Adresse (Server-Logfiles). Danach läuft die App offline.</li>
+  <li><b>KI-Funktionen</b> (nur wenn du einen eigenen API-Key hinterlegst und die Funktion aktiv auslöst): Das jeweilige Foto bzw. die Anfrage wird verschlüsselt (HTTPS) direkt an die Anthropic PBC (USA) gesendet und dort verarbeitet. Fotos werden in der App nicht gespeichert. Für News werden keine persönlichen Daten übermittelt. Für die Datenverarbeitung durch Anthropic gelten deren Bedingungen für API-Kunden; nach Angaben von Anthropic werden API-Daten standardmäßig nicht zum Training von Modellen verwendet. Verzichte auf Fotos, auf denen Personen oder Patientendaten erkennbar sind.</li>
+  <li><b>Keine Patientendaten</b> in diese App eintragen (ärztliche Schweigepflicht, § 203 StGB).</li>
+  <li>Deine Rechte nach DSGVO (Auskunft, Löschung, Datenübertragbarkeit) übst du selbst aus: Export (Backup) und vollständige Löschung findest du in den Einstellungen.</li>
+  <li>Bei rein persönlicher Nutzung fällt die Verarbeitung unter die Haushaltsausnahme (Art. 2 Abs. 2 lit. c DSGVO). Wenn du die App veröffentlichst oder anderen anbietest, brauchst du ein Impressum (§ 5 DDG) und eine vollständige Datenschutzerklärung.</li></ul></div>
+  <div class="card small"><h2>Haftungsausschluss</h2><p>Trainingspläne, Kalorien- und Nährwertangaben, KI-Schätzungen und Empfehlungen sind allgemeine Richtwerte und ersetzen keine ärztliche, sportmedizinische oder ernährungsmedizinische Beratung. Vor Beginn eines Ironman-Trainings wird eine sportmedizinische Untersuchung (inkl. EKG, ggf. Belastungs-EKG/Echo) empfohlen. Bei Brustschmerz, Herzstolpern, Schwindel oder Atemnot unter Belastung: Training abbrechen und ärztlich abklären lassen.</p></div>`;
+
+/* ---------- Render & Router ---------- */
+function route() { return (location.hash.replace(/^#\/?/, '') || 'heute').split('?')[0]; }
+
+export function render() {
+  if (!S()) return;
+  resetDates();
+  let r = route(); if (!views[r]) r = 'heute';
+  const y = window.scrollY; const same = render.last === r; render.last = r;
+  main().innerHTML = views[r]();
+  const top = PARENT[r] || r;
+  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === top));
+  document.title = (MORE.find((m) => m[0] === r)?.[2] || TABS.find((t) => t[0] === r)?.[1] || 'Heute') + ' · Lebens-App';
+  window.scrollTo(0, same ? y : 0);
+  if (r === 'einstellungen') storageInfo();
+}
+
+async function storageInfo() {
+  const el = $('#storageInfo'); if (!el) return;
+  let txt = `${Math.round(((localStorage.getItem('lifeos.data.v1') || localStorage.getItem('lifeos.enc.v1') || '').length / 1024) * 10) / 10} KB`;
+  try { if (navigator.storage?.persisted) txt += (await navigator.storage.persisted()) ? ' · dauerhaft' : ' · Standard'; } catch { /* egal */ }
+  el.textContent = txt;
+}
+
+/* ---------- Aktionen ---------- */
+const A = {};
+const findTask = (id) => S().tasks.find((t) => t.id === id);
+
+A.go = (el) => { location.hash = '#/' + el.dataset.to; };
+A.seg = (el) => { ui[el.dataset.k] = el.dataset.v; render(); };
+A.planerGo = () => { ui.foodSeg = 'planer'; location.hash = '#/essen'; };
+A.toggleTask = (el) => {
+  const t = findTask(el.dataset.id); if (!t) return; const d = el.dataset.date;
+  t.doneDates = t.doneDates || [];
+  const i = t.doneDates.indexOf(d); if (i >= 0) t.doneDates.splice(i, 1); else t.doneDates.push(d);
+  if (t.doneDates.length > 400) t.doneDates = t.doneDates.slice(-400);
+  commit();
+};
+A.toggleHabit = (el) => {
+  const h = S().habits.find((x) => x.id === el.dataset.id); if (!h) return; const d = el.dataset.date;
+  h.doneDates = h.doneDates || []; const i = h.doneDates.indexOf(d);
+  if (i >= 0) h.doneDates.splice(i, 1); else { h.doneDates.push(d); const st = L.habitStreak(h, d); if ([7, 21, 30, 66, 100].includes(st)) toast(`🔥 ${st} Tage am Stück – stark!`); }
+  commit();
+};
+A.toggleSession = (el) => {
+  const s = S(); const d = el.dataset.date; const i = el.dataset.i;
+  const log = s.trainingLog[d] || (s.trainingLog[d] = {});
+  if (log[i]?.done) delete log[i]; else log[i] = { ...(log[i] || {}), done: true };
+  if (!Object.keys(log).length) delete s.trainingLog[d];
+  commit();
+};
+A.logSession = (el) => {
+  const d = el.dataset.date; const i = el.dataset.i; const s = S();
+  const sess = L.planForDate(s, d).sessions[+i]; const log = s.trainingLog[d]?.[i] || {};
+  openSheet(`<h2>${esc(sess?.title || 'Einheit')}</h2><form data-form="sessionLog" data-date="${d}" data-i="${i}">
+    <div class="grid2"><div><label>Tatsächliche Dauer (min)</label><input name="min" inputmode="numeric" value="${esc(log.min || sess?.min || '')}"></div>
+    <div><label>Anstrengung (RPE 1–10)</label><select name="rpe"><option value="">–</option>${Array.from({ length: 10 }, (_, k) => opt(k + 1, k + 1, log.rpe)).join('')}</select></div></div>
+    <label>Notiz (Gefühl, Distanz, Puls …)</label><textarea name="note" data-noautofocus="1">${esc(log.note || '')}</textarea>
+    <button class="block mt">Als erledigt speichern</button></form>`);
+};
+A.swapSheet = (el) => {
+  const d = el.dataset.date; const s = S();
+  const opts = []; for (let k = -3; k <= 3; k++) { if (!k) continue; const o = addDays(d, k); const pl = L.basePlan(s, o).sessions.map((x) => x.title).join(', '); opts.push(`<li class="item" data-act="doSwap" data-a="${d}" data-b="${o}"><div class="t"><div class="title">${fmtDate(o)}</div><div class="small muted">${esc(pl)}</div></div><span>⇄</span></li>`); }
+  openSheet(`<h2>Training von ${fmtDate(d)} tauschen mit …</h2><ul class="list">${opts.join('')}</ul>${s.trainingSwaps[d] ? `<button class="secondary block mt" data-act="undoSwap" data-a="${d}">Tausch rückgängig</button>` : ''}`);
+};
+A.doSwap = (el) => { L.swapTraining(S(), el.dataset.a, el.dataset.b); closeSheet(); toast('Trainingstage getauscht'); commit(); };
+A.undoSwap = (el) => { const s = S(); const a = el.dataset.a; const b = s.trainingSwaps[a]; if (b) L.swapTraining(s, a, b); closeSheet(); commit(); };
+A.gotoSportDay = (el) => { ui.sportDate = el.dataset.date; ui.sportSeg = 'plan'; render(); };
+A.dayNav = (el) => {
+  const key = { sport: 'sportDate', food: 'foodDate', wb: 'wbDate' }[el.dataset.kind];
+  const dd = +el.dataset.d; ui[key] = dd === 0 ? today() : addDays(ui[key], dd); render();
+};
+A.calMonth = (el) => {
+  const [y, m] = ui.calMonth.split('-').map(Number); const dt = new Date(y, m - 1 + +el.dataset.d, 1);
+  ui.calMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`; render();
+};
+A.calSel = (el) => { ui.selDate = el.dataset.date; if (ui.selDate.slice(0, 7) !== ui.calMonth) ui.calMonth = ui.selDate.slice(0, 7); render(); };
+A.workWeek = (el) => { ui.workWeek = addDays(ui.workWeek, +el.dataset.d); render(); };
+A.copyWeek = () => {
+  const s = S(); for (let i = 0; i < 7; i++) { const d = addDays(ui.workWeek, i); const n = addDays(d, 7); if (s.shifts[d]) s.shifts[n] = s.shifts[d]; else delete s.shifts[n]; }
+  ui.workWeek = addDays(ui.workWeek, 7); toast('Dienste kopiert'); commit();
+};
+
+function taskSheet(t, date, area) {
+  const isNew = !t; t = t || { title: '', area: area || 'allgemein', date, recur: 'none', time: '' };
+  openSheet(`<h2>${isNew ? 'Neue Aufgabe' : 'Aufgabe bearbeiten'}</h2><form data-form="task" data-id="${isNew ? '' : t.id}">
+    <input name="title" value="${esc(t.title)}" placeholder="Was ist zu tun?" required>
+    <div class="grid2"><div><label>Bereich</label><select name="area">${Object.entries(AREAS).map(([k, v]) => opt(k, v, t.area)).join('')}</select></div>
+    <div><label>Uhrzeit (optional)</label><input type="time" name="time" value="${esc(t.time || '')}"></div>
+    <div><label>${t.recur && t.recur !== 'none' ? 'Startdatum' : 'Datum'}</label><input type="date" name="date" value="${esc(t.date)}" required></div>
+    <div><label>Wiederholen</label><select name="recur">${opt('none', 'nicht', t.recur)}${opt('daily', 'täglich', t.recur)}${opt('weekdays', 'Mo–Fr', t.recur)}${opt('weekly', 'wöchentlich', t.recur)}${opt('monthly', 'monatlich', t.recur)}</select></div></div>
+    <button class="block mt">${isNew ? 'Hinzufügen' : 'Speichern'}</button>
+    ${isNew ? '' : `<div class="btnrow"><button type="button" class="danger grow" data-act="delTask" data-id="${t.id}">Löschen${t.recur !== 'none' ? ' (ganze Serie)' : ''}</button>${t.recur !== 'none' ? `<button type="button" class="secondary grow" data-act="endSeries" data-id="${t.id}">Serie ab morgen beenden</button>` : ''}</div>`}
+  </form>`);
+}
+A.addTask = (el) => taskSheet(null, el.dataset.date || today(), el.dataset.area);
+A.editTask = (el) => { const t = findTask(el.dataset.id); if (t) taskSheet(t); };
+A.delTask = (el) => { if (!confirm('Aufgabe wirklich löschen?')) return; const s = S(); s.tasks = s.tasks.filter((t) => t.id !== el.dataset.id); closeSheet(); commit(); };
+A.endSeries = (el) => { const t = findTask(el.dataset.id); if (!t) return; t.until = today(); closeSheet(); toast('Serie endet heute'); commit(); };
+
+// Ernährung
+function foodSearchHtml(q) {
+  q = (q || '').toLowerCase().trim();
+  const list = Object.entries(FOODS).filter(([, f]) => !q || f.name.toLowerCase().includes(q)).slice(0, 40);
+  return list.map(([k, f]) => `<li class="item" data-act="pickFood" data-k="${k}"><div class="t"><div class="title">${esc(f.name)}</div><div class="small muted">${f.kcal} kcal · P ${f.p} · KH ${f.c} · F ${f.f} je 100 ${f.unit === 'ml' ? 'ml' : 'g'}</div></div><span class="muted">›</span></li>`).join('') || '<li class="muted">Nichts gefunden – nutze „Manuell“.</li>';
+}
+A.addFood = () => {
+  openSheet(`<h2>Lebensmittel hinzufügen</h2><p class="small muted">für ${fmtDate(ui.foodDate)}</p><input id="foodQ" placeholder="Suchen, z. B. Hafer, Banane, Lachs" data-input="foodSearch" autocomplete="off"><ul class="list mt" id="foodList">${foodSearchHtml('')}</ul>
+  <button class="secondary block mt" data-act="manualFood">✎ Eigene Werte eingeben</button>`);
+};
+A.pickFood = (el) => {
+  const f = FOODS[el.dataset.k]; if (!f) return;
+  const unitLbl = f.unit === 'ml' ? 'ml' : 'g';
+  openSheet(`<h2>${esc(f.name)}</h2><form data-form="foodAmount" data-k="${el.dataset.k}">
+    <label>Menge in ${unitLbl}${f.pieceG ? ` (1 Stück ≈ ${f.pieceG} g)` : ''}</label><input name="g" inputmode="decimal" value="${f.portion}">
+    ${f.pieceG ? `<div class="btnrow">${[1, 2, 3].map((n) => `<button type="button" class="secondary small" data-act="setAmount" data-v="${n * f.pieceG}">${n} Stk</button>`).join('')}</div>` : ''}
+    <button class="block mt">Hinzufügen</button></form>`);
+};
+A.setAmount = (el) => { const i = el.closest('form').querySelector('[name=g]'); i.value = el.dataset.v; };
+A.manualFood = () => {
+  openSheet(`<h2>Eigene Werte</h2><form data-form="foodManual"><input name="name" placeholder="Bezeichnung (z. B. Kantine: Schnitzel mit Pommes)" required>
+  <div class="grid3"><div><label>kcal</label><input name="kcal" inputmode="numeric" required></div><div><label>Protein g</label><input name="p" inputmode="decimal"></div><div><label>KH g</label><input name="c" inputmode="decimal"></div><div><label>Fett g</label><input name="f" inputmode="decimal"></div><div><label>Ballastst. g</label><input name="fib" inputmode="decimal"></div><div><label>Menge g</label><input name="grams" inputmode="numeric"></div></div>
+  <button class="block mt">Hinzufügen</button></form>`);
+};
+A.delFood = (el) => { const arr = S().foodLog[ui.foodDate] || []; arr.splice(+el.dataset.i, 1); if (!arr.length) delete S().foodLog[ui.foodDate]; commit(); };
+function addFoodEntry(date, e) {
+  const s = S(); (s.foodLog[date] = s.foodLog[date] || []).push({ id: uid(), time: new Date().toTimeString().slice(0, 5), ...e });
+}
+A.eatRecipe = (el) => {
+  const r = L.findRecipe(S(), el.dataset.id); if (!r) return; const m = L.recipeMacros(r);
+  addFoodEntry(ui.foodDate, { name: r.name, grams: 0, kcal: m.kcal, p: m.p, c: m.c, f: m.f, fib: m.fib, src: 'rezept' }); closeSheet(); toast(`Eingetragen (${fmtShort(ui.foodDate)})`); commit();
+};
+A.showRecipe = (el) => {
+  const s = S(); const r = L.findRecipe(s, el.dataset.id); if (!r) return; const m = L.recipeMacros(r);
+  const ing = r.ing.map((i) => (Array.isArray(i) ? `<li>${FOODS[i[0]]?.pieceG && FOODS[i[0]].unit === 'Stk' ? `${Math.round(i[1] / FOODS[i[0]].pieceG * 10) / 10} Stk ` : `${i[1]} ${FOODS[i[0]]?.unit === 'ml' ? 'ml' : 'g'} `}${esc(FOODS[i[0]]?.name || i[0])}</li>` : `<li>${esc(i.q || '')} ${esc(i.n)}</li>`)).join('');
+  openSheet(`<h2>${esc(r.name)}</h2><div class="row wrap"><span class="pill">${r.min} min</span><span class="pill">${esc(r.diet)}</span>${r.carb === 'hoch' ? '<span class="pill warn">KH-reich</span>' : ''}</div>
+  <div class="kv mt"><span>Pro Portion</span><b>${m.kcal} kcal</b><span>Protein</span><b>${m.p} g</b><span>Kohlenhydrate</span><b>${m.c} g</b><span>Fett</span><b>${m.f} g</b><span>Ballaststoffe</span><b>${m.fib} g</b></div>
+  <h3>Zutaten (1 Portion)</h3><ul class="small">${ing}</ul><h3>Zubereitung</h3><p class="small">${esc(r.steps)}</p>
+  <button class="secondary block mt" data-act="eatRecipe" data-id="${esc(r.id)}">Heute gegessen → Tagebuch</button>`);
+};
+A.delRecipe = (el) => { const s = S(); s.customRecipes = s.customRecipes.filter((r) => r.id !== el.dataset.id); commit(); };
+A.lvToggle = (el) => { const s = S(); const l = s.longevity[ui.foodDate] || (s.longevity[ui.foodDate] = {}); l[el.dataset.k] = !l[el.dataset.k]; commit(); };
+A.lvCount = (el) => { const s = S(); const l = s.longevity[ui.foodDate] || (s.longevity[ui.foodDate] = {}); l[el.dataset.k] = clamp((+l[el.dataset.k] || 0) + +el.dataset.d, 0, 12); commit(); };
+A.reroll = (el) => {
+  const s = S(); const di = +el.dataset.di; const mi = +el.dataset.mi; const day = ui.mealDraft?.[di]; if (!day) return;
+  const cur = L.findRecipe(s, day.meals[mi]); if (!cur) return;
+  const pool = L.allRecipes(s).filter((r) => L.recipeAllowed(s, r) && r.type.some((x) => cur.type.includes(x)) && !day.meals.includes(r.id));
+  if (!pool.length) { toast('Keine Alternative passend zu deinen Vorlieben'); return; }
+  ui.mealSeed++; const pick = pool[(ui.mealSeed * 7 + di * 3 + mi) % pool.length];
+  day.meals[mi] = pick.id; render();
+};
+A.rerollAll = () => { ui.mealSeed++; ui.mealDraft = L.suggestMealPlan(S(), ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); render(); };
+A.discardPlan = () => { ui.mealDraft = null; render(); };
+A.acceptPlan = () => {
+  const s = S(); s.mealPlan = { created: today(), days: ui.mealDraft };
+  s.shopping.days = ui.mealDraft.length; s.shopping.checked = {}; ui.mealDraft = null;
+  save(); toast('Plan übernommen – Einkaufsliste erstellt'); location.hash = '#/einkauf';
+};
+A.clearPlan = () => { if (!confirm('Essensplan löschen?')) return; S().mealPlan = null; commit(); };
+A.shopToggle = (el) => { const c = S().shopping.checked; if (c[el.dataset.id]) delete c[el.dataset.id]; else c[el.dataset.id] = 1; commit(); };
+A.shopDel = (el) => { const sh = S().shopping; sh.items = sh.items.filter((x) => x.id !== el.dataset.id); commit(); };
+A.shopUncheck = () => { S().shopping.checked = {}; commit(); };
+A.shopClearManual = () => { if (!confirm('Alle eigenen Artikel löschen?')) return; S().shopping.items = []; commit(); };
+
+// Wellbeing
+A.wbPaste = async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    const r = L.importTextWellbeing(S(), text, ui.wbDate);
+    if (r.error) toast(r.error, 4000); else { toast('Werte übernommen'); commit(); }
+  } catch { toast('Zwischenablage nicht lesbar – füge den Text unten ins Feld ein.', 4000); }
+};
+
+// Gewohnheiten
+A.habitPreset = (el) => { const p = HABIT_PRESETS[+el.dataset.i]; S().habits.push({ id: uid(), name: p.name, cue: p.cue, doneDates: [] }); toast('Gewohnheit hinzugefügt'); commit(); };
+A.delHabit = (el) => { if (!confirm('Gewohnheit löschen?')) return; const s = S(); s.habits = s.habits.filter((h) => h.id !== el.dataset.id); commit(); };
+
+// Ziele
+A.editGoal = (el) => {
+  const s = S(); const g = s.goals.find((x) => x.id === el.dataset.id) || { id: '', title: '', area: 'allgemein', deadline: '2027-12-31', krs: [] };
+  const krRows = (g.krs.length ? g.krs : [{ id: '', title: '', current: 0, target: 1, unit: '' }]).map((k, i) => `<div class="session" data-kr="${i}"><input name="kr_title_${i}" value="${esc(k.title)}" placeholder="Messbares Ergebnis" ${k.auto ? 'disabled' : ''} data-noautofocus="1"><div class="grid3 mt"><input name="kr_current_${i}" value="${esc(k.current)}" placeholder="Ist" inputmode="decimal" ${k.auto ? 'disabled' : ''}><input name="kr_target_${i}" value="${esc(k.target)}" placeholder="Ziel" inputmode="decimal"><input name="kr_unit_${i}" value="${esc(k.unit)}" placeholder="Einheit"></div><input type="hidden" name="kr_id_${i}" value="${esc(k.id)}"></div>`).join('');
+  openSheet(`<h2>${g.id ? 'Ziel bearbeiten' : 'Neues Ziel'}</h2><form data-form="goal" data-id="${g.id}">
+    <input name="title" value="${esc(g.title)}" placeholder="Ziel (z. B. Sub-12 beim Ironman)" required>
+    <div class="grid2"><div><label>Bereich</label><select name="area">${Object.entries(AREAS).map(([k, v]) => opt(k, v, g.area)).join('')}</select></div><div><label>Bis</label><input type="date" name="deadline" value="${esc(g.deadline)}"></div></div>
+    <h3>Schlüsselergebnisse</h3><div id="krs">${krRows}</div>
+    <button type="button" class="secondary small" data-act="addKrRow">+ Ergebnis</button>
+    <button class="block mt">Speichern</button>
+    ${g.id ? `<button type="button" class="danger block mt" data-act="delGoal" data-id="${g.id}">Ziel löschen</button>` : ''}</form>`);
+};
+A.addKrRow = () => {
+  const box = $('#krs'); const i = box.children.length;
+  box.insertAdjacentHTML('beforeend', `<div class="session" data-kr="${i}"><input name="kr_title_${i}" placeholder="Messbares Ergebnis"><div class="grid3 mt"><input name="kr_current_${i}" value="0" placeholder="Ist" inputmode="decimal"><input name="kr_target_${i}" placeholder="Ziel" inputmode="decimal"><input name="kr_unit_${i}" placeholder="Einheit"></div><input type="hidden" name="kr_id_${i}" value=""></div>`);
+};
+A.delGoal = (el) => { if (!confirm('Ziel löschen?')) return; const s = S(); s.goals = s.goals.filter((g) => g.id !== el.dataset.id); closeSheet(); commit(); };
+A.krStep = (el) => {
+  const k = S().goals.find((g) => g.id === el.dataset.g)?.krs.find((x) => x.id === el.dataset.k); if (!k) return;
+  const step = +k.target <= 5 ? 0.1 : +k.target <= 50 ? 1 : 5;
+  k.current = Math.max(0, Math.round(((+k.current || 0) + step * +el.dataset.d) * 10) / 10); commit();
+};
+A.krSet = (el) => {
+  const k = S().goals.find((g) => g.id === el.dataset.g)?.krs.find((x) => x.id === el.dataset.k); if (!k) return;
+  const v = prompt(`Aktueller Wert für „${k.title}“`, k.current); if (v === null) return;
+  const n = L.parseNumber(v); if (n === null) { toast('Bitte eine Zahl eingeben'); return; } k.current = n; commit();
+};
+A.monthlyReview = () => {
+  const s = S(); const d = new Date(); const first = L.ymd(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+  if (s.tasks.some((t) => t.title.startsWith('Monats-Review'))) { toast('Monats-Review existiert bereits'); return; }
+  s.tasks.push({ id: uid(), title: 'Monats-Review: Ziele, Zahlen, nächste Schritte (30 min)', area: 'allgemein', date: first, recur: 'monthly', doneDates: [] });
+  toast('Monats-Review ab ' + fmtShort(first) + ' jeden Monat'); commit();
+};
+
+// Arbeit & Business
+A.delCme = (el) => { const w = S().work; w.cme = w.cme.filter((c) => c.id !== el.dataset.id); commit(); };
+A.bizHours = (el) => { const b = S().business; const t = today(); b.hours[t] = Math.max(0, Math.round(((+b.hours[t] || 0) + +el.dataset.h) * 10) / 10); if (!b.hours[t]) delete b.hours[t]; commit(); };
+A.delIdea = (el) => { if (!confirm('Idee löschen?')) return; const b = S().business; b.ideas = b.ideas.filter((i) => i.id !== el.dataset.id); commit(); };
+A.delOption = (el) => { const b = S().business; b.options = b.options.filter((o) => o.id !== el.dataset.id); commit(); };
+
+// News & KI
+A.loadNews = async () => {
+  ui.busy.news = true; ui.newsError = ''; render();
+  try { const n = await fetchNews(S().settings.apiKey, S().profile); n.datum = n.datum || today(); S().news = n; save(); }
+  catch (e) { ui.newsError = e.message; }
+  ui.busy.news = false; if (route() === 'news') render();
+};
+
+// Einstellungen
+A.delKey = () => { S().settings.apiKey = ''; commit(); toast('Key entfernt'); };
+A.disableLock = async () => { if (!confirm('Sperre deaktivieren? Daten werden dann unverschlüsselt gespeichert.')) return; await disableLock(); toast('Sperre deaktiviert'); render(); };
+A.lockNow = async () => { await save(true); location.reload(); };
+A.exportData = async () => {
+  const { name, text } = await exportBackup();
+  const blob = new Blob([text], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Lebens-App Backup' }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+A.wipe = async () => {
+  if (!confirm('Wirklich ALLE Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden.')) return;
+  if (prompt('Zur Bestätigung LÖSCHEN eintippen') !== 'LÖSCHEN') { toast('Abgebrochen'); return; }
+  wipeAll(); location.hash = '#/heute'; location.reload();
+};
+
+/* ---------- Formulare ---------- */
+const F = {};
+const val = (fd, k) => String(fd.get(k) ?? '').trim();
+const numOr = (v, d) => { const n = L.parseNumber(v); return n === null ? d : n; };
+
+F.quickTask = (fd, form) => { const title = val(fd, 'title'); if (!title) return; S().tasks.push({ id: uid(), title, area: 'allgemein', date: today(), recur: 'none', doneDates: [] }); form.reset(); commit(); };
+F.task = (fd, form) => {
+  const s = S(); const title = val(fd, 'title'); const date = val(fd, 'date');
+  if (!title || !L.isYmd(date)) { toast('Titel und Datum angeben'); return; }
+  const data = { title, area: val(fd, 'area'), date, recur: val(fd, 'recur'), time: val(fd, 'time') };
+  const id = form.dataset.id;
+  if (id) Object.assign(findTask(id), data); else s.tasks.push({ id: uid(), doneDates: [], ...data });
+  closeSheet(); commit();
+};
+F.sessionLog = (fd, form) => {
+  const s = S(); const d = form.dataset.date; const i = form.dataset.i; const log = s.trainingLog[d] || (s.trainingLog[d] = {});
+  log[i] = { done: true, min: numOr(val(fd, 'min'), undefined), rpe: numOr(val(fd, 'rpe'), undefined), note: val(fd, 'note') };
+  closeSheet(); toast('Einheit gespeichert 💪'); commit();
+};
+F.split = (fd) => { ui.split = { swim: val(fd, 'swim'), bike: numOr(val(fd, 'bike'), 30), run: val(fd, 'run'), t: numOr(val(fd, 't'), 12) }; render(); };
+F.fuel = (fd) => { ui.fuel = { bike: numOr(val(fd, 'bike'), 6), run: numOr(val(fd, 'run'), 4.5) }; render(); };
+F.foodAmount = (fd, form) => {
+  const e = L.foodFromKey(form.dataset.k, numOr(val(fd, 'g'), null)); if (!e || !(e.grams > 0)) { toast('Bitte Menge angeben'); return; }
+  addFoodEntry(ui.foodDate, { ...e, src: 'db' }); closeSheet(); toast('Hinzugefügt'); commit();
+};
+F.foodManual = (fd) => {
+  const name = val(fd, 'name'); const kcal = numOr(val(fd, 'kcal'), null);
+  if (!name || kcal === null) { toast('Name und kcal angeben'); return; }
+  addFoodEntry(ui.foodDate, { name, kcal: Math.round(kcal), p: numOr(val(fd, 'p'), 0), c: numOr(val(fd, 'c'), 0), f: numOr(val(fd, 'f'), 0), fib: numOr(val(fd, 'fib'), 0), grams: numOr(val(fd, 'grams'), 0), src: 'manuell' });
+  closeSheet(); commit();
+};
+F.foodAi = (fd) => {
+  const res = ui.foodResult; if (!res) return;
+  res.items.forEach((it, i) => {
+    if (!fd.get('use_' + i)) return;
+    const f = it.grams ? numOr(val(fd, 'g_' + i), it.grams) / it.grams : 1;
+    addFoodEntry(ui.foodDate, { name: it.name, grams: Math.round((it.grams || 0) * f), kcal: Math.round(it.kcal * f), p: Math.round(it.p * f), c: Math.round(it.c * f), f: Math.round(it.f * f), fib: Math.round(it.fib * f), src: 'ki' });
+  });
+  ui.foodResult = null; closeSheet(); toast('Ins Tagebuch übernommen'); commit();
+};
+F.prefs = (fd) => {
+  const p = S().profile; p.diet = val(fd, 'diet'); p.goalMode = val(fd, 'goalMode'); p.exclude = val(fd, 'exclude'); p.likes = val(fd, 'likes'); p.snacks = +val(fd, 'snacks') || 0;
+  ui.mealDays = clamp(+val(fd, 'days') || 3, 1, 7); ui.mealSeed++;
+  ui.mealDraft = L.suggestMealPlan(S(), today(), ui.mealDays, ui.mealSeed);
+  if (!ui.mealDraft.some((d) => d.meals.length)) toast('Mit diesen Ausschlüssen passen keine Rezepte – bitte lockern.', 4000);
+  commit();
+};
+F.aiRecipe = async (fd) => {
+  const s = S(); ui.busy.recipe = true; render();
+  try {
+    const j = await aiRecipe(s.settings.apiKey, s.profile, val(fd, 'wish'), L.nutritionTargets(s, today()));
+    const types = (Array.isArray(j.type) ? j.type : [j.type]).filter((x) => ['fr', 'mi', 'ab', 'sn'].includes(x));
+    const r = { id: 'ki_' + uid(), custom: true, name: String(j.name).slice(0, 100), type: types.length ? types : ['mi'], diet: s.profile.diet, carb: 'mittel', min: +j.min || 20,
+      macros: { kcal: Math.round(+j.kcal || 0), p: Math.round(+j.protein || 0), c: Math.round(+j.carbs || 0), f: Math.round(+j.fat || 0), fib: Math.round(+j.fiber || 0) },
+      ing: (j.ingredients || []).slice(0, 25).map((i) => ({ n: String(i.name || '').slice(0, 60), q: String(i.qty || '').slice(0, 30) })), steps: String(j.steps || '').slice(0, 2000) };
+    s.customRecipes.push(r); save();
+    ui.busy.recipe = false; render(); A.showRecipe({ dataset: { id: r.id } });
+  } catch (e) { ui.busy.recipe = false; render(); toast(e.message, 4500); }
+};
+F.shopAdd = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().shopping.items.push({ id: 'm:' + uid(), name, qty: val(fd, 'qty'), cat: 'sonst' }); form.reset(); commit(); };
+F.wb = (fd) => {
+  const s = S(); const d = ui.wbDate; const e = { ...(s.wellbeing[d] || {}) };
+  for (const k of ['sleepH', 'sleepScore', 'hrv', 'rhr', 'bodyBattery', 'weight', 'steps', 'energy', 'mood', 'stress', 'soreness']) {
+    const v = L.parseNumber(val(fd, k)); if (v === null) delete e[k]; else e[k] = v;
+  }
+  if (e.sleepH > 24) e.sleepH = Math.round((e.sleepH / 60) * 10) / 10;
+  if (Object.keys(e).length) s.wellbeing[d] = e; else delete s.wellbeing[d];
+  if (e.weight && d === today()) s.profile.weightKg = e.weight;
+  toast('Check-in gespeichert'); commit();
+};
+F.wbText = (fd, form) => { const r = L.importTextWellbeing(S(), val(fd, 'text'), ui.wbDate); if (r.error) { toast(r.error, 4500); return; } form.reset(); toast('Werte übernommen'); commit(); };
+F.habit = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().habits.push({ id: uid(), name, cue: val(fd, 'cue'), doneDates: [] }); form.reset(); commit(); };
+F.goal = (fd, form) => {
+  const s = S(); const title = val(fd, 'title'); if (!title) return;
+  const old = s.goals.find((g) => g.id === form.dataset.id);
+  const krs = []; for (let i = 0; i < 50; i++) {
+    if (!fd.has('kr_target_' + i)) break;
+    const id = val(fd, 'kr_id_' + i); const prev = old?.krs.find((k) => k.id === id);
+    const t = prev?.auto ? prev.title : val(fd, 'kr_title_' + i); if (!t) continue;
+    krs.push({ id: id || uid(), title: t, current: prev?.auto ? 0 : numOr(val(fd, 'kr_current_' + i), 0), target: numOr(val(fd, 'kr_target_' + i), 1) || 1, unit: val(fd, 'kr_unit_' + i), ...(prev?.auto ? { auto: prev.auto } : {}) });
+  }
+  const data = { title, area: val(fd, 'area'), deadline: val(fd, 'deadline'), krs };
+  if (old) Object.assign(old, data); else s.goals.push({ id: uid(), ...data });
+  closeSheet(); commit();
+};
+F.cme = (fd, form) => { const title = val(fd, 'title'); const pts = numOr(val(fd, 'points'), null); if (!title || pts === null) { toast('Titel und Punkte angeben'); return; } S().work.cme.push({ id: uid(), title, date: L.isYmd(val(fd, 'date')) ? val(fd, 'date') : today(), points: pts }); form.reset(); commit(); };
+F.cmeSettings = (fd) => { const w = S().work; if (L.isYmd(val(fd, 'cmeStart'))) w.cmeStart = val(fd, 'cmeStart'); w.cmeTarget = numOr(val(fd, 'cmeTarget'), 250); commit(); };
+F.idea = (fd, form) => { const title = val(fd, 'title'); if (!title) return; S().business.ideas.push({ id: uid(), title, problem: val(fd, 'problem'), next: val(fd, 'next'), stage: 'Idee' }); form.reset(); commit(); };
+F.option = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().business.options.push({ id: uid(), name, sinn: 5, einkommen: 5, freiheit: 5, sicherheit: 5, sport: 5 }); form.reset(); commit(); };
+F.profile = (fd) => {
+  const p = S().profile;
+  p.name = val(fd, 'name').slice(0, 40); p.sex = val(fd, 'sex') === 'w' ? 'w' : 'm';
+  p.age = clamp(numOr(val(fd, 'age'), p.age), 14, 99); p.weightKg = clamp(numOr(val(fd, 'weightKg'), p.weightKg), 35, 200);
+  p.heightCm = clamp(numOr(val(fd, 'heightCm'), p.heightCm), 120, 230); p.pal = numOr(val(fd, 'pal'), 1.5);
+  p.maxHr = clamp(numOr(val(fd, 'maxHr'), p.maxHr), 120, 230); p.restHr = clamp(numOr(val(fd, 'restHr'), p.restHr), 30, 100);
+  p.raceName = val(fd, 'raceName') || p.raceName; if (L.isYmd(val(fd, 'raceDate'))) p.raceDate = val(fd, 'raceDate');
+  p.weeklyHoursMax = clamp(numOr(val(fd, 'weeklyHoursMax'), p.weeklyHoursMax), 3, 30);
+  const g = S().goals.find((x) => x.area === 'sport' && /ironman/i.test(x.title)); if (g) g.deadline = p.raceDate;
+  toast('Profil gespeichert'); commit();
+};
+F.apikey = (fd, form) => { const k = val(fd, 'key'); if (!k) return; if (!/^sk-ant-/.test(k)) { toast('Das sieht nicht wie ein Claude-API-Key aus (beginnt mit sk-ant-).', 4000); return; } S().settings.apiKey = k; form.reset(); toast('Key gespeichert'); commit(); };
+F.lock = async (fd) => {
+  const a = val(fd, 'p1'); const b = val(fd, 'p2');
+  if (a.length < 6) { toast('Mindestens 6 Zeichen'); return; } if (a !== b) { toast('Codes stimmen nicht überein'); return; }
+  await enableLock(a); toast('🔒 Verschlüsselung aktiv'); render();
+};
+F.unlock = async (fd, form) => {
+  const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = 'Entsperre …';
+  try { await unlock(val(fd, 'pass')); start(); }
+  catch { btn.disabled = false; btn.textContent = 'Entsperren'; const m = $('#lockMsg'); if (m) m.textContent = 'Falscher Code.'; form.reset(); }
+};
+
+/* ---------- Change/Input-Handler ---------- */
+const C = {};
+C.setShift = (el) => { const s = S(); if (el.value === 'frei') delete s.shifts[el.dataset.date]; else s.shifts[el.dataset.date] = el.value; commit(); };
+C.shopPersons = (el) => { S().shopping.persons = +el.value || 1; commit(); };
+C.shopDays = (el) => { S().shopping.days = +el.value || 1; commit(); };
+C.ideaStage = (el) => { const i = S().business.ideas.find((x) => x.id === el.dataset.id); if (i) { i.stage = el.value; commit(false); } };
+C.optScore = (el) => { const o = S().business.options.find((x) => x.id === el.dataset.id); if (o) { o[el.dataset.k] = +el.value; commit(); } };
+C.bizGoal = (el) => { S().business.weeklyHoursGoal = +el.value || 5; commit(); };
+C.foodPhoto = async (el) => {
+  const file = el.files?.[0]; if (!file) return;
+  const s = S();
+  if (!s.settings.apiKey) { toast('Für die Foto-Analyse bitte zuerst einen API-Key in den Einstellungen hinterlegen.', 4500); return; }
+  if (route() !== 'essen') { ui.foodSeg = 'tagebuch'; ui.foodDate = today(); }
+  ui.busy.photo = true; if (route() === 'essen') render(); else toast('KI analysiert dein Foto …', 6000);
+  try {
+    const b64 = await imageToBase64(file);
+    const res = await analyzeFoodPhoto(s.settings.apiKey, b64, '');
+    ui.foodResult = res;
+    openSheet(`<h2>KI-Schätzung</h2><p class="small muted">Sicherheit: ${esc(res.confidence || '–')} · Mengen anpassen, dann übernehmen.</p>
+      <form data-form="foodAi">${res.items.map((it, i) => `<div class="session"><div class="row"><input type="checkbox" name="use_${i}" checked aria-label="Übernehmen"><div class="grow"><b>${esc(it.name)}</b><div class="small muted">${it.kcal} kcal · P ${it.p} · KH ${it.c} · F ${it.f}</div></div></div>${it.grams ? `<label>Menge (g)</label><input name="g_${i}" value="${it.grams}" inputmode="numeric" data-noautofocus="1">` : ''}</div>`).join('') || '<p>Kein Essen erkannt.</p>'}
+      ${res.longevity?.length ? `<div class="rec good small">${res.longevity.map(esc).join('<br>')}</div>` : ''}${res.note ? `<p class="small">${esc(res.note)}</p>` : ''}
+      ${res.items.length ? `<button class="block mt">Ins Tagebuch (${fmtShort(ui.foodDate)})</button>` : ''}</form>`);
+  } catch (e) { toast(e.message, 5000); }
+  ui.busy.photo = false; el.value = ''; if (route() === 'essen') render();
+};
+C.wbCsv = async (el) => {
+  const file = el.files?.[0]; if (!file) return;
+  try {
+    const text = await file.text(); const r = L.importCsvWellbeing(S(), text);
+    if (r.error) toast(r.error, 5000); else { toast(`${r.imported} Tage importiert (${r.fields.join(', ')})`, 4000); commit(); }
+  } catch (e) { toast('Import fehlgeschlagen: ' + e.message, 5000); }
+  el.value = '';
+};
+C.importData = async (el) => {
+  const file = el.files?.[0]; if (!file) return;
+  try {
+    const text = await file.text(); let pass = null;
+    if (JSON.parse(text).ct) pass = prompt('Code des verschlüsselten Backups');
+    const data = await importBackup(text, pass);
+    if (!confirm('Backup laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.')) return;
+    store.state = data; await save(true); toast('Backup geladen'); render();
+  } catch (e) { toast('Backup konnte nicht geladen werden: ' + (e.message || 'falscher Code?'), 5000); }
+  el.value = '';
+};
+const I = {};
+I.foodSearch = (el) => { const l = $('#foodList'); if (l) l.innerHTML = foodSearchHtml(el.value); };
+
+/* ---------- Events ---------- */
+function bindEvents() {
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const fn = A[el.dataset.act]; if (!fn) return;
+    e.preventDefault(); fn(el, e);
+  });
+  document.addEventListener('change', (e) => { const el = e.target.closest('[data-change]'); if (el && C[el.dataset.change]) C[el.dataset.change](el, e); });
+  document.addEventListener('input', (e) => { const el = e.target.closest('[data-input]'); if (el && I[el.dataset.input]) I[el.dataset.input](el, e); });
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('form[data-form]'); if (!form) return;
+    e.preventDefault(); const fn = F[form.dataset.form]; if (fn) fn(new FormData(form), form);
+  });
+  window.addEventListener('hashchange', () => { closeSheet(); render(); });
+  window.addEventListener('save-error', (e) => toast('Speichern fehlgeschlagen: ' + e.detail, 5000));
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { hiddenAt = Date.now(); if (S()) await save(true); return; }
+    const st = S()?.settings;
+    if (st?.lockEnabled && hiddenAt && Date.now() - hiddenAt > (st.autoLockMin || 5) * 60000) { location.reload(); return; }
+    if (S() && !$('#sheet')) render();
+  });
+  window.addEventListener('pagehide', () => { if (S()) save(true); });
+  const off = () => { const o = $('#offline'); if (o) o.classList.toggle('hidden', navigator.onLine); };
+  window.addEventListener('online', off); window.addEventListener('offline', off); off();
+}
+
+function shell() {
+  document.body.innerHTML = `<main id="main"></main>
+  <span id="offline" class="offline pill hidden">offline</span>
+  <nav class="tabbar">${TABS.map(([k, l]) => `<a href="#/${k}" data-tab="${k}">${ICONS[k]}<span>${l}</span></a>`).join('')}</nav>`;
+}
+
+function lockScreen() {
+  document.body.innerHTML = `<div class="lock"><div style="font-size:54px">🔒</div><h1>Lebens-App</h1><p class="muted">Deine Daten sind verschlüsselt.</p>
+  <form data-form="unlock" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px"><input name="pass" type="password" autocomplete="current-password" placeholder="Code" autofocus><button style="min-width:200px">Entsperren</button></form>
+  <p id="lockMsg" style="color:var(--bad)"></p>
+  <details class="small muted" style="max-width:320px"><summary>Code vergessen?</summary><p>Ohne Code können die Daten nicht entschlüsselt werden – das ist der Sinn der Verschlüsselung. Du kannst alles löschen und neu starten bzw. ein unverschlüsseltes Backup laden.</p><button class="danger small" data-act="wipe">Alles löschen</button></details></div>`;
+}
+
+function start() {
+  shell(); render();
+  requestPersistence();
+}
+
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    const show = (w) => {
+      if (document.querySelector('.update')) return;
+      const b = document.createElement('div'); b.className = 'update';
+      b.innerHTML = '<span>Neue Version verfügbar</span><button>Aktualisieren</button>';
+      b.querySelector('button').onclick = async () => { if (S()) await save(true); w.postMessage('skipWaiting'); };
+      document.body.appendChild(b);
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) show(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing; if (!w) return;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) show(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch((e) => console.warn('SW-Registrierung fehlgeschlagen', e));
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+}
+
+/* ---------- Start ---------- */
+bindEvents();
+registerSW();
+if (isEncrypted()) {
+  lockScreen();
+} else {
+  store.state = loadPlain();
+  if (!store.state) { newState(); L.seedState(store.state); save(true); setTimeout(() => toast('Willkommen! Fülle zuerst dein Profil in den Einstellungen aus.', 4500), 400); }
+  start();
+}
+
+// Für Tests/Debugging im Browser
+window.__app = { store, L, render };
