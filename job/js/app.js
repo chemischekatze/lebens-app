@@ -2,6 +2,7 @@ import { store, save, isEncrypted, loadPlain, unlock, enableLock, disableLock, n
 import * as L from './logic.js';
 import { searchJobs, generateApplication, extractCv } from './ai.js';
 import { letterPdf } from './pdf.js';
+import { freeSearchPrompt, freeAppsPrompt, freeRevisePrompt } from './prompts.js';
 
 const { today, fmtDate, lines, safeUrl, STATUSES, STATUS_LABEL, STATUS_CLS, HO_LABEL } = L;
 
@@ -14,7 +15,7 @@ const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(
 const link = (u, label) => (safeUrl(u) ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label));
 const findJob = (id) => S().jobs.find((j) => j.id === id);
 
-const ui = { busy: {}, progress: null, error: '', useCompanies: true, usePortals: true, appError: '', listStatus: 'aktiv' };
+const ui = { busy: {}, progress: null, error: '', useCompanies: true, usePortals: true, appError: '', batchSel: null };
 
 function toast(msg, ms = 2600) {
   document.querySelectorAll('.toast').forEach((x) => x.remove());
@@ -22,6 +23,46 @@ function toast(msg, ms = 2600) {
   document.body.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 function commit(rerender = true) { save(); if (rerender) render(); }
+
+function openSheet(html) {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}<button class="secondary block mt" data-act="closeSheet">Schließen</button></div>`;
+  bg.addEventListener('click', (e) => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+}
+function closeSheet() { $('#sheet')?.remove(); }
+
+/* ---------- Gratis-Modus: Auftrag → Claude-App → Antwort zurück ---------- */
+// Kopiert den Auftrag und öffnet Claude (App bzw. claude.ai) – beides im selben Tipp, damit iOS es erlaubt.
+function copyAndOpen(prompt, what) {
+  let copied = null;
+  try { copied = navigator.clipboard?.writeText(prompt); } catch { copied = null; }
+  window.open(L.claudeLink(prompt), '_blank', 'noopener');
+  const fail = () => openSheet(`<h2>Auftrag manuell kopieren</h2><p class="small">Kopieren ging nicht automatisch. Text antippen → „Alles auswählen“ → „Kopieren“, dann in Claude einfügen.</p><textarea rows="12" readonly>${esc(prompt)}</textarea>`);
+  if (!copied) { fail(); return; }
+  copied.then(() => toast(`Auftrag (${what}) kopiert. In Claude ggf. einfügen, Websuche an – senden. Danach Antwort kopieren und hier „Antwort einfügen“.`, 7000)).catch(fail);
+}
+
+function answerBox(label = 'Antwort von Claude einfügen') {
+  return `<button class="block mt good" data-act="pasteAnswer">📥 ${label}</button>
+  <details class="mt"><summary class="small">Einfügen klappt nicht? Hier manuell einfügen</summary>
+    <form data-form="answer"><textarea name="text" rows="5" placeholder="Komplette Antwort von Claude hier einfügen" data-noautofocus="1"></textarea><button class="secondary block mt">Einlesen</button></form></details>`;
+}
+
+function importAnswer(text) {
+  const ctx = route().r === 'job' ? route().id : null;
+  const r = L.applyAnswer(S(), text, ctx);
+  if (r.error) { toast(r.error, 6000); return false; }
+  save();
+  if (r.type === 'jobs') { toast(r.added ? `${r.added} neue Stellen übernommen${r.updated ? `, ${r.updated} aktualisiert` : ''}` : 'Keine neuen Stellen (alles schon bekannt)', 4500); S().search.lastRun = today(); save(); location.hash = '#/stellen'; }
+  else {
+    toast(`${r.done} Bewerbung${r.done > 1 ? 'en' : ''} übernommen – jetzt prüfen${r.missing.length ? ` (${r.missing.length} nicht zugeordnet)` : ''}`, 5000);
+    ui.batchSel = {};
+    if (!ctx) location.hash = '#/bewerbungen';
+  }
+  render(); return true;
+}
 
 const ICONS = {
   stellen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
@@ -40,7 +81,7 @@ const salaryPill = (j) => {
 
 function jobCard(j) {
   return `<a class="card jobcard" href="#/job/${esc(j.id)}">
-    <div class="row between"><div class="title grow">${esc(j.titel)}</div>${pill(j.match + ' %', matchCls(j.match))}</div>
+    <div class="row between"><div class="title grow">${esc(j.titel)}</div>${j.quelle === 'manuell' ? pill('selbst gefunden', 'blue') : pill(j.match + ' %', matchCls(j.match))}</div>
     <div class="small">${esc(j.firma)}${j.ort ? ' · ' + esc(j.ort) : ''}</div>
     <div class="pills">${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}${j.status !== 'neu' ? pill(STATUS_LABEL[j.status], STATUS_CLS[j.status]) : ''}${j.found === today() && j.status === 'neu' ? pill('neu heute', 'blue') : ''}</div>
     ${j.begruendung ? `<div class="small muted mt">${esc(j.begruendung)}</div>` : ''}</a>`;
@@ -54,16 +95,29 @@ views.stellen = () => {
   const list = L.filterJobs(s.jobs, f);
   const total = s.jobs.filter((j) => j.status !== 'verworfen').length;
   const pr = ui.progress;
+  const links = L.searchLinks(s);
   return `<h1>Stellen</h1><p class="sub">Jobportale + Karriereseiten von ${lines(s.search.firmen).length} Unternehmen, passend zu deinem Profil.</p>
-  <div class="card">
-    ${hasKey ? `<div class="row wrap small"><label class="chk"><input type="checkbox" data-change="usePortals" ${ui.usePortals ? 'checked' : ''}> Jobportale</label><label class="chk"><input type="checkbox" data-change="useCompanies" ${ui.useCompanies ? 'checked' : ''}> Firmen-Karriereseiten</label></div>
-      <button class="block mt" data-act="search" ${ui.busy.search ? 'disabled' : ''}>${ui.busy.search ? `KI sucht … (${pr ? pr.done + '/' + pr.total + ' Suchrunden' : 'startet'})` : '🔎 Jetzt nach neuen Stellen suchen'}</button>
-      <p class="small muted">${ui.busy.search ? 'Dauert 1–4 Minuten. Bitte die App so lange geöffnet lassen.' : s.search.lastRun ? 'Letzte Suche: ' + fmtDate(s.search.lastRun) + '. ' : ''}Kosten je Komplettsuche grob 1–3 € (Claude-API).</p>`
-    : `<p>Für die Suche brauchst du einen Claude-API-Key.</p><a class="btn block" href="#/profil">Zum Profil → Einstellungen</a>`}
-    ${!s.profile.cvText ? '<div class="banner warn">Tipp: Lebenslauf im Profil hinterlegen – dann werden Treffer und Bewerbungen deutlich besser.</div>' : ''}
-    ${ui.error ? `<div class="banner warn mt">${esc(ui.error)}</div>` : ''}
-    ${pr?.errors?.length ? `<div class="banner warn mt small">${pr.errors.map(esc).join('<br>')}</div>` : ''}
+  ${!s.profile.cvText ? '<div class="banner warn">Zuerst im Tab <b>Profil</b> deinen Lebenslauf hinterlegen – dann werden Treffer und Bewerbungen viel besser.</div>' : ''}
+  <div class="card"><h2>🔎 Stellen suchen – kostenlos mit Claude</h2>
+    <ol class="steps small"><li>Tippe auf den Knopf: Der komplette Suchauftrag (Profil, Rollen, alle Portale &amp; Firmen) wird kopiert und Claude geöffnet.</li>
+      <li>In Claude: falls leer, Text einfügen · <b>Websuche einschalten</b> · senden. Claude sucht ein paar Minuten.</li>
+      <li>Claudes Antwort kopieren (Kopieren-Symbol unter der Antwort), zurück in diese App und „Antwort einfügen“.</li></ol>
+    <button class="block" data-act="freeSearch">① Suchauftrag kopieren &amp; Claude öffnen</button>
+    ${answerBox('② Antwort von Claude einfügen')}
+    <p class="small muted">${s.search.lastRun ? 'Letzte Suche: ' + fmtDate(s.search.lastRun) + '. ' : ''}Kostenlos über deinen normalen Claude-Zugang (Gratis-Konto hat ein Tageslimit, mit Abo mehr).</p>
   </div>
+  ${hasKey ? `<div class="card"><h2>⚡ Automatisch per API-Key</h2>
+      <div class="row wrap small"><label class="chk"><input type="checkbox" data-change="usePortals" ${ui.usePortals ? 'checked' : ''}> Jobportale</label><label class="chk"><input type="checkbox" data-change="useCompanies" ${ui.useCompanies ? 'checked' : ''}> Firmen-Karriereseiten</label></div>
+      <button class="secondary block mt" data-act="search" ${ui.busy.search ? 'disabled' : ''}>${ui.busy.search ? `KI sucht … (${pr ? pr.done + '/' + pr.total + ' Suchrunden' : 'startet'})` : 'Mit einem Tipp suchen (kostet ca. 1–3 €)'}</button>
+      ${ui.busy.search ? '<p class="small muted">Dauert 1–4 Minuten. Bitte die App so lange geöffnet lassen.</p>' : ''}
+      ${ui.error ? `<div class="banner warn mt">${esc(ui.error)}</div>` : ''}
+      ${pr?.errors?.length ? `<div class="banner warn mt small">${pr.errors.map(esc).join('<br>')}</div>` : ''}</div>` : ''}
+  <div class="card"><details><summary>🔗 Selbst stöbern (Suchlinks) &amp; Stelle von Hand hinzufügen</summary>
+    <p class="small muted">Fertige Suchen nach deinen Rollen${s.search.homeoffice === 'egal' ? '' : ' mit Homeoffice'} – einfach antippen.</p>
+    <div class="linkgrid">${links.portale.map(([n, u]) => link(u, n)).join('')}</div>
+    <details class="mt"><summary class="small">Karriereseiten der ${links.firmen.length} Firmen</summary><div class="linkgrid">${links.firmen.map(([n, u]) => link(u, n)).join('')}</div></details>
+    <form data-form="manualJob" class="mt"><label>Gefundene Stelle speichern</label><input name="url" inputmode="url" placeholder="Link zur Anzeige" data-noautofocus="1"><div class="grid2 mt"><input name="titel" placeholder="Stellentitel" data-noautofocus="1"><input name="firma" placeholder="Firma" data-noautofocus="1"></div><button class="secondary block mt">Merken</button></form>
+  </details></div>
   <div class="card"><div class="grid2">
     <div><label>Mindest-Match</label><select data-change="filter" data-k="minMatch">${[0, 30, 50, 65, 75, 85].map((x) => opt(x, x ? x + ' %' : 'alle', f.minMatch)).join('')}</select></div>
     <div><label>Sortierung</label><select data-change="filter" data-k="sort">${opt('match', 'beste Passung', f.sort)}${opt('neu', 'neueste', f.sort)}${opt('gehalt', 'Gehalt', f.sort)}</select></div>
@@ -78,11 +132,27 @@ views.bewerbungen = () => {
   const s = S();
   const groups = [['entwurf', 'Entwürfe'], ['gemerkt', 'Gemerkt'], ['beworben', 'Beworben'], ['gespraech', 'Im Gespräch'], ['zusage', 'Zusagen'], ['absage', 'Absagen']];
   const cnt = (k) => s.jobs.filter((j) => j.status === k).length;
+  const open = batchCandidates();
+  const sel = batchSelection(open);
   return `<h1>Bewerbungen</h1>
+  <div class="card"><h2>✨ Mehrere Bewerbungen auf einmal – kostenlos</h2>
+    ${open.length ? `<p class="small">Gemerkte Stellen ohne Anschreiben. Häkchen setzen, Auftrag an Claude geben, Antwort einfügen – fertig sind alle Anschreiben (danach einzeln prüfen &amp; anpassen).</p>
+      <ul class="list">${open.map((j) => `<li class="item"><input type="checkbox" data-change="batchSel" data-id="${esc(j.id)}" ${sel.includes(j) ? 'checked' : ''} aria-label="Auswählen"><div class="t"><div class="title">${esc(j.titel)}</div><div class="small muted">${esc(j.firma)}${j.match ? ' · ' + j.match + ' %' : ''}</div></div></li>`).join('')}</ul>
+      ${sel.length > 5 ? '<div class="banner warn small">Tipp: Höchstens 5 pro Durchgang – sonst wird Claudes Antwort zu lang.</div>' : ''}
+      <button class="block mt" data-act="freeApps" ${sel.length ? '' : 'disabled'}>① Auftrag für ${sel.length} Bewerbung${sel.length === 1 ? '' : 'en'} kopieren &amp; Claude öffnen</button>
+      ${answerBox('② Antwort von Claude einfügen')}`
+    : '<p class="small muted">Merke dir zuerst Stellen (Stelle öffnen → „☆ Merken“) – dann kannst du hier alle Anschreiben in einem Rutsch erstellen lassen.</p>'}
+  </div>
   <div class="card"><div class="stats">${[['beworben', 'beworben'], ['gespraech', 'Gespräche'], ['zusage', 'Zusagen'], ['absage', 'Absagen']].map(([k, l]) => `<div><b>${cnt(k)}</b><span>${l}</span></div>`).join('')}</div></div>
   ${groups.map(([k, l]) => { const arr = s.jobs.filter((j) => j.status === k).sort((a, b) => ((b.appliedAt || b.found) > (a.appliedAt || a.found) ? 1 : -1)); return arr.length ? `<h2 class="section">${l}</h2>${arr.map((j) => jobCard(j).replace('</a>', j.appliedAt ? `<div class="small muted">Beworben am ${fmtDate(j.appliedAt)}</div></a>` : '</a>')).join('')}` : ''; }).join('')
   || '<div class="card muted center">Noch nichts gemerkt oder beworben. Öffne eine Stelle und tippe auf „Merken“ oder „Bewerbung erstellen“.</div>'}`;
 };
+
+const batchCandidates = () => S().jobs.filter((j) => !j.app && ['gemerkt', 'entwurf'].includes(j.status));
+function batchSelection(open) {
+  if (!ui.batchSel) ui.batchSel = {};
+  return open.filter((j, i) => ui.batchSel[j.id] === true || (ui.batchSel[j.id] === undefined && i < 5));
+}
 
 function appEditor(j) {
   const a = j.app; const p = S().profile;
@@ -98,8 +168,10 @@ function appEditor(j) {
     <label>Anschreiben</label><textarea class="letter" data-input="appField" data-k="anschreiben">${esc(a.anschreiben)}</textarea>
     <div class="grid2">${'<div>' + f('gruss', 'Grußformel', a.gruss) + '</div><div>' + f('anlagen', 'Anlagen-Zeile', a.anlagen) + '</div>'}</div>
     <p class="small muted" id="wordCount">${wordCount(a.anschreiben)} Wörter (Ziel: 250–350)</p>
-    <form data-form="revise" class="mt"><label>Von der KI überarbeiten lassen</label><div class="row"><input name="wish" placeholder="z. B. kürzer, mehr Fokus auf Studienerfahrung, lockerer" data-noautofocus="1"><button class="small" ${ui.busy.app ? 'disabled' : ''}>✨</button></div></form>
-    <div class="btnrow"><button class="secondary small" data-act="regenerate" data-id="${esc(j.id)}" ${ui.busy.app ? 'disabled' : ''}>Komplett neu erstellen</button><button class="secondary small" data-act="previewPdf" data-id="${esc(j.id)}">📄 PDF ansehen</button></div>
+    <form data-form="revise" class="mt"><label>Von Claude überarbeiten lassen</label><input name="wish" placeholder="z. B. kürzer, mehr Fokus auf Studienerfahrung, lockerer" data-noautofocus="1">
+      <div class="btnrow"><button class="secondary" name="how" value="free">Gratis über Claude-App</button>${S().settings.apiKey ? `<button class="secondary" name="how" value="api" ${ui.busy.app ? 'disabled' : ''}>${ui.busy.app ? 'KI schreibt …' : '⚡ per API'}</button>` : ''}</div></form>
+    <details><summary class="small">Überarbeitung von Claude einfügen</summary>${answerBox('Antwort von Claude einfügen')}</details>
+    <div class="btnrow"><button class="secondary small" data-act="previewPdf" data-id="${esc(j.id)}">📄 PDF ansehen</button>${S().settings.apiKey ? `<button class="ghost small" data-act="regenerate" data-id="${esc(j.id)}" ${ui.busy.app ? 'disabled' : ''}>Komplett neu (API)</button>` : ''}</div>
   </div>
   ${a.luecken?.length || a.tipps?.length || a.cvTipps?.length || a.gehaltsangabe ? `<div class="card"><h2>Hinweise der KI</h2>
     ${a.luecken?.length ? `<div class="rec warn small"><b>Mögliche Lücken:</b><br>${a.luecken.map(esc).join('<br>')}</div>` : ''}
@@ -128,7 +200,7 @@ views.job = (id) => {
   return `<a class="back" href="#/${['neu', 'verworfen'].includes(j.status) ? 'stellen' : 'bewerbungen'}">‹ Zurück</a>
   <h1 class="jobtitle">${esc(j.titel)}</h1><p class="sub">${esc(j.firma)}${j.ort ? ' · ' + esc(j.ort) : ''}</p>
   <div class="card">
-    <div class="pills">${pill('Passung ' + j.match + ' %', matchCls(j.match))}${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}</div>
+    <div class="pills">${j.quelle === 'manuell' ? '' : pill('Passung ' + j.match + ' %', matchCls(j.match))}${pill(HO_LABEL[j.homeoffice] || 'HO unklar', ['remote', 'teilweise'].includes(j.homeoffice) ? 'good' : '')}${salaryPill(j)}</div>
     ${j.begruendung ? `<p class="small">${esc(j.begruendung)}</p>` : ''}
     ${j.beschreibung ? `<p class="small">${esc(j.beschreibung)}</p>` : ''}
     ${j.anforderungen?.length ? `<details><summary class="small">Anforderungen</summary><ul class="small">${j.anforderungen.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
@@ -141,9 +213,12 @@ views.job = (id) => {
   </div>
   ${ui.appError ? `<div class="banner warn">${esc(ui.appError)}</div>` : ''}
   ${j.app ? appEditor(j) : `<div class="card"><h2>Bewerbung</h2>
-    <p class="small">Die KI liest die Anzeige, gleicht sie mit deinem Lebenslauf ab und schreibt ein individuelles Anschreiben – danach kannst du alles ändern.</p>
+    <p class="small">Claude liest die Anzeige, gleicht sie mit deinem Lebenslauf ab und schreibt ein individuelles Anschreiben – danach kannst du alles ändern.</p>
     ${!S().profile.cvText ? '<div class="banner warn">Noch kein Lebenslauf hinterlegt (Profil) – das Anschreiben wird dann sehr allgemein.</div>' : ''}
-    ${hasKey ? `<button class="block" data-act="createApp" data-id="${esc(j.id)}" ${ui.busy.app ? 'disabled' : ''}>${ui.busy.app ? 'KI schreibt … (ca. 1 min)' : '✨ Bewerbung erstellen'}</button>` : '<a class="btn block" href="#/profil">API-Key im Profil hinterlegen</a>'}</div>`}`;
+    <button class="block" data-act="freeApp" data-id="${esc(j.id)}">① Auftrag kopieren &amp; Claude öffnen (kostenlos)</button>
+    ${answerBox('② Antwort von Claude einfügen')}
+    ${hasKey ? `<button class="secondary block mt" data-act="createApp" data-id="${esc(j.id)}" ${ui.busy.app ? 'disabled' : ''}>${ui.busy.app ? 'KI schreibt … (ca. 1 min)' : '⚡ Direkt per API erstellen (ein paar Cent)'}</button>` : ''}
+    <p class="small muted">Mehrere Stellen auf einmal: merken und im Tab „Bewerbungen“ gesammelt erstellen.</p></div>`}`;
 };
 
 views.profil = () => {
@@ -179,8 +254,8 @@ views.profil = () => {
     <button class="block mt">Speichern</button></form>
     <button class="ghost small mt" data-act="resetLists">Firmen-, Portal- und Rollenlisten zurücksetzen</button></div>
 
-  <div class="card"><h2>KI (Claude API)</h2>
-    <p class="small">Suche und Anschreiben laufen über die Claude API mit deinem eigenen Key (console.anthropic.com → API Keys). Es wird nach Verbrauch abgerechnet.</p>
+  <div class="card"><h2>Claude-API-Key (optional)</h2>
+    <p class="small">Nicht nötig: Suche und Anschreiben gehen kostenlos über deine normale Claude-App (Auftrag kopieren → Antwort einfügen). Mit einem API-Key (console.anthropic.com, Abrechnung nach Verbrauch) geht beides zusätzlich mit einem Tipp, ohne Hin- und Herkopieren.</p>
     <form data-form="apikey" class="row"><input name="key" type="password" autocomplete="off" placeholder="${st.apiKey ? '•••••••• gespeichert' : 'sk-ant-…'}" data-noautofocus="1"><button class="small">Speichern</button></form>
     ${st.apiKey ? '<button class="ghost small mt" data-act="delKey">Key entfernen</button>' : ''}
     <p class="small muted">Tipp: In der Anthropic-Konsole ein monatliches Ausgabenlimit setzen.</p></div>
@@ -193,7 +268,7 @@ views.profil = () => {
 
   <div class="card small"><h2>Datenschutz</h2><ul>
     <li>Alle Daten (Lebenslauf, Kontaktdaten, Stellen, Bewerbungen) liegen <b>nur lokal auf deinem Gerät</b>. Kein eigener Server, kein Tracking.</li>
-    <li>Beim Suchen bzw. Erstellen einer Bewerbung werden Suchprofil, Lebenslauf und die Stelle verschlüsselt (HTTPS) direkt an Anthropic (USA) übermittelt. Laut Anthropic werden API-Daten standardmäßig nicht zum Training verwendet.</li>
+    <li>Im Gratis-Modus kopierst du den Auftrag (Suchprofil, Lebenslauf, Stelle) selbst in deine Claude-App – dort gelten die Datenschutz-Einstellungen deines Claude-Kontos. Mit API-Key gehen die Daten per HTTPS direkt an Anthropic (USA); API-Daten werden laut Anthropic standardmäßig nicht zum Training verwendet.</li>
     <li>Die Bewerbung selbst verschickst du über deine eigene Mail-App bzw. das Portal der Firma – die App sendet nichts automatisch.</li>
     <li>Keine Patientendaten in den Lebenslauf oder Notizen schreiben.</li></ul>
     <p class="muted">Version ${L.APP_VERSION}</p></div>`;
@@ -247,6 +322,21 @@ A.search = async () => {
   rerenderIf('stellen');
 };
 
+A.closeSheet = () => closeSheet();
+const knownList = () => S().jobs.filter((j) => j.status !== 'verworfen').map((j) => `${j.titel} – ${j.firma}`);
+A.freeSearch = () => copyAndOpen(freeSearchPrompt(S(), knownList()), 'Stellensuche');
+A.freeApp = (el) => { const j = findJob(el.dataset.id); if (j) copyAndOpen(freeAppsPrompt(S(), [j]), 'Bewerbung'); };
+A.freeApps = () => {
+  const sel = batchSelection(batchCandidates());
+  if (!sel.length) { toast('Bitte mindestens eine Stelle auswählen.'); return; }
+  copyAndOpen(freeAppsPrompt(S(), sel), `${sel.length} Bewerbungen`);
+};
+A.pasteAnswer = async (el) => {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); } catch { /* nicht erlaubt */ }
+  if (!text) { toast('Zwischenablage leer oder nicht lesbar – bitte unten manuell einfügen.', 4500); const d = el.parentElement.querySelector('details'); if (d) d.open = true; return; }
+  importAnswer(text);
+};
 A.setStatus = (el) => { const j = findJob(el.dataset.id); if (!j) return; j.status = el.dataset.s; toast(j.status === 'gemerkt' ? 'Gemerkt' : 'Verworfen'); commit(); };
 
 async function runApp(id, opts = {}) {
@@ -347,7 +437,20 @@ F.search = (fd) => {
   S().filter.hoOnly = q.homeoffice !== 'egal' && S().filter.hoOnly;
   toast('Suchprofil gespeichert'); commit();
 };
-F.revise = (fd) => { const id = route().id; const j = findJob(id); if (!j?.app) return; runApp(id, { current: j.app, wish: val(fd, 'wish') || 'insgesamt verbessern' }); };
+F.revise = (fd, form, submitter) => {
+  const id = route().id; const j = findJob(id); if (!j?.app) return;
+  const wish = val(fd, 'wish') || 'insgesamt verbessern';
+  if (submitter?.value === 'api') runApp(id, { current: j.app, wish });
+  else copyAndOpen(freeRevisePrompt(S(), j, wish), 'Überarbeitung');
+};
+F.answer = (fd, form) => { if (importAnswer(val(fd, 'text'))) form.reset(); };
+F.manualJob = (fd, form) => {
+  const url = L.safeUrl(val(fd, 'url')); const titel = val(fd, 'titel'); const firma = val(fd, 'firma');
+  if (!url || !titel || !firma) { toast('Bitte Link (https://…), Titel und Firma angeben.'); return; }
+  const j = L.manualJob(S(), { titel, firma, url });
+  form.reset(); save();
+  if (j) { toast('Gemerkt'); location.hash = '#/job/' + j.id; } else toast('Diese Stelle ist schon gespeichert.');
+};
 F.apikey = (fd, form) => { const k = val(fd, 'key'); if (!k) return; if (!/^sk-ant-/.test(k)) { toast('Das sieht nicht wie ein Claude-API-Key aus (beginnt mit sk-ant-).', 4000); return; } S().settings.apiKey = k; form.reset(); toast('Key gespeichert'); commit(); };
 F.lock = async (fd) => {
   const a = val(fd, 'p1'); const b = val(fd, 'p2');
@@ -363,6 +466,7 @@ const C = {};
 C.usePortals = (el) => { ui.usePortals = el.checked; };
 C.useCompanies = (el) => { ui.useCompanies = el.checked; };
 C.filter = (el) => { const f = S().filter; f[el.dataset.k] = el.dataset.k === 'sort' ? el.value : +el.value; commit(); };
+C.batchSel = (el) => { ui.batchSel[el.dataset.id] = el.checked; render(); };
 C.filterHo = (el) => { S().filter.hoOnly = el.checked; commit(); };
 C.status = (el) => { const j = findJob(el.dataset.id); if (!j) return; j.status = el.value; if (j.status === 'beworben' && !j.appliedAt) j.appliedAt = today(); commit(); };
 C.cvPdf = async (el) => {
@@ -407,8 +511,8 @@ function bindEvents() {
   document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; const fn = A[el.dataset.act]; if (!fn) return; e.preventDefault(); fn(el, e); });
   document.addEventListener('change', (e) => { const el = e.target.closest('[data-change]'); if (el && C[el.dataset.change]) C[el.dataset.change](el, e); });
   document.addEventListener('input', (e) => { const el = e.target.closest('[data-input]'); if (el && I[el.dataset.input]) I[el.dataset.input](el, e); });
-  document.addEventListener('submit', (e) => { const form = e.target.closest('form[data-form]'); if (!form) return; e.preventDefault(); const fn = F[form.dataset.form]; if (fn) fn(new FormData(form), form); });
-  window.addEventListener('hashchange', () => { ui.appError = ''; render(); });
+  document.addEventListener('submit', (e) => { const form = e.target.closest('form[data-form]'); if (!form) return; e.preventDefault(); const fn = F[form.dataset.form]; if (fn) fn(new FormData(form), form, e.submitter); });
+  window.addEventListener('hashchange', () => { ui.appError = ''; closeSheet(); render(); });
   window.addEventListener('save-error', (e) => toast('Speichern fehlgeschlagen: ' + e.detail, 5000));
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', async () => {
@@ -454,7 +558,7 @@ registerSW();
 if (isEncrypted()) lockScreen();
 else {
   store.state = loadPlain();
-  if (!store.state) { newState(); save(true); setTimeout(() => toast('Willkommen! Lege zuerst im Profil deinen Lebenslauf und API-Key an.', 4500), 400); }
+  if (!store.state) { newState(); save(true); setTimeout(() => toast('Willkommen! Lege zuerst im Profil deinen Lebenslauf und deine Kontaktdaten an.', 4500), 400); }
   start();
 }
 window.__job = { store, L, render };

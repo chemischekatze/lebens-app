@@ -104,3 +104,50 @@ test('Zeilenumbruch hält die Breite ein', () => {
   assert.ok(lines.length > 1);
   lines.forEach((l) => assert.ok(textWidth(l, 11) <= 150 || !l.includes(' ')));
 });
+
+import { freeSearchPrompt, freeAppsPrompt, freeRevisePrompt } from '../job/js/prompts.js';
+
+const state = () => { const s = L.defaultState(); s.profile.name = 'Max'; s.profile.cvText = 'CV-TEXT-123'; return s; };
+
+test('JSON-Reparatur: echte Zeilenumbrüche in Strings und Komma am Ende', () => {
+  const t = '```json\n{"bewerbungen":[{"id":"a","anschreiben":"Absatz 1.\n\nAbsatz 2.",}]}\n```';
+  const j = L.extractJson(t);
+  assert.equal(j.bewerbungen[0].anschreiben, 'Absatz 1.\n\nAbsatz 2.');
+});
+
+test('Gratis-Aufträge enthalten Profil, Lebenslauf, alle Firmen bzw. die Stellen-IDs', () => {
+  const s = state();
+  const p = freeSearchPrompt(s, ['Alt – Roche']);
+  assert.ok(p.includes('CV-TEXT-123') && p.includes('Sanofi') && p.includes('StepStone') && p.includes('Alt – Roche') && p.includes('```json'));
+  const r = L.mergeJobs(s.jobs, [raw(), raw({ titel: 'MSL', firma: 'Bayer', url: 'https://x.de/2' })]); s.jobs = r.items;
+  const ap = freeAppsPrompt(s, s.jobs);
+  s.jobs.forEach((j) => assert.ok(ap.includes(`id: ${j.id}`)));
+  s.jobs[0].app = { betreff: 'B', anrede: 'Hallo,', anschreiben: 'Text' };
+  assert.ok(freeRevisePrompt(s, s.jobs[0], 'kürzer').includes(`"id":"${s.jobs[0].id}"`));
+});
+
+test('Antwort aus Claude einlesen: Stellen, mehrere Bewerbungen, einzelne Bewerbung', () => {
+  const s = state();
+  let r = L.applyAnswer(s, 'Hier:\n```json\n' + JSON.stringify({ jobs: [raw(), raw({ titel: 'MSL', url: 'https://x.de/2' }), { titel: 'ohne url', firma: 'X' }] }) + '\n```');
+  assert.equal(r.type, 'jobs'); assert.equal(r.added, 2);
+  const [a, b] = s.jobs;
+  r = L.applyAnswer(s, JSON.stringify({ bewerbungen: [{ id: a.id, betreff: 'B1', anschreiben: 'T1', emailAn: 'hr@firma.de' }, { id: b.id, anschreiben: 'T2' }, { id: 'gibtsnicht', anschreiben: 'x' }] }));
+  assert.equal(r.done, 2); assert.deepEqual(r.missing, ['gibtsnicht']);
+  assert.equal(a.app.anschreiben, 'T1'); assert.equal(a.status, 'entwurf'); assert.equal(a.app.emailAn, 'hr@firma.de');
+  r = L.applyAnswer(s, JSON.stringify({ anschreiben: 'Neu' }), b.id);
+  assert.equal(r.done, 1); assert.equal(b.app.anschreiben, 'Neu');
+  assert.ok(L.applyAnswer(s, 'nur Text').error);
+});
+
+test('Suchlinks, Claude-Link, manuelle Stelle', () => {
+  const s = state();
+  const l = L.searchLinks(s);
+  assert.ok(l.portale.length >= 5 && l.firmen.length === L.lines(s.search.firmen).length);
+  assert.ok(l.portale[0][1].startsWith('https://www.google.com/search?q=site%3Astepstone.de'));
+  assert.ok(L.claudeLink('kurz').startsWith('https://claude.ai/new?q=kurz'));
+  assert.equal(L.claudeLink('x'.repeat(9000)), 'https://claude.ai/new');
+  const j = L.manualJob(s, { titel: 'MSL', firma: 'Novartis', url: 'https://novartis.com/job/1' });
+  assert.equal(j.status, 'gemerkt');
+  assert.equal(L.manualJob(s, { titel: 'MSL', firma: 'Novartis', url: 'https://novartis.com/job/1' }), null);
+  assert.equal(L.filterJobs(s.jobs, { minMatch: 75 }).length, 1);
+});

@@ -1,5 +1,5 @@
 // Reine Logik der Job-App (ohne DOM) – testbar mit `npm test`.
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 export const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -78,14 +78,36 @@ export function migrate(s) {
 }
 
 /* ---------- Hilfen ---------- */
+// Repariert typische Fehler beim Kopieren aus der Claude-App: echte Zeilenumbrüche/Tabs in Strings, typografische Anführungszeichen um Keys.
+export function repairJson(t) {
+  let out = ''; let inStr = false; let esc = false;
+  for (const ch of String(t)) {
+    if (inStr) {
+      if (esc) { out += ch; esc = false; continue; }
+      if (ch === '\\') { out += ch; esc = true; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') continue;
+      if (ch === '\t') { out += '\\t'; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') inStr = true;
+      out += ch;
+    }
+  }
+  return out.replace(/,\s*([}\]])/g, '$1');
+}
+
 export function extractJson(text) {
   if (!text) return null;
+  const t = String(text).replace(/\u00a0/g, ' ');
   const candidates = [];
-  const fences = [...String(text).matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
+  const fences = [...t.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
   candidates.push(...fences.reverse());
-  const a = text.indexOf('{'); const b = text.lastIndexOf('}');
-  if (a >= 0 && b > a) candidates.push(text.slice(a, b + 1));
-  for (const c of candidates) { try { return JSON.parse(c); } catch { /* nächster Versuch */ } }
+  const a = t.indexOf('{'); const b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) candidates.push(t.slice(a, b + 1));
+  for (const c of candidates) { try { return JSON.parse(c); } catch { /* weiter */ } }
+  for (const c of candidates) { try { return JSON.parse(repairJson(c)); } catch { /* weiter */ } }
   return null;
 }
 
@@ -170,7 +192,7 @@ export function filterJobs(items, f = {}) {
   let out = items.filter((j) => {
     if (j.status === 'verworfen' && f.status !== 'verworfen') return false;
     if (f.status && j.status !== f.status) return false;
-    if ((+f.minMatch || 0) > j.match) return false;
+    if (j.quelle !== 'manuell' && (+f.minMatch || 0) > j.match) return false;
     if (f.hoOnly && !['remote', 'teilweise'].includes(j.homeoffice)) return false;
     if (+f.minSalary) { const s = salaryOf(j); if (s && s < +f.minSalary) return false; }
     if (q && !normKey(`${j.titel} ${j.firma} ${j.ort} ${j.beschreibung}`).includes(q)) return false;
@@ -211,4 +233,77 @@ export function letterParts(profile, app, date = today()) {
     closing: app.gruss || 'Mit freundlichen Grüßen', name: fullName(profile),
     enclosure: app.anlagen || 'Anlagen: Lebenslauf, Zeugnisse',
   };
+}
+
+/* ---------- Bewerbung aus KI-Antwort ---------- */
+const arr = (v) => (Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean).slice(0, 10) : []);
+const isMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+export function normalizeApp(j, job) {
+  if (!j || typeof j !== 'object' || !j.anschreiben) return null;
+  return {
+    betreff: String(j.betreff || `Bewerbung als ${job.titel}`), anrede: String(j.anrede || 'Sehr geehrte Damen und Herren,'),
+    anschreiben: String(j.anschreiben).replace(/\r/g, ''), gruss: String(j.gruss || 'Mit freundlichen Grüßen'), anlagen: String(j.anlagen || 'Anlagen: Lebenslauf, Zeugnisse'),
+    empfaenger: { firma: String(j.empfaenger?.firma || job.firma), person: String(j.empfaenger?.person || ''), adresse: arr(j.empfaenger?.adresse) },
+    emailAn: isMail(j.emailAn) ? String(j.emailAn).trim() : (job.kontaktEmail || ''),
+    emailBetreff: String(j.emailBetreff || j.betreff || ''), emailText: String(j.emailText || ''),
+    bewerbungsweg: ['portal', 'email'].includes(j.bewerbungsweg) ? j.bewerbungsweg : job.bewerbungsweg,
+    portalUrl: safeUrl(j.portalUrl),
+    gehaltsangabe: String(j.gehaltsangabe || ''), tipps: arr(j.tipps), luecken: arr(j.luecken), cvTipps: arr(j.cvTipps),
+    updated: new Date().toISOString(),
+  };
+}
+
+export function attachApp(job, app) {
+  job.app = app;
+  if (['neu', 'gemerkt'].includes(job.status)) job.status = 'entwurf';
+  if (app.emailAn && !job.kontaktEmail) job.kontaktEmail = app.emailAn;
+}
+
+// Antwort aus der Claude-App einlesen: Stellenliste, mehrere Bewerbungen oder eine einzelne Bewerbung.
+// contextId: aktuell geöffnete Stelle (für Antworten ohne id).
+export function applyAnswer(state, text, contextId = null, date = today()) {
+  const j = extractJson(text);
+  if (!j) return { error: 'Kein lesbares JSON gefunden. Bitte die komplette Antwort von Claude (inkl. ```json-Block) kopieren.' };
+  if (Array.isArray(j.jobs)) {
+    const m = mergeJobs(state.jobs, j.jobs, date); state.jobs = m.items;
+    return { type: 'jobs', added: m.added, updated: m.updated };
+  }
+  const list = Array.isArray(j.bewerbungen) ? j.bewerbungen : Array.isArray(j) ? j : j.anschreiben ? [j] : null;
+  if (!list) return { error: 'Die Antwort enthält weder Stellen noch Bewerbungen.' };
+  let done = 0; const missing = [];
+  for (const a of list) {
+    const job = state.jobs.find((x) => x.id === a?.id) || (list.length === 1 && contextId ? state.jobs.find((x) => x.id === contextId) : null);
+    if (!job) { missing.push(a?.id || '?'); continue; }
+    const app = normalizeApp(a, job); if (!app) { missing.push(job.titel); continue; }
+    attachApp(job, app); done++;
+  }
+  return done ? { type: 'apps', done, missing } : { error: 'Keine Bewerbung konnte einer Stelle zugeordnet werden.' };
+}
+
+/* ---------- Gratis-Suchlinks (ohne KI) ---------- */
+const PORTAL_SITES = [['StepStone', 'stepstone.de'], ['Indeed', 'de.indeed.com'], ['LinkedIn', 'linkedin.com/jobs'], ['XING', 'xing.com/jobs'], ['Arbeitsagentur', 'arbeitsagentur.de/jobsuche'], ['Ärzteblatt', 'aerztestellen.aerzteblatt.de'], ['praktischArzt', 'praktischarzt.de']];
+const gsearch = (q) => 'https://www.google.com/search?q=' + encodeURIComponent(q);
+export function searchLinks(s) {
+  const roles = ['"Medical Advisor"', '"Medical Science Liaison"', '"Drug Safety" Arzt', '"Medical Manager"', '"Clinical Research Physician"'];
+  const ho = s.search.homeoffice === 'egal' ? '' : ' (Homeoffice OR remote OR hybrid)';
+  const roleQ = '(' + roles.join(' OR ') + ')';
+  return {
+    portale: PORTAL_SITES.map(([n, site]) => [n, gsearch(`site:${site} ${roleQ}${ho}`)]),
+    firmen: lines(s.search.firmen).map((f) => [f, gsearch(`${f} Karriere Stellenangebot ${roleQ} Deutschland`)]),
+  };
+}
+
+// Link, der die Claude-App/claude.ai mit vorausgefülltem Auftrag öffnet (bei sehr langen Aufträgen nur ohne Text – dann einfügen).
+export function claudeLink(prompt, max = 7000) {
+  const q = encodeURIComponent(prompt);
+  return q.length <= max ? 'https://claude.ai/new?q=' + q : 'https://claude.ai/new';
+}
+
+// Stelle manuell anlegen (z. B. Link aus StepStone kopiert)
+export function manualJob(state, { titel, firma, url, ort = '' }, date = today()) {
+  const m = mergeJobs(state.jobs, [{ titel, firma, url, ort, homeoffice: 'unbekannt', match: 0, quelle: 'manuell' }], date);
+  state.jobs = m.items;
+  const j = state.jobs.find((x) => x.url === safeUrl(url));
+  if (j && j.status === 'neu') j.status = 'gemerkt';
+  return m.added ? j : null;
 }

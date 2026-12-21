@@ -2,6 +2,13 @@
 
 Eigenständige iPhone-Web-App (PWA), getrennt von der Lebens-App (eigenes Icon, eigener Speicher, eigene Installation).
 
+## Kostenlos nutzbar (Standard)
+Kein API-Key nötig: Die App schreibt den kompletten Auftrag, kopiert ihn und öffnet Claude. Dort Websuche an, senden, Antwort kopieren, in der App „Antwort einfügen“ – fertig.
+- **Stellensuche:** ein Auftrag für alle Portale + Firmen auf einmal.
+- **Bewerbungen:** mehrere gemerkte Stellen auf einmal (empfohlen ≤ 5 pro Durchgang), Überarbeiten ebenso.
+- **Ohne KI:** fertige Suchlinks je Portal/Firma und Stellen per Link von Hand speichern.
+Optional: Mit eigenem Claude-API-Key geht alles zusätzlich mit einem Tipp (kostet nach Verbrauch).
+
 ## Was sie kann
 - **Stellensuche per KI-Websuche** über Jobportale (StepStone, Indeed, LinkedIn, XING, Arbeitsagentur, Ärzteblatt, praktischArzt …) und die Karriereseiten von ~37 Pharma-, Medtech- und CRO-Firmen (Roche, Sanofi, Novartis, Bayer, Boehringer, Pfizer, MSD, AbbVie, AstraZeneca, GSK, DePuy Synthes, Stryker, IQVIA …). Listen sind im Profil frei editierbar.
 - Jede Stelle bekommt **Passung (%)**, Homeoffice-Info, Gehalt (aus der Anzeige oder als markierte Schätzung) und eine ehrliche Begründung. Filter: Mindest-Match, nur Homeoffice, Mindestgehalt, Freitext.
@@ -11,13 +18,13 @@ Eigenständige iPhone-Web-App (PWA), getrennt von der Lebens-App (eigenes Icon, 
 
 ## Installieren
 Nach dem Veröffentlichen (GitHub Pages, wie bei der Lebens-App) `https://<github-name>.github.io/lebens-app/job/` in **Safari** öffnen → Teilen → „Zum Home-Bildschirm“.
-Danach im Tab **Profil**: Lebenslauf, Kontaktdaten und Claude-API-Key eintragen.
+Danach im Tab **Profil**: Lebenslauf und Kontaktdaten eintragen (API-Key optional).
 
 ## Grenzen (ehrlich)
 - Die App verschickt nichts automatisch: Du bestätigst jede Mail selbst in deiner Mail-App. Viele Pharmafirmen nehmen Bewerbungen nur über ihr Portal (z. B. Workday) an – dafür gibt es „PDF speichern“ / „Anschreiben kopieren“ + Link zum Portal.
 - Die Suche läuft über die Claude-Websuche, nicht über direkte Portal-Schnittstellen (die gibt es für StepStone/LinkedIn & Co. nicht öffentlich). Treffer immer in der Originalanzeige prüfen.
-- Kosten: grob 1–3 € pro Komplettsuche, wenige Cent bis ~0,30 € pro Anschreiben (Claude-API, eigenes Konto).
+- Gratis-Modus: abhängig vom Nachrichtenlimit deines Claude-Kontos. Nur API-Modus kostet: grob 1–3 € pro Komplettsuche, wenige Cent pro Anschreiben.
 
 ## Entwicklung
 Kein Build-Schritt. `python3 -m http.server 8765` im Repo-Root → http://localhost:8765/job/ · Tests: `npm test` (`tests/job.test.js`).
-Struktur: `js/logic.js` (Logik), `js/ai.js` (Claude API), `js/pdf.js` (PDF-Erzeugung), `js/store.js` (Speicher/Verschlüsselung), `js/app.js` (Oberfläche). Bei Änderungen `VERSION` in `sw.js` und `APP_VERSION` in `js/logic.js` erhöhen.
+Struktur: `js/logic.js` (Logik), `js/prompts.js` (alle KI-Aufträge), `js/ai.js` (Claude API), `js/pdf.js` (PDF-Erzeugung), `js/store.js` (Speicher/Verschlüsselung), `js/app.js` (Oberfläche). Bei Änderungen `VERSION` in `sw.js` und `APP_VERSION` in `js/logic.js` erhöhen.
