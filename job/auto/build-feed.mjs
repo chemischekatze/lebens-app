@@ -1,5 +1,5 @@
 // Bereitet die Funde der täglichen Claude-Suche für die App auf.
-// Aufruf: node job/auto/build-feed.mjs funde.json jobs.json   (jobs.json = bisherige Liste, wird aktualisiert)
+// Aufruf: node job/auto/build-feed.mjs jobs.json funde1.json [funde2.json …]   (jobs.json = bisherige Liste, wird aktualisiert)
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { analyze, isRelevantTitle, stripHtml } from '../js/auto.js';
@@ -18,7 +18,7 @@ export function buildFeed(funde, alt, jetzt = new Date().toISOString()) {
     const titel = txt(r.titel, 160); const firma = txt(r.firma, 100); const url = safeUrl(r.url);
     if (!titel || !firma || !url) { verworfen.push(`${titel || '?'}: Titel, Firma oder Link fehlt`); continue; }
     if (!isRelevantTitle(titel)) { verworfen.push(`${titel}: Titel passt nicht`); continue; }
-    const kern = txt(r.kernpunkte, 1500); const a = analyze(titel, kern);
+    const kern = txt(r.kernpunkte, 1500); const a = analyze(titel, r.text ? stripHtml(r.text) : kern); // voller Text nur zur Auswertung, gespeichert wird der Auszug
     if (a.klinik) { verworfen.push(`${titel}: Klinikstelle`); continue; }
     const j = {
       titel, firma, ort: txt(r.ort, 120), url, quelle: txt(r.quelle, 60), datum: txt(r.datum, 10), volltext: kern, ...a,
@@ -35,9 +35,11 @@ export function buildFeed(funde, alt, jetzt = new Date().toISOString()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , ein, ziel] = process.argv;
+  const [, , ziel, ...ein] = process.argv;
+  const teile = ein.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+  const alle = Object.fromEntries(['quellen', 'abgelaufen', 'jobs'].map((k) => [k, teile.flatMap((t) => t[k] || [])]));
   const alt = fs.existsSync(ziel) ? JSON.parse(fs.readFileSync(ziel, 'utf8')) : null;
-  const { feed, frisch, verworfen } = buildFeed(JSON.parse(fs.readFileSync(ein, 'utf8')), alt);
+  const { feed, frisch, verworfen } = buildFeed(alle, alt);
   if (!frisch) { console.error('Keine gültigen Funde – Liste bleibt unverändert.', verworfen); process.exit(1); }
   fs.writeFileSync(ziel, JSON.stringify(feed, null, 1));
   console.log(`${feed.jobs.length} Stellen (${frisch} heute gefunden, ${feed.jobs.filter((j) => j.geprueft).length} an der Anzeige geprüft)`);
