@@ -1,6 +1,6 @@
 {
  "v": 1,
- "stand": "2026-12-21T22:41:24.378Z",
+ "stand": "2026-12-21T22:45:25.518Z",
  "quellen": [
   {
    "name": "Arbeitsagentur",
@@ -13,19 +13,14 @@
    "anzahl": 4
   },
   {
-   "name": "Karriereseiten (Parexel, IQVIA)",
-   "ok": true,
-   "anzahl": 2
-  },
-  {
    "name": "StepStone",
-   "ok": false,
-   "anzahl": 0
+   "ok": true,
+   "anzahl": 3
   },
   {
-   "name": "medi-karriere",
-   "ok": false,
-   "anzahl": 0
+   "name": "Karriereseiten (Parexel, IQVIA, KVBB)",
+   "ok": true,
+   "anzahl": 3
   }
  ],
  "jobs": [
@@ -972,6 +967,63 @@
    "facharzt": "unbekannt",
    "homeoffice": "teilweise",
    "jahre": 3,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-21"
+  },
+  {
+   "titel": "Clinical Affairs Medical Expert (MD)",
+   "firma": "Brainlab",
+   "ort": "München",
+   "url": "https://www.stepstone.de/stellenangebote--Clinical-Affairs-Medical-Expert-MD-Muenchen-Brainlab--14694943-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-14",
+   "volltext": "Medizinische Beratung für bildgestützte Chirurgie, OP-Planung und Navigation (u. a. Wirbelsäule und Trauma): klinische Bewertungen (CEP/CER) prüfen, Literatur und klinische Daten bewerten, Post-Market-Surveillance, Beratung von Entwicklung, Produktmanagement und Regulatory (EU-MDR). Anforderungen: Medizinstudium mit klinischer Erfahrung in einem passenden operativen Fach (z. B. Neurochirurgie, HNO, MKG, Wirbelsäulenchirurgie), evidenzbasierte Medizin, gutes Englisch. Facharzt bevorzugt, nicht Pflicht. StepStone zeigt die Anzeige bis 29.12.2026.",
+   "rolle": "Medical Affairs",
+   "facharzt": "wunsch",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": true,
+   "geprueft": true,
+   "gesehen": "2026-12-21"
+  },
+  {
+   "titel": "Beratender Arzt (m/w/d) im Fachbereich Mitgliederservice",
+   "firma": "Kassenärztliche Vereinigung Brandenburg",
+   "ort": "Potsdam",
+   "url": "https://kvbb-karriere.dvinci.de/de/jobs/732/beratender-arzt-mwd-im-fachbereich-mitgliederservice",
+   "quelle": "KVBB Karriere",
+   "datum": "2026-11-22",
+   "volltext": "Bewerbungsfrist 22.12.2026. Beratung der Fachbereichsleitung in medizinischen Fragen, Entscheidungsvorschläge für den Vorstand, Beantwortung fachlicher Anfragen, Gremienarbeit. Anforderungen: Approbation; Erfahrung in der ambulanten Gesundheitsversorgung; Kenntnisse in SGB V, G-BA-Richtlinien und Medizinrecht wünschenswert. Teilweise Homeoffice, Gleitzeit. Zunächst auf zwei Jahre befristet, langfristige Zusammenarbeit gewünscht.",
+   "rolle": "Begutachtung",
+   "facharzt": "nein",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "TV-L Entgeltgruppe 15",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-21"
+  },
+  {
+   "titel": "Arzt / Verkehrsmedizinischer Gutachter (m/w/d)",
+   "firma": "ias MPU GmbH",
+   "ort": "Berlin",
+   "url": "https://www.stepstone.de/stellenangebote--Arzt-Verkehrsmedizinischer-Gutachter-m-w-d-Berlin-ias-MPU-GmbH--14836998-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-17",
+   "volltext": "Fahreignung begutachten, ärztliche Untersuchungen (Abstinenzkontrollen), Mitwirkung an medizinisch-psychologischen Gutachten an zwei Berliner Standorten. Anforderungen: Approbation, mindestens zweijährige klinische Tätigkeit; Erfahrung in Fahreignungsbegutachtung oder Verkehrsmedizin wünschenswert. Voll- oder Teilzeit, 29 Urlaubstage.",
+   "rolle": "Begutachtung",
+   "facharzt": "nein",
+   "homeoffice": "unbekannt",
+   "jahre": 2,
    "gehalt": "",
    "arzt": true,
    "klinik": false,
