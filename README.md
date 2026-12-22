@@ -23,6 +23,9 @@ Hinweis: Im Repository liegt nur Programmcode – deine Daten bleiben ausschlie�
 ## Weitere App: Job
 Im Ordner `job/` liegt die separate App **Job** (Stellensuche + Bewerbungen) – siehe `job/README.md`. Adresse: `…/lebens-app/job/`.
 
+## Weitere App: Unfall
+Im Ordner `unfall/` liegt der Klinikhelfer für die Unfallchirurgie – siehe `unfall/README.md`. Adresse: `…/lebens-app/unfall/`.
+
 ## Entwicklung
 - Kein Build-Schritt. Lokal starten: `python3 -m http.server 8765` → http://localhost:8765
 - Tests: `npm test` (Logik: Trainingsplan, Ernährung, Import, Einkaufsliste …)
