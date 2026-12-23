@@ -245,6 +245,7 @@ views.heute = () => {
 
   ${weatherCard(s, plan)}
   ${insightOfDay(s, t)}
+  ${bedtimeCard(s, t, true)}
   <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
 
   <div class="card">
@@ -328,15 +329,28 @@ views.sport = () => {
   ${({ plan: sportPlan, woche: sportWeek, tools: sportTools, stats: sportStats })[seg]()}`;
 };
 
+function bedtimeCard(s, t, compact = false) {
+  const b = L.bedtimeAdvice(s, t); if (!b) return '';
+  const big = b.mode === 'night' ? `${b.nap}` : b.bed;
+  const lbl = b.mode === 'night' ? 'Vorschlaf morgen' : b.mode === 'postNight' ? 'Schlafen bis' : b.mode === 'onCall' ? 'Heute im Dienst' : 'Heute ins Bett';
+  return `<div class="card bed"><div class="row between"><h2 style="margin:0">🌙 Schlafenszeit</h2><span class="small muted">${b.mode === 'free' ? 'morgen frei' : b.mode === 'work' ? 'morgen Dienst' : ''}</span></div>
+    <div class="bedrow"><div><div class="kicker">${lbl}</div><div class="bedbig">${b.mode === 'postNight' ? b.wake : b.mode === 'onCall' ? '🏥' : big}</div></div>
+      ${b.mode === 'work' || b.mode === 'free' ? `<div class="bedside"><div>⏰ Wecker <b>${b.wake}</b></div>${b.shiftStart ? `<div>🏥 Dienst <b>${b.shiftStart}</b></div>` : ''}<div>💤 Schlafziel <b>${Math.floor(b.need / 60)}:${String(b.need % 60).padStart(2, '0')} h</b></div></div>` : ''}</div>
+    <p class="small">${esc(b.text)}</p>
+    ${!compact && b.windDown ? `<p class="small">📵 Ab <b>${b.windDown}</b> runterfahren: Bildschirm aus, Licht dimmen, kein Koffein mehr nach 14 Uhr.</p>` : ''}
+    ${!compact && b.reasons.length ? `<details class="small"><summary>Warum diese Zeit?</summary><ul>${b.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}<li>8 h Grundbedarf + 15 min zum Einschlafen${b.mode === 'work' ? ', Aufstehen 1 h vor Dienstbeginn' : ''}</li></ul></details>` : ''}
+    ${compact ? '' : '<p class="small muted">Dienstzeiten änderst du unter Einstellungen → Dienstzeiten.</p>'}</div>`;
+}
+
 function feelCard(s, d) {
   const adj = s.trainingAdjust?.[d]; const w = s.wellbeing?.[d] || {}; const rd = L.readiness(s, d);
-  const v = { stress: adj?.stress ?? (w.stress ? w.stress * 2 : 5), energy: adj?.energy ?? (w.energy ? w.energy * 2 : 6), soreness: adj?.soreness ?? (w.soreness ? w.soreness * 2 : 4) };
+  const v = { stress: adj?.stress ?? (w.stress ? w.stress * 2 : 5), energy: adj?.energy ?? (w.energy ? w.energy * 2 : 6), soreness: adj?.soreness ?? (w.soreness ? w.soreness * 2 : 4), fatigue: adj?.fatigue ?? (w.fatigue ? w.fatigue * 2 : (w.energy ? 12 - w.energy * 2 : 4)) };
   const sug = L.feelSuggestion(v, rd?.score);
   const idx = (f) => Math.max(0, L.ADJUST_STEPS.findIndex(([x]) => Math.abs(x - f) < 0.001));
   const cur = adj ? idx(+adj.factor) : idx(sug.factor);
   const sl = (k, label, lo, hi) => `<div class="wi"><div class="row between"><label for="fe-${k}">${label}</label><b id="fe-${k}-v">${v[k]}/10</b></div><input type="range" id="fe-${k}" min="1" max="10" step="1" value="${v[k]}" data-input="feel"><div class="row between small muted"><span>${lo}</span><span>${hi}</span></div></div>`;
   return `<div class="card feel"><div class="row between"><h2 style="margin:0">Wie fühlst du dich?</h2><span class="small muted">${d === today() ? 'heute' : fmtShort(d)}</span></div>
-    ${sl('stress', '😤 Stress', 'entspannt', 'sehr hoch')}${sl('energy', '⚡ Energie', 'leer', 'voller Energie')}${sl('soreness', '🦵 Muskelkater / Müdigkeit', 'keiner', 'stark')}
+    ${sl('stress', '😤 Stress', 'entspannt', 'sehr hoch')}${sl('energy', '⚡ Energie', 'leer', 'voller Energie')}${sl('soreness', '🦵 Muskelkater', 'keiner', 'stark')}${sl('fatigue', '😴 Müdigkeit', 'hellwach', 'sehr müde')}
     <div class="feelsug" id="fe-sug"><b>Empfehlung: ${esc(L.ADJUST_STEPS[idx(sug.factor)][1])}</b><div class="small">${esc(sug.text)}</div>${rd ? `<div class="small muted">inkl. Readiness ${rd.score}</div>` : ''}</div>
     <div class="wi"><div class="row between"><label for="fe-level">🎚️ Trainingsniveau</label><b id="fe-level-v">${esc(L.ADJUST_STEPS[cur][1])}${L.ADJUST_STEPS[cur][0] > 0 ? ' · ' + Math.round(L.ADJUST_STEPS[cur][0] * 100) + ' %' : ''}</b></div>
       <input type="range" id="fe-level" min="0" max="${L.ADJUST_STEPS.length - 1}" step="1" value="${cur}" data-input="feelLevel"><div class="row between small muted"><span>Ruhetag</span><span>Wie geplant</span><span>Mehr</span></div></div>
@@ -720,6 +734,7 @@ views.wellbeing = () => {
       ${field('steps', 'Schritte', 'optional', 'numeric')}${w.stressGarmin != null ? `<div><label>Garmin-Stress</label><input value="${esc(w.stressGarmin)}" disabled></div>` : '<div></div>'}
     </div><button class="block mt">Speichern</button></form></div>
   <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
+  ${bedtimeCard(s, today())}
   ${insightsCard(s)}
   <button class="secondary block" data-act="go" data-to="bericht">📄 Gesundheitsbericht (PDF)</button>
   ${healthDashboard(s)}
@@ -839,6 +854,8 @@ views.einstellungen = () => {
   </div><button class="block mt">Speichern</button></form>
   <p class="small muted">Das Renndatum bitte mit der offiziellen IRONMAN-Seite abgleichen. Der Plan rechnet die Phasen (Grundlage → Aufbau → Wettkampfspezifisch → Taper) rückwärts vom Renntag.</p></div>
 
+  <div class="card"><h2>Dienstzeiten</h2><p class="small">Für die Schlafenszeit-Empfehlung: Wecker = 1 h vor Dienstbeginn.</p>
+    <form data-form="shiftTimes"><div class="grid2">${[['frueh', 'Frühdienst'], ['tag', 'Tagdienst'], ['spaet', 'Spätdienst'], ['nacht', 'Nachtdienst'], ['24h', '24-h-Dienst']].map(([k, l]) => `<label>${l}<input type="time" name="${k}" value="${esc(s.settings.shiftTimes?.[k] || '')}"></label>`).join('')}<label>Aufstehen an freien Tagen<input type="time" name="wakeFree" value="${esc(s.settings.wakeFree || '07:30')}"></label></div><button class="block mt">Speichern</button></form></div>
   <div class="card"><h2>Wetter</h2><p class="small">Wetter und Trainingstipps auf „Heute“. Dafür wird nur der Ort (auf ca. 1 km gerundet) an Open-Meteo gesendet, ohne Konto und ohne Key.</p>
     ${s.settings.weatherLoc ? `<div class="row between"><span>📍 ${esc(s.settings.weatherLoc.name)}</span><button class="ghost small" data-act="delWeatherLoc">Entfernen</button></div>` : ''}
     <form data-form="wxCity" class="row mt"><input name="city" placeholder="Stadt, z. B. München" class="grow" data-noautofocus="1"><button class="secondary">Suchen</button></form>
@@ -1324,6 +1341,13 @@ F.idea = (fd, form) => { const title = val(fd, 'title'); if (!title) return; S()
 F.option = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().business.options.push({ id: uid(), name, sinn: 5, einkommen: 5, freiheit: 5, sicherheit: 5, sport: 5 }); form.reset(); commit(); };
 
 F.pref = (fd, form, ev) => { const kind = ev?.submitter?.value || 'like'; setPref(val(fd, 'v'), kind); toast(kind === 'like' ? '❤️ gemerkt' : '🚫 gemerkt'); };
+F.shiftTimes = (fd) => {
+  const s = S(); const ok = (v) => /^\d{2}:\d{2}$/.test(v || '');
+  s.settings.shiftTimes = s.settings.shiftTimes || {};
+  for (const k of ['frueh', 'tag', 'spaet', 'nacht', '24h']) { const v = fd.get(k); if (ok(v)) s.settings.shiftTimes[k] = v; }
+  if (ok(fd.get('wakeFree'))) s.settings.wakeFree = fd.get('wakeFree');
+  toast('Dienstzeiten gespeichert'); commit();
+};
 F.wxCity = async (fd, form) => {
   const c = val(fd, 'city'); if (!c) return;
   try { const loc = await geocode(c); S().settings.weatherLoc = loc; S().weather = null; form.reset(); commit(); toast('Ort: ' + loc.name); loadWeather(true); }
@@ -1401,7 +1425,7 @@ C.importData = async (el) => {
   el.value = '';
 };
 const I = {};
-function feelValues() { const g = (k) => +($('#fe-' + k)?.value || 5); return { stress: g('stress'), energy: g('energy'), soreness: g('soreness') }; }
+function feelValues() { const g = (k) => +($('#fe-' + k)?.value || 5); return { stress: g('stress'), energy: g('energy'), soreness: g('soreness'), fatigue: g('fatigue') }; }
 I.feel = () => {
   const v = feelValues(); for (const k of Object.keys(v)) { const el = $('#fe-' + k + '-v'); if (el) el.textContent = v[k] + '/10'; }
   const rd = L.readiness(S(), ui.sportDate); const sug = L.feelSuggestion(v, rd?.score); const st = L.ADJUST_STEPS.find(([x]) => Math.abs(x - sug.factor) < 0.001);

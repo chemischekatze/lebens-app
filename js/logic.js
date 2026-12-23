@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.8.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -37,7 +37,7 @@ export function defaultState() {
       raceName: 'IRONMAN Austria Klagenfurt', raceDate: '2027-06-13', weeklyHoursMax: 12,
       pal: 1.5, goalMode: 'halten', diet: 'omnivor', exclude: '', likes: '', mealsPerDay: 3, snacks: 1,
     },
-    settings: { apiKey: '', lockEnabled: false, autoLockMin: 5, onboarded: false, weatherLoc: null },
+    settings: { apiKey: '', lockEnabled: false, autoLockMin: 5, onboarded: false, weatherLoc: null, shiftTimes: { frueh: '06:30', tag: '07:30', spaet: '13:00', nacht: '20:00', '24h': '07:30' }, wakeFree: '07:30' },
     weather: null,
     water: {},
     tasks: [],
@@ -263,10 +263,12 @@ export function planForDate(state, date) {
 
 // Befinden (1–10) → empfohlenes Trainingsniveau
 export const ADJUST_STEPS = [[0, 'Ruhetag'], [0.6, 'Nur locker'], [0.8, 'Reduziert'], [1, 'Wie geplant'], [1.1, 'Etwas mehr']];
-export function feelSuggestion({ stress = 5, energy = 6, soreness = 4 } = {}, readinessScore = null) {
-  const feel = (+energy + (11 - +stress) + (11 - +soreness)) / 3; // 1–10, hoch = gut
+export function feelSuggestion({ stress = 5, energy = 6, soreness = 4, fatigue } = {}, readinessScore = null) {
+  if (fatigue === undefined || fatigue === null) fatigue = soreness;
+  const feel = (+energy + (11 - +stress) + (11 - +soreness) + (11 - +fatigue)) / 4; // 1–10, hoch = gut
   const score = readinessScore !== null && readinessScore !== undefined ? feel * 0.6 + (readinessScore / 10) * 0.4 : feel;
-  const factor = score >= 8.5 ? 1.1 : score >= 6.2 ? 1 : score >= 4.8 ? 0.8 : score >= 3.3 ? 0.6 : 0;
+  let factor = score >= 8.5 ? 1.1 : score >= 6.2 ? 1 : score >= 4.8 ? 0.8 : score >= 3.3 ? 0.6 : 0;
+  if (Math.max(+stress, +soreness, +fatigue) >= 9 || +energy <= 2) factor = Math.min(factor, 0.8); // ein Extremwert reicht zum Bremsen
   const text = factor > 1 ? 'Du fühlst dich top – etwas mehr Umfang ist okay, Intensität wie geplant.'
     : factor === 1 ? 'Gute Voraussetzungen – zieh den Plan wie geplant durch.'
     : factor === 0.8 ? 'Etwas angeschlagen: Umfang um 20 % kürzen, Intervalle durch lockere Zone 2 ersetzen.'
@@ -913,3 +915,49 @@ export function insights(state, date = today(), days = 90) {
   if (fd.length >= 7) { const hit = fd.filter((d) => sumFood(state.foodLog[d]).p >= nutritionTargets(state, d).protein * 0.9).length; const r = Math.round((hit / fd.length) * 100); out.push({ icon: '🥚', key: 'protein', title: `Protein-Ziel an ${r} % der Tage`, text: r >= 70 ? `Stark: An ${hit} von ${fd.length} erfassten Tagen ≥ 90 % deines Proteinziels – wichtig für Regeneration und Muskelerhalt.` : `Nur an ${hit} von ${fd.length} Tagen erreicht. Einfacher Hebel: 30 g Protein zum Frühstück (Skyr, Eier, Quark).`, n: fd.length, strength: r >= 70 ? 10 : 18 }); }
   return out.sort((a, b) => b.strength - a.strength);
 }
+
+/* ---------- Schlafenszeit-Empfehlung ---------- */
+const toMin = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const fromMin = (m) => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+// Empfiehlt, wann man heute Abend ins Bett sollte – aus Dienst morgen (Aufstehen 1 h vor Dienstbeginn),
+// Schlafschuld der letzten 7 Nächte, HRV/Readiness und dem Training von heute und morgen.
+export function bedtimeAdvice(state, date = today()) {
+  const st = state.settings || {}; const times = st.shiftTimes || {}; const tm = addDays(date, 1);
+  const shiftT = state.shifts?.[tm] || 'frei'; const shiftToday = state.shifts?.[date] || 'frei';
+  const reasons = []; let need = 480; // 8 h Grundbedarf für Ausdauersportler
+  const last = Array.from({ length: 7 }, (_, i) => num(state.wellbeing?.[addDays(date, -i)]?.sleepH)).filter((v) => v !== null);
+  const avg7 = last.length >= 3 ? last.reduce((a, b) => a + b, 0) / last.length : null;
+  if (avg7 !== null) {
+    const debt = Math.round((8 - avg7) * 60);
+    if (debt >= 20) { const add = Math.min(45, Math.round(debt / 2)); need += add; reasons.push(`Schlafschuld: Ø ${n1de(avg7)} h in den letzten Nächten → +${add} min`); }
+    else reasons.push(`Ø ${n1de(avg7)} h Schlaf in den letzten Nächten – gut`);
+  }
+  const w = state.wellbeing?.[date] || {}; const hb = wbBaseline(state, date, 'hrv', 28); const hrv = num(w.hrv);
+  if (hrv !== null && hb && hrv < hb * 0.9) { need += 20; reasons.push(`HRV ${Math.round(hrv)} ms unter deiner Basis → +20 min Erholung`); }
+  const rd = readiness(state, date); if (rd && rd.score < 50) { need += 15; reasons.push(`Readiness ${rd.score} → +15 min`); }
+  const planMin = (d) => planForDate(state, d).sessions.filter((x) => !['rest', 'mob'].includes(x.sport)).reduce((a, x) => a + x.min, 0);
+  const pT = planMin(date); const pM = planMin(tm); const keyM = planForDate(state, tm).sessions.some((x) => x.key);
+  if (pT >= 120) { need += 20; reasons.push(`heute ${Math.round(pT / 6) / 10} h Training → +20 min`); }
+  if (keyM) { need += 15; reasons.push('morgen Schlüsseleinheit → +15 min'); }
+  need = Math.min(need, 570);
+  const out = { shift: shiftT, need, reasons, avg7 };
+  if (shiftT === 'nacht' || (shiftT === '24h' && toMin(times['24h']) >= 15 * 60)) {
+    const start = toMin(times[shiftT]) ?? 1200;
+    return { ...out, mode: 'night', bed: '23:00', wake: '09:30',
+      nap: `${fromMin(start - 6 * 60)}–${fromMin(start - 4 * 60 - 30)}`,
+      text: `Morgen Nachtdienst ab ${fromMin(start)}: Heute normal ins Bett, morgen ausschlafen und am Nachmittag 90 min Vorschlaf. Kein Koffein mehr 6 h vor dem geplanten Schlaf nach dem Dienst.` };
+  }
+  if (shiftToday === '24h' && (state.shifts?.[addDays(date, -1)] || 'frei') !== '24h') {
+    return { ...out, mode: 'onCall', bed: '–', wake: '–', text: 'Heute 24-h-Dienst: Schlaf, wann immer es ruhig ist – schon 20–30 min Power-Nap helfen. Morgen nach dem Dienst 2–3 h Erholungsschlaf, abends normal ins Bett.' };
+  }
+  if (shiftToday === 'nacht') {
+    return { ...out, mode: 'postNight', bed: '08:30', wake: '13:30', text: 'Nach dem Nachtdienst: direkt nach Hause, Sonnenbrille auf dem Heimweg, Raum abdunkeln und bis etwa 13:30 schlafen. Abends früh ins Bett, damit du schnell wieder in den Tagrhythmus kommst.' };
+  }
+  const startT = shiftT !== 'frei' && shiftT !== 'post' && shiftT !== 'urlaub' ? toMin(times[shiftT]) : null;
+  const wakeM = startT !== null ? startT - 60 : toMin(st.wakeFree) ?? 450;
+  const bedM = wakeM - need - 15; // 15 min zum Einschlafen
+  return { ...out, mode: startT !== null ? 'work' : 'free', wake: fromMin(wakeM), bed: fromMin(bedM), shiftStart: startT !== null ? fromMin(startT) : null,
+    windDown: fromMin(bedM - 60),
+    text: startT !== null ? `Morgen ${shiftT === 'frueh' ? 'Frühdienst' : shiftT === 'tag' ? 'Tagdienst' : shiftT === 'spaet' ? 'Spätdienst' : '24-h-Dienst'} ab ${fromMin(startT)} → aufstehen um ${fromMin(wakeM)}.` : `Morgen frei → aufstehen um ${fromMin(wakeM)} (gleichmäßiger Rhythmus hilft der HRV).` };
+}
+function n1de(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }

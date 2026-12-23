@@ -319,3 +319,10 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .feelsug { background: var(--card2); border-radius: 12px; padding: 10px 12px; margin: 6px 0 4px; border-left: 3px solid var(--blue); }
 .feel .wi input[type=range] { accent-color: var(--blue); }
 .feel #fe-level { accent-color: var(--accent); }
+
+/* ---------- Schlafenszeit ---------- */
+.bed { background: radial-gradient(120% 100% at 100% 0%, rgba(94,92,230,.25), transparent 55%), var(--card); }
+.bedrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 4px; }
+.bedbig { font-size: 44px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.bedside { display: grid; gap: 4px; font-size: 14px; text-align: right; }
+.bedside b { font-variant-numeric: tabular-nums; }

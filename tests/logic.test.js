@@ -305,3 +305,18 @@ test('Befinden → Trainingsniveau passt den Plan an', () => {
   assert.ok(m2 < mins && adj.adjusted === 0.6 && adj.sessions.every((x) => !x.key) && /angepasst/i.test(adj.note));
   s.trainingAdjust[d] = { factor: 0 }; const r = L.planForDate(s, d); assert.equal(r.sessions.length, 1); assert.equal(r.sessions[0].sport, 'mob');
 });
+
+test('Schlafenszeit: Aufstehen 1 h vor Dienst, Schlafschuld verlängert', () => {
+  const s = L.seedState(L.defaultState()); s.profile.raceDate = L.addDays(L.today(), 200);
+  const d = L.today(); const tm = L.addDays(d, 1);
+  s.shifts[tm] = 'frueh';
+  let b = L.bedtimeAdvice(s, d); assert.equal(b.wake, '05:30'); assert.equal(b.mode, 'work');
+  const bed0 = b.bed;
+  for (let i = 0; i < 7; i++) s.wellbeing[L.addDays(d, -i)] = { sleepH: 6 };
+  b = L.bedtimeAdvice(s, d); assert.ok(b.need > 480 && b.bed < bed0, b.bed + ' vs ' + bed0);
+  s.shifts[tm] = 'frei'; assert.equal(L.bedtimeAdvice(s, d).wake, '07:30');
+  s.shifts[tm] = 'nacht'; assert.equal(L.bedtimeAdvice(s, d).mode, 'night');
+  s.shifts[tm] = 'tag'; s.settings.shiftTimes.tag = '08:00'; assert.equal(L.bedtimeAdvice(s, d).wake, '07:00');
+  assert.equal(L.feelSuggestion({ stress: 2, energy: 9, soreness: 6, fatigue: 10 }).factor, 0.8);
+  assert.ok(L.feelSuggestion({ stress: 2, energy: 9, soreness: 2, fatigue: 10 }).factor < L.feelSuggestion({ stress: 2, energy: 9, soreness: 2, fatigue: 2 }).factor);
+});
