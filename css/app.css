@@ -176,3 +176,8 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .tabbar a.active { color: var(--accent); }
 .banner { background: rgba(255,255,255,.06); }
 .banner.warn { background: rgba(255,159,10,.16); }
+.gdot { width: 12px; height: 12px; border-radius: 50%; background: var(--good); box-shadow: 0 0 10px var(--good); flex: none; }
+.gstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 8px; }
+.gstat { background: var(--card2); border-radius: 12px; padding: 10px 4px; text-align: center; }
+.gstat b { display: block; font-size: 18px; font-weight: 800; }
+.gstat span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }

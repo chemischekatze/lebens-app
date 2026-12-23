@@ -41,9 +41,12 @@ export function buildDemoState(base = L.today()) {
       bodyBattery: Math.round(tired ? 25 + rnd() * 20 : 65 + rnd() * 30),
       energy: tired ? 2 : 3 + Math.round(rnd() * 2), mood: 3 + Math.round(rnd() * 2), stress: sh === 'tag' ? 3 : 2, soreness: 1 + Math.round(rnd() * 2),
       weight: r1(77.4 - trend * 1.2 + rnd() * 0.4), steps: Math.round(sh === 'tag' ? 9000 + rnd() * 4000 : 6000 + rnd() * 5000),
+      stressGarmin: Math.round(tired ? 45 + rnd() * 15 : 22 + rnd() * 14), src: 'garmin',
     };
   }
-  s.wellbeing[base] = { ...s.wellbeing[base], sleepH: 7.6, sleepScore: 84, hrv: 65, rhr: 47, bodyBattery: 88, energy: 4, mood: 4, stress: 2, soreness: 2 };
+  s.wellbeing[base] = { ...s.wellbeing[base], sleepH: 7.6, sleepScore: 84, hrv: 65, rhr: 47, bodyBattery: 88, energy: 4, mood: 4, stress: 2, soreness: 2, steps: 3480, stressGarmin: 21, src: 'garmin' };
+  // Simulierte Garmin-Verbindung (nur Demo)
+  s.demoGarmin = { device: 'Garmin Forerunner 965', lastSync: '06:42', days: 43 };
   s.profile.weightKg = s.wellbeing[base].weight;
 
   // Training: ~85 % der Einheiten erledigt, heute erst die erste
@@ -88,30 +91,24 @@ export function buildDemoState(base = L.today()) {
     { id: L.uid(), title: 'Morgen-Check-in: Schlaf, HRV, Ruhepuls', area: 'gesundheit', date: D(-40), recur: 'daily', doneDates: [base, D(-1), D(-2), D(-3)] },
     { id: L.uid(), title: 'Neoprenanzug anprobieren & bestellen', area: 'sport', date: base, recur: 'none', doneDates: [base] },
     { id: L.uid(), title: 'Fallvorstellung Röntgenbesprechung vorbereiten', area: 'arbeit', date: base, time: '07:30', recur: 'none', doneDates: [] },
-    { id: L.uid(), title: 'Interview mit Physiotherapeut (Business-Idee)', area: 'business', date: base, time: '18:30', recur: 'none', doneDates: [] },
+    { id: L.uid(), title: 'Journal Club: Artikel zu distalen Radiusfrakturen lesen', area: 'arbeit', date: base, time: '18:30', recur: 'none', doneDates: [] },
     { id: L.uid(), title: 'Meal-Prep: Chili für 3 Dienste', area: 'ernaehrung', date: D(1), recur: 'none', doneDates: [] },
-    { id: L.uid(), title: 'Wochenplanung: Dienste, Training, Business-Blöcke', area: 'allgemein', date: L.addDays(L.weekStart(base), -36), recur: 'weekly', doneDates: [] },
+    { id: L.uid(), title: 'Wochenplanung: Dienste, Training, Erholung', area: 'allgemein', date: L.addDays(L.weekStart(base), -36), recur: 'weekly', doneDates: [] },
     { id: L.uid(), title: 'Blutbild: Ferritin, Vitamin D, B12', area: 'gesundheit', date: D(-3), recur: 'none', doneDates: [] },
   ];
 
   // Ziele: Fortschritt in manuellen Schlüsselergebnissen
   const set = (gi, ki, v) => { const k = s.goals[gi]?.krs[ki]; if (k && !k.auto) k.current = v; };
   set(0, 1, 21); set(0, 2, 125); set(0, 3, 2.4);
-  set(1, 0, 7); set(1, 2, 0);
   set(3, 0, 2);
 
   // Business & Arbeit
-  for (let i = -42; i <= 0; i++) if (rnd() < 0.45) s.business.hours[D(i)] = pick([0.5, 1, 1, 1.5, 2]);
-  s.business.ideas = [
-    { id: L.uid(), title: 'Online-Sprechstunde für Sportverletzungen', problem: 'Hobbysportler warten Wochen auf eine fachliche Einschätzung', next: '5 Triathleten im Verein interviewen', stage: 'Validierung' },
-    { id: L.uid(), title: 'Return-to-Sport-Programm nach Frakturen', problem: 'Unklare Belastungssteigerung nach der Reha', next: 'Physio-Partner finden', stage: 'Idee' },
-    { id: L.uid(), title: 'Kurs „Notfallwissen für Trainer“', problem: 'Vereinstrainer fühlen sich bei Verletzungen unsicher', next: 'Pilot-Workshop im Frühjahr', stage: 'Prototyp/MVP' },
-  ];
-  s.business.options = [
-    { id: L.uid(), name: 'Oberarzt Unfallchirurgie', sinn: 8, einkommen: 7, freiheit: 4, sicherheit: 9, sport: 4 },
-    { id: L.uid(), name: 'Eigene Praxis (Sportorthopädie)', sinn: 8, einkommen: 8, freiheit: 7, sicherheit: 6, sport: 7 },
-    { id: L.uid(), name: 'Health-Startup + Teilzeit Klinik', sinn: 9, einkommen: 6, freiheit: 9, sicherheit: 4, sport: 8 },
-  ];
+  // Demo ohne Business-Bereich (bewerbungstauglich): Ziel 2 wird Fortbildung
+  s.goals[1] = { id: L.uid(), title: 'Fachliche Weiterentwicklung Unfallchirurgie', area: 'arbeit', deadline: '2027-12-31', krs: [
+    { id: L.uid(), title: 'Fortbildungspunkte (CME)', current: 110, target: 250, unit: 'Punkte' },
+    { id: L.uid(), title: 'Journal Clubs vorbereitet', current: 5, target: 12, unit: '' },
+    { id: L.uid(), title: 'Kurse/Zertifikate abgeschlossen', current: 1, target: 2, unit: '' },
+  ] };
   s.work.cmeStart = '2024-01-01';
   s.work.cme = [
     { id: L.uid(), title: 'Unfallchirurgie-Kongress (3 Tage)', date: '2025-10-24', points: 24 },
@@ -124,17 +121,31 @@ export function buildDemoState(base = L.today()) {
   s.mealPlan = { created: base, days: L.suggestMealPlan(s, base, 4, 7) };
   s.shopping = { persons: 2, days: 4, items: [{ id: 'm:kaffee', name: 'Kaffeebohnen', qty: '1 kg', cat: 'sonst' }], checked: {} };
 
-  // Beispiel-News (keine echten Meldungen)
+  // Echte News vom 23.12.2026 (per Websuche recherchiert, mit Quellen)
   s.news = {
-    datum: base, demo: true,
-    fazit: 'Beispieltexte: Mit eigenem API-Key erscheint hier jeden Tag die echte Zusammenfassung.',
+    datum: '2026-12-23',
+    fazit: 'Kurz vor Weihnachten: Grenzkontrollen werden ab Januar reduziert, SpaceX fängt erstmals beide Starship-Stufen. Forschung: Zuckerart und Mittelmeer-Kost hängen mit Lebenserwartung zusammen; in der Unfallchirurgie Neues zu Aspirin nach Hüftfraktur und Spülung offener Frakturen.',
     welt: [
-      { titel: 'Beispiel-Schlagzeile 1', text: 'Hier stehen in der echten App die wichtigsten Nachrichten des Tages, kurz in 2–3 Sätzen zusammengefasst, mit Link zur Quelle.', quelle: 'Demo' },
-      { titel: 'Beispiel-Schlagzeile 2', text: 'Auswahl aus Deutschland, Österreich und der Welt – recherchiert per Websuche, nicht erfunden.', quelle: 'Demo' },
+      { titel: 'Weniger feste Grenzkontrollen ab Januar', text: 'An den deutschen Grenzen soll es ab Januar weniger stationäre Kontrollen geben.', quelle: 'Rhein-Zeitung', url: 'https://www.rhein-zeitung.de/was-geschah-am-23-dezember_arid-4179587.html' },
+      { titel: 'Anschlag auf Rüstungsfirma offenbar vereitelt', text: 'In Südbaden wurde laut Tagesschau ein Anschlag auf ein Rüstungsunternehmen offenbar verhindert. Außerdem: Das Verfassungsgericht wies eine Beschwerde zu Pflegeheimkosten ab.', quelle: 'Tagesschau (Übersicht)', url: 'https://www.etwasverpasst.de/tagesschau/23-dezember-2026-2327464' },
+      { titel: 'SpaceX fängt beide Starship-Stufen auf', text: 'Erstmals wurden sowohl Booster als auch Oberstufe der Starship-Rakete nach dem Flug wieder aufgefangen.', quelle: 'Newsticker', url: 'https://www.saalewelle-schlager.de/nachrichten/newsticker-eilmeldungen-23-12-2026-immer-aktuell-91' },
+      { titel: 'Wirtschaftstermine des Tages', text: 'Heute erscheinen u. a. Außenhandelspreise sowie Daten zum Bauhauptgewerbe und zu Wohnimmobilien.', quelle: 'finanzen.net', url: 'https://www.finanzen.net/nachricht/aktien/tagesvorschau-termine-am-23-dezember-2026-16129665' },
     ],
-    longevity: [{ titel: 'Beispiel: Studie zu Ballaststoffen und Mortalität', text: 'In der echten App: aktuelle Studien mit Einordnung, z. B. Kohorte vs. RCT und Teilnehmerzahl.', evidenz: 'Studientyp · n = …', quelle: 'Demo' }],
-    unfallchirurgie: [{ titel: 'Beispiel: Neues zur Versorgung von Fragilitätsfrakturen', text: 'Fachnews aus Unfallchirurgie und Orthopädie, kurz zusammengefasst.', quelle: 'Demo' }],
-    ausdauer: [{ titel: 'Beispiel: Kohlenhydrate pro Stunde im Langdistanz-Triathlon', text: 'Trainings- und Ernährungsforschung für Ausdauersport.', quelle: 'Demo' }],
+    longevity: [
+      { titel: 'Freier Zucker vs. natürlicher Zucker und Sterblichkeit', text: 'In der UK Biobank (142.606 Erwachsene) sagte ein höherer Anteil freier Zucker gegenüber Zucker aus ganzen Lebensmitteln eine höhere Gesamtsterblichkeit voraus. Praxis: Obst ja, Softdrinks und Süßes nein.', evidenz: 'Prospektive Kohorte · n = 142.606 · AJCN, online 09.12.2026', quelle: 'PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/43160492' },
+      { titel: 'Blut-Signatur der Mittelmeer-Kost sagt Überleben voraus', text: 'Eine Signatur aus 67 Stoffwechselprodukten im Blut, die Mittelmeer-Ernährung widerspiegelt, war in PREDIMED und 3 US-Kohorten mit geringerer Sterblichkeit verbunden. Beobachtungsdaten – kein Kausalbeweis.', evidenz: '4 Kohorten · AJCN Dez. 2026', quelle: 'PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/43119523/' },
+      { titel: 'Ernährungsempfehlungen einhalten = längeres Leben?', text: 'Eine kanadische Modellrechnung schätzt bei optimaler Umsetzung der nationalen Ernährungsempfehlungen ein um 21 % geringeres Sterberisiko über 13 Jahre.', evidenz: 'Modellierungsstudie · Am J Prev Med', quelle: 'Medical Xpress', url: 'https://medicalxpress.com/news/2026-12-greater-adherence-national-dietary-guidelines.html' },
+    ],
+    unfallchirurgie: [
+      { titel: 'Aspirin vs. Antikoagulanzien nach Hüftfraktur-OP', text: 'Propensity-gematchte Kohortenstudie zu niedrig dosiertem Aspirin vs. anderen Thromboseprophylaxen, stratifiziert nach VTE-Ausgangsrisiko.', evidenz: 'Kohorte · J Orthop Trauma, 07.12.2026', quelle: 'Journal of Orthopaedic Trauma', url: 'https://www.ovid.com/jnls/jorthotrauma' },
+      { titel: 'Spüllösung bei offenen Tibia-/Femurfrakturen', text: 'RCT aus Äthiopien vergleicht kolloidales Silber, verdünnte Dakin-Lösung (0,025 %) und Kochsalz zur Prävention frakturassoziierter Infektionen.', evidenz: 'RCT · J Orthop Trauma, 16.12.2026', quelle: 'Journal of Orthopaedic Trauma', url: 'https://www.ovid.com/jnls/jorthotrauma' },
+      { titel: 'Offene Tibiafrakturen: Orthoplastisches Zentrum schneller', text: 'Mit Plastischer Chirurgie im Haus erfolgte das erste Débridement im Mittel nach 19,3 statt 25,2 Stunden (p = 0,042).', evidenz: 'Retrospektive Kohorte · Surgeon, 01.12.2026', quelle: 'PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/43119858/' },
+      { titel: 'Die zweite Fraktur nicht übersehen', text: 'Review zu typischen Begleitfrakturen an der unteren Extremität – plädiert für verletzungsmusterbasierte Algorithmen in der Erstversorgung.', evidenz: 'Review · JBJS Reviews, 16.12.2026', quelle: 'PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/43197816' },
+    ],
+    ausdauer: [
+      { titel: 'Krafttraining boomt (+50 %)', text: 'Laut Strava „Year in Sport 2026“ ist Krafttraining jetzt die dritthäufigste Aktivität – passt zur Empfehlung von 1–2 Krafteinheiten pro Woche im Triathlon.', quelle: 'Triatlón Noticias', url: 'https://en.triatlonnoticias.com/entrenamientos-triatlon/strava-entrenamiento-fuerza-2026/' },
+      { titel: 'Schnellste und langsamste IRONMAN-Rennen 2026', text: 'Auswertung von rund 62.000 Finishern; in Frankfurt wurden Rad und Lauf wegen Hitze verkürzt.', quelle: 'Triathlete', url: 'https://triathlete.com/culture/news/fastest-and-slowest-ironman-races-of-2026' },
+    ],
   };
   s.settings.onboarded = true;
   return s;

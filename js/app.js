@@ -182,7 +182,7 @@ views.heute = () => {
   <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
 
   <div class="card">
-    <div class="row between"><h2>Erholung</h2><a class="small" href="#/wellbeing">Check-in →</a></div>
+    <div class="row between"><h2>Erholung</h2><a class="small" href="#/wellbeing">${s.demoGarmin ? '⌚ Garmin · ' + esc(s.demoGarmin.lastSync) : 'Check-in'} →</a></div>
     ${rd ? `<div class="row">${ring(rd.score, '', { size: 64, color: rd.level === 'gruen' ? 'var(--good)' : rd.level === 'gelb' ? 'var(--warn)' : 'var(--bad)' })}<div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>`
       : `<p class="muted">Noch kein Check-in heute.</p><button class="block" data-act="go" data-to="wellbeing">Morgen-Check-in (30 Sek.)</button>`}
   </div>
@@ -440,7 +440,7 @@ views.einkauf = () => {
   <div class="btnrow"><button class="secondary small" data-act="shopUncheck">Häkchen zurücksetzen</button><button class="secondary small" data-act="shopClearManual">Eigene Artikel löschen</button></div></div>`;
 };
 
-views.mehr = () => `<h1>Mehr</h1><div class="tiles">${MORE.map(([r, i, l]) => `<a class="tile" href="#/${r}"><span>${i}</span>${l}</a>`).join('')}</div>
+views.mehr = () => `<h1>Mehr</h1><div class="tiles">${MORE.filter(([r]) => !(DEMO && r === 'business')).map(([r, i, l]) => `<a class="tile" href="#/${r}"><span>${i}</span>${l}</a>`).join('')}</div>
   <div class="card mt"><h2>Sport & Arbeit vereinen</h2><ul class="small">
     <li><b>Dienstplan zuerst:</b> Trag deine Dienste im Kalender ein – der Trainingsplan passt sich automatisch an (Nacht/24 h → frei, danach nur locker, Arbeitstage gekürzt).</li>
     <li><b>Minimum-Plan:</b> In stressigen Wochen nur die 3 Schlüsseleinheiten (lang Rad, lang Lauf, 1× Intervalle) – das reicht, um auf Kurs zu bleiben.</li>
@@ -464,6 +464,14 @@ views.ziele = () => {
     <button class="secondary block" data-act="monthlyReview">Monats-Review als Aufgabe anlegen</button></div>`;
 };
 
+function garminCard(s) {
+  const g = s.demoGarmin; const w = s.wellbeing[today()] || {};
+  const tile = (l, v) => `<div class="gstat"><b>${v ?? '–'}</b><span>${l}</span></div>`;
+  return `<div class="card"><div class="row"><span class="gdot"></span><div class="grow"><h2>Garmin Connect · verbunden</h2><div class="small muted">${esc(g.device)} · zuletzt synchronisiert heute ${esc(g.lastSync)} · ${g.days} Tage importiert</div></div></div>
+    <div class="gstats">${tile('Schlaf h', w.sleepH)}${tile('Schlaf-Score', w.sleepScore)}${tile('HRV ms', w.hrv)}${tile('Ruhepuls', w.rhr)}${tile('Body Battery', w.bodyBattery)}${tile('Stress', w.stressGarmin)}${tile('Schritte', w.steps?.toLocaleString('de-DE'))}${tile('Gewicht kg', w.weight)}</div>
+    <p class="small muted">Demo: Verbindung simuliert. In deiner App kommen die Werte per Kurzbefehl, CSV-Import oder manuell.</p></div>`;
+}
+
 views.wellbeing = () => {
   const s = S(); const d = ui.wbDate; const w = s.wellbeing[d] || {}; const rd = L.readiness(s, d); const recs = L.recommendations(s, d);
   const last = (f) => Array.from({ length: 30 }, (_, i) => s.wellbeing[addDays(today(), i - 29)]?.[f] ?? null);
@@ -473,6 +481,7 @@ views.wellbeing = () => {
   <div class="card">${dayNav('wb', d)}
     ${rd ? `<div class="row">${ring(rd.score, '', { size: 84, color: rd.level === 'gruen' ? 'var(--good)' : rd.level === 'gelb' ? 'var(--warn)' : 'var(--bad)' })}<div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>` : '<p class="muted">Noch keine Werte für diesen Tag.</p>'}
   </div>
+  ${s.demoGarmin ? garminCard(s) : ''}
   <div class="card"><h2>Check-in</h2>
     <form data-form="wb"><div class="grid2">
       ${field('sleepH', 'Schlaf (Stunden)', 'z. B. 7,5')}${field('sleepScore', 'Schlaf-Score (0–100)', 'Garmin', 'numeric')}
@@ -485,7 +494,7 @@ views.wellbeing = () => {
   <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
   <div class="card"><h2>Verlauf (30 Tage)</h2>
     <h3>Schlaf (h)</h3>${spark(last('sleepH'))}<h3>HRV (ms)</h3>${spark(last('hrv'))}<h3>Ruhepuls</h3>${spark(last('rhr'))}<h3>Gewicht</h3>${spark(last('weight'))}</div>
-  <div class="card"><h2>Garmin-Daten übernehmen</h2>
+  <div class="card"${s.demoGarmin ? ' hidden' : ''}><h2>Garmin-Daten übernehmen</h2>
     <p class="small">Garmin erlaubt den automatischen Datenabruf nur für zugelassene Firmen über ein Partnerprogramm mit eigenem Server. Damit deine Daten privat auf deinem iPhone bleiben, gibt es drei Wege:</p>
     <details><summary>1. Kurzbefehl über Apple Health (empfohlen)</summary><div class="small">
       <p>Garmin Connect App → Einstellungen → Verbundene Apps → Apple Health aktivieren (Schlaf, Ruhepuls, Schritte, Gewicht …).</p>
@@ -564,7 +573,7 @@ views.news = () => {
   const s = S(); const n = s.news; const hasKey = !!s.settings.apiKey;
   const sec = (title, arr) => (Array.isArray(arr) && arr.length ? `<div class="card"><h2>${title}</h2>${arr.map((x) => `<div class="news-item"><div class="title">${esc(x.titel)}</div><div class="small">${esc(x.text)}</div><div class="src">${x.evidenz ? esc(x.evidenz) + ' · ' : ''}${safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.quelle || 'Quelle')}</a>` : esc(x.quelle || '')}</div></div>`).join('')}</div>` : '');
   return `<h1>News</h1><p class="sub">Tägliche Zusammenfassung – Welt, Longevity-Forschung, Unfallchirurgie, Ausdauersport.</p>
-  <div class="card">${hasKey ? `<button class="block" data-act="loadNews" ${ui.busy.news ? 'disabled' : ''}>${ui.busy.news ? 'KI recherchiert … (bis ~1 min)' : n?.datum === today() ? '↻ Neu laden' : 'Heutige News laden'}</button>`
+  <div class="card">${DEMO && !hasKey ? '<p class="small">Demo: echte Meldungen vom 23.12.2026, per Websuche recherchiert, mit Links zu den Quellen. In deiner App lädst du die News jeden Tag mit deinem API-Key.</p>' : hasKey ? `<button class="block" data-act="loadNews" ${ui.busy.news ? 'disabled' : ''}>${ui.busy.news ? 'KI recherchiert … (bis ~1 min)' : n?.datum === today() ? '↻ Neu laden' : 'Heutige News laden'}</button>`
     : '<p>Für die KI-Zusammenfassung brauchst du einen Claude-API-Key (Einstellungen → KI). Ohne Key findest du unten die wichtigsten Quellen.</p><button class="secondary block" data-act="go" data-to="einstellungen">Zu den Einstellungen</button>'}
     ${ui.newsError ? `<div class="banner warn mt">${esc(ui.newsError)}</div>` : ''}
     ${n ? `<p class="small muted mt">Stand: ${esc(n.datum || '')}${n.datum !== today() ? ' (gespeichert, offline verfügbar)' : ''}</p>` : ''}</div>

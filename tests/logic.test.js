@@ -220,6 +220,9 @@ test('Demo-Daten sind vollständig und plausibel', async () => {
   for (const g of s.goals) assert.ok(L.goalProgress(g) >= 0 && L.goalProgress(g) <= 100);
   for (const t of s.tasks) assert.ok(L.isYmd(t.date), t.title);
   assert.equal(L.weekday(s.tasks.find((t) => t.recur === 'weekly').date), 6);
+  assert.ok(!s.goals.some((g) => g.area === 'business') && !s.tasks.some((t) => t.area === 'business'), 'Demo ohne Business');
+  assert.ok(s.demoGarmin && s.wellbeing[d].src === 'garmin');
+  for (const k of ['welt', 'longevity', 'unfallchirurgie', 'ausdauer']) for (const n of s.news[k]) assert.ok(/^https:\/\//.test(n.url), n.titel);
   // Demo ist deterministisch
   assert.equal(JSON.stringify(buildDemoState(d).wellbeing), JSON.stringify(s.wellbeing));
 });
