@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -743,16 +743,25 @@ export function bikeSpeedKmh(watts, massKg, cda = 0.3, crr = 0.004) {
   for (let i = 0; i < 60; i++) { const v = (lo + hi) / 2; const p = 0.5 * 1.2 * cda * v ** 3 + crr * massKg * 9.81 * v; if (p > watts) hi = v; else lo = v; }
   return r1(((lo + hi) / 2) * 3.6);
 }
-export function ironmanEstimate(state, date = today()) {
-  const p = state.profile; const vo2 = currentVo2(state, date);
+export function ironmanFrom({ vo2, ftp, cssSec, weightKg }) {
   const mar = vo2 ? predictRunSec(vo2, 42195) : null;
-  const swim = +p.cssSec > 0 ? Math.round(+p.cssSec * 1.1 * 38) : null; // CSS + 10 % über 3,8 km
-  const v = +p.ftp > 0 ? bikeSpeedKmh(+p.ftp * 0.7, (+p.weightKg || 75) + 9) : null; // 70 % FTP, Rad 9 kg
+  const swim = +cssSec > 0 ? Math.round(+cssSec * 1.1 * 38) : null; // CSS + 10 % über 3,8 km
+  const v = +ftp > 0 ? bikeSpeedKmh(+ftp * 0.7, (+weightKg || 75) + 9) : null; // 70 % FTP, Rad 9 kg
   const bike = v ? Math.round((180 / (v / 1.07)) * 3600) : null; // +7 % für ~1.500 Hm in Klagenfurt
   const run = mar ? Math.round(mar * 1.2) : null; // Ironman-Marathon ~20 % langsamer als frisch
   const trans = 600;
   const total = swim && bike && run ? swim + bike + run + trans : null;
-  return { swim, bike, run, trans, total, bikeKmh: v ? r1(v / 1.07) : null };
+  return { swim, bike, run, trans, total, bikeKmh: v ? r1(v / 1.07) : null, marathon: mar };
+}
+export function ironmanEstimate(state, date = today()) {
+  const p = state.profile;
+  return ironmanFrom({ vo2: currentVo2(state, date), ftp: p.ftp, cssSec: p.cssSec, weightKg: p.weightKg });
+}
+// Was-wäre-wenn: VO2max ist relativ zum Körpergewicht (ml/kg/min) – weniger Gewicht = höhere relative VO2max
+export function whatIf(state, { vo2, ftp, cssSec, weightKg }, date = today()) {
+  const w0 = +state.profile.weightKg || weightKg;
+  const effVo2 = vo2 ? r1(vo2 * (w0 / weightKg)) : null;
+  return { ...ironmanFrom({ vo2: effVo2, ftp, cssSec, weightKg }), effVo2, wkg: ftp && weightKg ? Math.round((ftp / weightKg) * 100) / 100 : null };
 }
 export function fmtDur(sec) {
   if (!(sec > 0)) return '–';

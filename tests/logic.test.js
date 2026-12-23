@@ -282,3 +282,13 @@ test('Erkenntnisse aus Demo-Daten', async () => {
   for (const x of ins) assert.ok(x.icon && x.title && x.text && !/NaN|undefined/.test(x.title + x.text), x.title);
   assert.equal(L.insights(L.seedState(L.defaultState()), d).length, 0);
 });
+
+test('Was-wäre-wenn: plausible Richtungen', () => {
+  const s = L.seedState(L.defaultState()); s.profile.weightKg = 76;
+  const b = L.whatIf(s, { vo2: 52, ftp: 250, cssSec: 105, weightKg: 76 });
+  assert.ok(b.total > 0 && b.effVo2 === 52);
+  assert.ok(L.whatIf(s, { vo2: 56, ftp: 250, cssSec: 105, weightKg: 76 }).total < b.total, 'höhere VO2max schneller');
+  assert.ok(L.whatIf(s, { vo2: 52, ftp: 290, cssSec: 105, weightKg: 76 }).bike < b.bike, 'mehr FTP schneller');
+  assert.ok(L.whatIf(s, { vo2: 52, ftp: 250, cssSec: 95, weightKg: 76 }).swim < b.swim, 'schnellere CSS');
+  const light = L.whatIf(s, { vo2: 52, ftp: 250, cssSec: 105, weightKg: 72 }); assert.ok(light.effVo2 > 52 && light.run < b.run);
+});

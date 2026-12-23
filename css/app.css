@@ -300,3 +300,16 @@ input, select, textarea { background: #161618; border-color: #232327; }
   .rtable tr, .rgrid > div, .ins, .rkpis { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- Was-wäre-wenn ---------- */
+.whatif { background: radial-gradient(120% 100% at 0% 0%, rgba(255,59,48,.22), transparent 55%), var(--card); }
+.wi { margin: 12px 0; }
+.wi label { margin: 0; font-weight: 600; color: var(--text); }
+.wi b { font-variant-numeric: tabular-nums; }
+.wi input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; padding: 0; background: transparent; border: 0; }
+.wiout { background: #000; border: 1px solid #2a1412; border-radius: 16px; padding: 14px; margin-top: 8px; text-align: center; }
+.wid { font-weight: 700; color: var(--muted); margin: 2px 0 10px; }
+.wid.good { color: var(--good); } .wid.bad { color: var(--accent2); }
+.wisplit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.wisplit div { background: var(--card2); border-radius: 12px; padding: 8px 2px; }
+.wisplit span { display: block; font-size: 20px; } .wisplit b { font-variant-numeric: tabular-nums; }

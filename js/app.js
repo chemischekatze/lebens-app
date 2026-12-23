@@ -420,6 +420,7 @@ function sportStats() {
   const vb = L.volumeBySport(s, t, 12); const tot = vb.reduce((a, w) => ({ swim: a.swim + w.swim, bike: a.bike + w.bike, run: a.run + w.run, strength: a.strength + w.strength }), { swim: 0, bike: 0, run: 0, strength: 0 });
   const form = now.tsb > 5 ? ['Frisch', 'good'] : now.tsb >= -10 ? ['Ausgeglichen', 'good'] : now.tsb >= -25 ? ['Produktiver Aufbau', 'warn'] : ['Überlastungsrisiko', 'bad'];
   return `<div class="card"><div class="rings">${ring(c.pct, '4 Wochen', { size: 80, sub: `${Math.round(c.done / 60)} / ${Math.round(c.planned / 60)} h` })}${ring(L.seasonProgress(s, t), 'Saison', { size: 80, color: '#f5f5f7' })}${ring(Math.min(100, Math.round((now.ctl / 60) * 100)), 'Fitness', { size: 80, color: 'var(--accent2)', sub: `CTL ${Math.round(now.ctl)}` })}</div></div>
+  ${whatIfCard(s)}
   ${L.currentVo2(s) ? performanceCard(s, true) : '<div class="card"><h2>Rennzeit-Prognosen</h2><p class="small muted">Trag deine VO2max (Garmin) im Check-in oder im Profil ein, dazu FTP und Schwimm-CSS – dann rechnet die App 5 km bis Ironman hoch.</p></div>'}
   ${chartCard('Fitness · Ermüdung · Form', `<span class="pill ${form[1]}">${form[0]}</span>`, `Fitness ${Math.round(now.ctl)} · Ermüdung ${Math.round(now.atl)} · Form ${now.tsb > 0 ? '+' : ''}${Math.round(now.tsb)}`, chart(lsd, [{ v: ls.map((x) => x.ctl), color: '#ff9f0a', fill: true }, { v: ls.map((x) => x.atl), color: '#ff375f', w: 1.6 }, { v: ls.map((x) => x.tsb), color: '#64d2ff', dash: true, w: 1.6 }], { h: 160 }), legend([['#ff9f0a', 'Fitness (42 T.)'], ['#ff375f', 'Ermüdung (7 T.)'], ['#64d2ff', 'Form']]) + '<p class="small muted">Belastung = Minuten × Anstrengung (RPE). Form über +5 = frisch, −10 bis +5 = ausgeglichen, −10 bis −25 = produktiver Aufbau, unter −25 = Pause einplanen. Zum Rennen hin soll die Form positiv werden.</p>')}
   ${chartCard('Tägliche Belastung', '', '90 Tage', chart(lsd, ls.map((x) => x.load || null), { type: 'bar', color: '#ff3b30', h: 110, min: 0 }))}
@@ -613,6 +614,20 @@ function healthDashboard(s) {
   ${wt.some((v) => v !== null) ? chartCard('Gewicht', `${n1(last(wt))}<small> kg</small>`, `Ø ${n1(Math.round((avg(wt) || 0) * 10) / 10)} kg`, chart(dates, [{ v: wt, color: '#64d2ff', fill: true }, { v: L.rolling(wt, 7), color: '#f5f5f7', dash: true, w: 1.6 }])) : ''}
   ${resp.some((v) => v !== null) || spo2.some((v) => v !== null) ? chartCard('Atmung & SpO2', '', `Atemfrequenz Ø ${n1(Math.round((avg(resp) || 0) * 10) / 10)}/min · SpO2 Ø ${f0(avg(spo2))} %`, (resp.some((v) => v !== null) ? `<h3>Atemfrequenz (Schlaf)</h3>${chart(dates, resp, { color: '#5ac8fa', h: 100 })}` : '') + (spo2.some((v) => v !== null) ? `<h3>SpO2 (%)</h3>${chart(dates, spo2, { color: '#ff6961', h: 100, min: 88, max: 100 })}` : '')) : ''}
   ${vo2now ? performanceCard(s) : ''}`;
+}
+
+function whatIfCard(s) {
+  const p = s.profile; const vo2 = L.currentVo2(s) || 50; const ftp = +p.ftp || 230; const css = +p.cssSec || 110; const w = +p.weightKg || 75;
+  const base = L.whatIf(s, { vo2, ftp, cssSec: css, weightKg: w });
+  ui.wiBase = base.total;
+  const sl = (k, label, min, max, step, val, fmt) => `<div class="wi"><div class="row between"><label for="wi-${k}">${label}</label><b id="wi-${k}-v">${fmt}</b></div><input type="range" id="wi-${k}" name="${k}" min="${min}" max="${max}" step="${step}" value="${val}" data-input="whatIf"></div>`;
+  return `<div class="card whatif" id="whatif"><div class="kicker red">Simulator</div><h2>Was wäre wenn …?</h2><p class="small muted">Schieb die Regler und sieh sofort, was das für deinen Ironman bedeutet.</p>
+    ${sl('vo2', 'VO2max', 40, 70, 0.5, vo2, n1(vo2))}${sl('ftp', 'FTP Rad (Watt)', 150, 400, 5, ftp, ftp + ' W')}${sl('css', 'Schwimm-CSS pro 100 m', 75, 150, 1, css, L.fmtDur(css))}${sl('w', 'Gewicht (kg)', 55, 100, 0.5, w, n1(w) + ' kg')}
+    <div class="wiout"><div class="kicker">Ironman-Prognose</div><div class="countdown" id="wi-total" style="font-size:40px">${L.fmtDur(base.total)}</div><div id="wi-delta" class="wid">aktueller Stand</div>
+      <div class="wisplit"><div><span>🏊</span><b id="wi-swim">${L.fmtDur(base.swim)}</b></div><div><span>🚴</span><b id="wi-bike">${L.fmtDur(base.bike)}</b></div><div><span>🏃</span><b id="wi-run">${L.fmtDur(base.run)}</b></div></div>
+      <div class="small muted" id="wi-meta">${base.wkg} W/kg · Rad Ø ${n1(base.bikeKmh)} km/h · Marathon frisch ${L.fmtDur(base.marathon)}</div></div>
+    <button class="ghost small" data-act="whatIfReset">↺ Zurücksetzen</button>
+    <p class="small muted">Weniger Gewicht erhöht auch deine relative VO2max (ml/kg/min) und damit das Lauftempo. Modellrechnung, keine Garantie.</p></div>`;
 }
 
 function performanceCard(s, full = false) {
@@ -972,6 +987,7 @@ A.addWorkGoal = (el) => {
   toast('Ziel angelegt'); commit();
 };
 A.water = (el) => { const s = S(); const t = today(); const n = +el.dataset.n; s.water[t] = (s.water[t] || 0) === n ? n - 1 : n; commit(); };
+A.whatIfReset = () => { render(); };
 A.printReport = () => { try { window.print(); } catch { toast('Drucken wird hier nicht unterstützt'); } };
 A.goStats = () => { ui.sportSeg = 'stats'; location.hash = '#/sport'; render(); };
 A.planerGo = () => { ui.foodSeg = 'planer'; location.hash = '#/essen'; };
@@ -1358,6 +1374,17 @@ C.importData = async (el) => {
   el.value = '';
 };
 const I = {};
+I.whatIf = () => {
+  const g = (k) => +($('#wi-' + k)?.value || 0); const s = S();
+  const v = { vo2: g('vo2'), ftp: g('ftp'), cssSec: g('css'), weightKg: g('w') };
+  const r = L.whatIf(s, v);
+  const set = (id, t) => { const el = $('#' + id); if (el) el.textContent = t; };
+  set('wi-vo2-v', n1(v.vo2) + (r.effVo2 !== v.vo2 ? ` → ${n1(r.effVo2)} rel.` : '')); set('wi-ftp-v', v.ftp + ' W'); set('wi-css-v', L.fmtDur(v.cssSec)); set('wi-w-v', n1(v.weightKg) + ' kg');
+  set('wi-total', L.fmtDur(r.total)); set('wi-swim', L.fmtDur(r.swim)); set('wi-bike', L.fmtDur(r.bike)); set('wi-run', L.fmtDur(r.run));
+  set('wi-meta', `${r.wkg} W/kg · Rad Ø ${n1(r.bikeKmh)} km/h · Marathon frisch ${L.fmtDur(r.marathon)}`);
+  const d = ui.wiBase && r.total ? r.total - ui.wiBase : 0; const el = $('#wi-delta');
+  if (el) { el.textContent = Math.abs(d) < 30 ? 'aktueller Stand' : `${d < 0 ? '−' : '+'}${L.fmtDur(Math.abs(d))} gegenüber heute`; el.className = 'wid ' + (d < -29 ? 'good' : d > 29 ? 'bad' : ''); }
+};
 I.foodSearch = (el) => { const l = $('#foodList'); if (l) l.innerHTML = foodSearchHtml(el.value); };
 
 /* ---------- Events ---------- */
