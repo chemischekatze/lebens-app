@@ -258,3 +258,18 @@ test('Wetter: Parsing und Trainingstipps', async () => {
   assert.deepEqual(W.weatherTips(null), []);
   assert.equal(W.wmo(999)[1], 'Wetter');
 });
+
+test('Business-Startziel wird zum Arbeitsziel, Vorlieben und Erfolge', async () => {
+  const old = L.defaultState(); old.goals = [{ id: 'x', title: 'Business aufbauen / Karriereweg klären', area: 'business', krs: [{ id: 'a', title: 'G', current: 0, target: 20 }] }, { id: 'y', title: 'Business aufbauen / Karriereweg klären', area: 'business', krs: [{ id: 'b', title: 'G', current: 3, target: 20 }] }];
+  delete old.water;
+  const m = L.migrate(old);
+  assert.equal(m.goals[0].area, 'arbeit'); assert.equal(m.goals[1].id, 'y', 'Ziel mit Fortschritt bleibt'); assert.deepEqual(m.water, {});
+  const s = L.seedState(L.defaultState()); assert.ok(!s.goals.some((g) => g.area === 'business'));
+  s.profile.exclude = 'Lachs'; s.profile.likes = 'Linsen';
+  const pool = (await import('../js/data.js')).RECIPES;
+  assert.ok(pool.filter((r) => /lachs/i.test(L.recipeText(r))).every((r) => !L.recipeAllowed(s, r)));
+  assert.ok(pool.some((r) => L.likedRecipe(s, r)));
+  assert.deepEqual(L.prefList(' a, b ;c\n'), ['a', 'b', 'c']);
+  const { buildDemoState } = await import('../js/demo.js');
+  const a = L.achievements(buildDemoState(L.today())); assert.ok(a.length >= 12 && a.some((x) => x.done) && a.some((x) => !x.done));
+});

@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -39,6 +39,7 @@ export function defaultState() {
     },
     settings: { apiKey: '', lockEnabled: false, autoLockMin: 5, onboarded: false, weatherLoc: null },
     weather: null,
+    water: {},
     tasks: [],
     shifts: {},
     trainingSwaps: {},
@@ -66,11 +67,7 @@ export function seedState(s) {
       { id: uid(), title: 'Längste Radausfahrt', current: 0, target: 180, unit: 'km' },
       { id: uid(), title: 'Längstes Schwimmen am Stück', current: 0, target: 3.8, unit: 'km' },
     ] },
-    { id: uid(), title: 'Business aufbauen / Karriereweg klären', area: 'business', deadline: '2027-12-31', krs: [
-      { id: uid(), title: 'Gespräche mit potenziellen Kunden/Mentoren', current: 0, target: 20, unit: '' },
-      { id: uid(), title: 'Fokus-Stunden Business (aus App)', current: 0, target: 200, unit: 'h', auto: 'businessHours' },
-      { id: uid(), title: 'Erstes zahlendes Angebot / MVP live', current: 0, target: 1, unit: '' },
-    ] },
+    workGoal(),
     { id: uid(), title: 'Longevity-Ernährung als Standard', area: 'ernaehrung', deadline: '2027-12-31', krs: [
       { id: uid(), title: 'Tage mit ≥ 80 % Longevity-Check (aus App)', current: 0, target: 250, unit: 'Tage', auto: 'longevityDays' },
     ] },
@@ -88,6 +85,14 @@ export function seedState(s) {
 }
 
 // Fehlende Felder nach Updates ergänzen, ohne Daten zu verlieren
+export function workGoal() {
+  return { id: uid(), title: 'Beruflich weiterentwickeln', area: 'arbeit', deadline: '2027-12-31', krs: [
+    { id: uid(), title: 'Fortbildungspunkte (aus App)', current: 0, target: 250, unit: 'Punkte', auto: 'cmePoints' },
+    { id: uid(), title: 'Eingriffe als Operateur', current: 0, target: 100, unit: '' },
+    { id: uid(), title: 'Fachkurse abgeschlossen', current: 0, target: 2, unit: '' },
+  ] };
+}
+
 export function migrate(s) {
   const d = defaultState();
   if (!s || typeof s !== 'object') return d;
@@ -97,6 +102,9 @@ export function migrate(s) {
       for (const kk of Object.keys(d[k])) if (s[k][kk] === undefined) s[k][kk] = d[k][kk];
     }
   }
+  // Business-Bereich entfällt: unberührtes Start-Ziel durch Arbeitsziel ersetzen
+  if (Array.isArray(s.goals)) s.goals = s.goals.map((g) => (g?.title === 'Business aufbauen / Karriereweg klären' && (g.krs || []).every((k) => k.auto || !(+k.current > 0)) ? workGoal() : g));
+  if (!s.water || typeof s.water !== 'object') s.water = {};
   s.v = 1;
   return s;
 }
@@ -320,6 +328,10 @@ export function recipeMacros(r) {
   return { kcal: Math.round(s.kcal), p: Math.round(s.p), c: Math.round(s.c), f: Math.round(s.f), fib: Math.round(s.fib) };
 }
 
+export const prefList = (str) => String(str || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+export function recipeText(r) { return (r.name + ' ' + (r.ing || []).map((i) => (Array.isArray(i) ? FOODS[i[0]]?.name || '' : i.n)).join(' ')).toLowerCase(); }
+export function likedRecipe(state, r) { const l = prefList(state.profile.likes).map((x) => x.toLowerCase()).filter((x) => x.length >= 3); return l.some((x) => recipeText(r).includes(x)); }
+
 export function recipeAllowed(state, r) {
   const p = state.profile;
   if ((DIET_RANK[r.diet] ?? 3) > (DIET_RANK[p.diet] ?? 3)) return false;
@@ -366,7 +378,7 @@ function pickRecipe(pool, slot, highDay, recent, likes, rnd) {
     if (recent.includes(r.id)) s -= 0.8;
     if (highDay && r.carb === 'hoch') s += 0.35;
     if (!highDay && r.carb === 'hoch' && slot === 'ab') s -= 0.1;
-    if (likes.some((l) => r.name.toLowerCase().includes(l))) s += 0.3;
+    if (likes.some((l) => recipeText(r).includes(l))) s += 0.45;
     return [s, r.id];
   }).sort((a, b) => b[0] - a[0]);
   const id = scored[0][1];
@@ -780,4 +792,32 @@ export function hrvBaseline(state, date) {
 }
 export function rolling(arr, n) {
   return arr.map((_, i) => { const w = arr.slice(Math.max(0, i - n + 1), i + 1).filter((v) => v !== null && v !== undefined); return w.length ? Math.round((w.reduce((a, b) => a + b, 0) / w.length) * 10) / 10 : null; });
+}
+
+/* ---------- Erfolge (Abzeichen) ---------- */
+export function achievements(state, date = today()) {
+  const th = totalTrainingHours(state);
+  const bestStreak = Math.max(0, ...state.habits.map((h) => habitStreak(h, date)));
+  const lonDays = Object.keys(state.longevity || {}).filter((d) => longevityScore(state, d) >= 80).length;
+  const cme = (state.work?.cme || []).reduce((a, c) => a + (+c.points || 0), 0);
+  const fullDays = Array.from({ length: 60 }, (_, i) => addDays(date, -i)).filter((d) => dayProgress(state, d).pct === 100).length;
+  const wb = Object.keys(state.wellbeing || {}).length;
+  const vo2 = currentVo2(state, date);
+  const list = [
+    ['🏁', 'Erster Schritt', 'Erste Trainingseinheit erledigt', th > 0],
+    ['⏱️', '25 Stunden', '25 h Training gesammelt', th >= 25],
+    ['💯', '100 Stunden', '100 h Training gesammelt', th >= 100],
+    ['🦾', '250 Stunden', '250 h – halber Weg zum Ironman-Umfang', th >= 250],
+    ['🔥', '7-Tage-Streak', 'Eine Gewohnheit 7 Tage am Stück', bestStreak >= 7],
+    ['🌋', '30-Tage-Streak', 'Eine Gewohnheit 30 Tage am Stück', bestStreak >= 30],
+    ['🎯', 'Perfekter Tag', 'Alles an einem Tag erledigt', fullDays >= 1],
+    ['🌟', '10 perfekte Tage', '10 Tage mit 100 % (letzte 60 Tage)', fullDays >= 10],
+    ['🥦', 'Longevity-Woche', '7 Tage mit ≥ 80 % Longevity-Score', lonDays >= 7],
+    ['🫐', 'Longevity-Profi', '30 Tage mit ≥ 80 % Longevity-Score', lonDays >= 30],
+    ['💚', 'Körper-Tagebuch', '30 Tage Wellbeing-Werte', wb >= 30],
+    ['🛒', 'Meal-Prepper', 'Ersten Essensplan angenommen', !!state.mealPlan],
+    ['🩺', 'Wissensdurst', '50 Fortbildungspunkte', cme >= 50],
+    ['🚀', 'VO2max 50+', 'VO2max von 50 oder mehr', vo2 >= 50],
+  ];
+  return list.map(([icon, title, desc, done]) => ({ icon, title, desc, done: !!done }));
 }

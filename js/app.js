@@ -1,6 +1,6 @@
 import { store, save, DEMO, KEY_PLAIN, KEY_ENC, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
 import * as L from './logic.js';
-import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS } from './data.js';
+import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS, FOOD_CHIPS, WORK_GOALS } from './data.js';
 import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
 import { buildDemoState } from './demo.js';
 import { geocode, fetchWeather, weatherTips, wmo } from './weather.js';
@@ -200,6 +200,7 @@ function autoValue(kind) {
   const s = S();
   if (kind === 'trainingHours') return L.totalTrainingHours(s);
   if (kind === 'longevityDays') return Object.keys(s.longevity || {}).filter((d) => L.longevityScore(s, d) >= 80).length;
+  if (kind === 'cmePoints') return (s.work?.cme || []).reduce((a, c) => a + (+c.points || 0), 0);
   if (kind === 'businessHours') return Math.round(Object.values(s.business.hours || {}).reduce((a, b) => a + (+b || 0), 0) * 10) / 10;
   return 0;
 }
@@ -212,6 +213,7 @@ views.heute = () => {
   const s = S(); const t = today(); const p = s.profile;
   const prog = L.dayProgress(s, t);
   const plan = L.planForDate(s, t);
+  if (prog.pct === 100 && prog.total && ui.party !== t) { ui.party = t; setTimeout(confetti, 120); }
   const rd = L.readiness(s, t);
   const tasks = L.tasksForDate(s, t); const overdue = L.overdueTasks(s, t);
   const tg = L.nutritionTargets(s, t); const fs = L.sumFood(s.foodLog[t]);
@@ -272,6 +274,7 @@ views.heute = () => {
     <div class="row between"><h2>Ernährung</h2><a class="small" href="#/essen">Tagebuch →</a></div>
     ${macroBars(tg, fs)}
     <div class="row between small"><span>Longevity-Score heute</span><b>${L.longevityScore(s, t)} %</b></div>
+    ${waterRow(s, t, tg)}
     <div class="btnrow"><button class="secondary" data-act="addFood">+ Essen</button><label class="btn secondary">📷 Foto<input type="file" accept="image/*" capture="environment" class="hidden" data-change="foodPhoto"></label></div>
   </div>
 
@@ -431,6 +434,32 @@ views.essen = () => {
   ${({ tagebuch: foodDiary, planer: foodPlanner, longevity: foodLongevity })[seg]()}`;
 };
 
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { toast('🎉 Alles erledigt – starker Tag!'); return; }
+  const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  const cols = ['#ff3b30', '#ff9f0a', '#30d158', '#0a84ff', '#ffd60a', '#bf5af2', '#f5f5f7'];
+  box.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * 0.5}s;animation-duration:${1.6 + Math.random() * 1.4}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 3600);
+  toast('🎉 Alles erledigt – starker Tag!', 3000);
+}
+
+function waterRow(s, t, tg) {
+  const n = Math.max(6, Math.min(16, Math.round((tg.water || 2.5) / 0.25))); const have = s.water?.[t] || 0;
+  return `<div class="water"><div class="row between small"><span>Wasser <span class="muted">(Glas = 250 ml)</span></span><b>${n1(have * 0.25)} / ${n1(tg.water)} l</b></div>
+    <div class="glasses">${Array.from({ length: n }, (_, i) => `<button class="glass ${i < have ? 'on' : ''}" data-act="water" data-n="${i + 1}" aria-label="${i + 1} Gläser"></button>`).join('')}</div></div>`;
+}
+
+function prefsCard(s) {
+  const p = s.profile; const likes = L.prefList(p.likes), no = L.prefList(p.exclude);
+  const has = (x) => [...likes, ...no].some((y) => y.toLowerCase() === x.toLowerCase());
+  const chips = (arr, kind) => arr.map((x) => `<span class="chip ${kind}">${esc(x)}<button data-act="prefDel" data-kind="${kind}" data-v="${esc(x)}" aria-label="${esc(x)} entfernen">✕</button></span>`).join('') || '<span class="small muted">noch nichts</span>';
+  return `<div class="card prefs"><h2>Mein Geschmack</h2><p class="small muted">Die App merkt sich das: Lieblingszutaten kommen öfter in deine Vorschläge, „Mag ich nicht“ und Allergien fliegen komplett raus.</p>
+    <h3>❤️ Mag ich</h3><div class="chips">${chips(likes, 'like')}</div>
+    <h3>🚫 Mag ich nicht / Allergie</h3><div class="chips">${chips(no, 'nope')}</div>
+    <form data-form="pref" class="row mt"><input name="v" placeholder="Lebensmittel eintippen …" class="grow" data-noautofocus="1" maxlength="40"><button class="small" name="kind" value="like" aria-label="Mag ich">❤️</button><button class="small secondary" name="kind" value="nope" aria-label="Mag ich nicht">🚫</button></form>
+    <details class="mt" ${ui.prefsOpen ? 'open' : ''}><summary class="small">Schnellauswahl (antippen: 1× ❤️, 2× 🚫, 3× weg)</summary><div class="chips mt">${FOOD_CHIPS.map((x) => `<button class="chip pick ${likes.some((y) => y.toLowerCase() === x.toLowerCase()) ? 'like' : no.some((y) => y.toLowerCase() === x.toLowerCase()) ? 'nope' : ''}" data-act="prefCycle" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></details></div>`;
+}
+
 function foodTrends(s) {
   const t = today(); const dates = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
   const rows = dates.map((d) => { const e = s.foodLog[d] || []; return e.length ? { ...L.sumFood(e), tg: L.nutritionTargets(s, d) } : null; });
@@ -469,15 +498,13 @@ function foodPlanner() {
   const planCard = (days, isDraft) => days.map((day, di) => {
     const tot = day.meals.reduce((a, id) => { const r = L.findRecipe(s, id); const m = r ? L.recipeMacros(r) : { kcal: 0, p: 0 }; a.kcal += m.kcal; a.p += m.p; return a; }, { kcal: 0, p: 0 });
     return `<div class="card"><div class="row between"><b>${fmtDate(day.date)}</b>${day.highDay ? '<span class="pill warn">Trainingstag: mehr KH</span>' : ''}</div>
-      <ul class="list">${day.meals.map((id, mi) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} · KH ${m.c} · F ${m.f} · ${r.min} min</div></div>${isDraft ? `<button class="ghost small" data-act="reroll" data-di="${di}" data-mi="${mi}" aria-label="Anderes Rezept">↻</button>` : ''}</li>`; }).join('')}</ul>
+      <ul class="list">${day.meals.map((id, mi) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${L.likedRecipe(s, r) ? '❤️ ' : ''}${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} · KH ${m.c} · F ${m.f} · ${r.min} min</div></div>${isDraft ? `<button class="ghost small" data-act="reroll" data-di="${di}" data-mi="${mi}" aria-label="Anderes Rezept">↻</button>` : ''}</li>`; }).join('')}</ul>
       <div class="small muted">Summe ${tot.kcal} kcal · ${tot.p} g Protein · Ziel ≈ ${day.targetKcal} kcal</div>${day.targetKcal - tot.kcal > 250 ? `<div class="small">➕ Es fehlen ≈ ${day.targetKcal - tot.kcal} kcal: Portionen größer machen, Brot/Obst/Nüsse ergänzen${day.highDay ? ' – an Trainingstagen v. a. Kohlenhydrate (+ Sportgetränk/Gels während der Einheit)' : ''}.</div>` : ''}</div>`;
   }).join('');
-  return `<div class="card"><h2>Deine Vorlieben</h2>
+  return `${prefsCard(s)}<div class="card"><h2>Essensplan erstellen</h2>
     <form data-form="prefs">
       <div class="grid2"><div><label>Ernährungsform</label><select name="diet">${['omnivor', 'pescetarisch', 'vegetarisch', 'vegan'].map((x) => opt(x, x[0].toUpperCase() + x.slice(1), p.diet)).join('')}</select></div>
       <div><label>Ziel</label><select name="goalMode">${opt('halten', 'Gewicht halten', p.goalMode)}${opt('leicht_ab', 'Leicht abnehmen', p.goalMode)}${opt('aufbau', 'Muskelaufbau', p.goalMode)}</select></div></div>
-      <label>Nicht essen / Allergien (Komma-getrennt, z. B. „Lachs, Pilze“)</label><input name="exclude" value="${esc(p.exclude)}">
-      <label>Mag ich besonders (z. B. „Curry, Pasta“)</label><input name="likes" value="${esc(p.likes)}">
       <div class="grid2"><div><label>Snacks pro Tag</label><select name="snacks">${[0, 1, 2, 3].map((x) => opt(x, x, p.snacks)).join('')}</select></div>
       <div><label>Tage planen</label><select name="days">${[1, 2, 3, 4, 5, 6, 7].map((x) => opt(x, x + (x === 1 ? ' Tag' : ' Tage'), ui.mealDays)).join('')}</select></div></div>
       <button class="block mt">Vorschläge erstellen</button></form>
@@ -526,7 +553,7 @@ views.einkauf = () => {
   <div class="btnrow"><button class="secondary small" data-act="shopUncheck">Häkchen zurücksetzen</button><button class="secondary small" data-act="shopClearManual">Eigene Artikel löschen</button></div></div>`;
 };
 
-views.mehr = () => `<h1>Mehr</h1><div class="tiles">${MORE.filter(([r]) => !(DEMO && r === 'business')).map(([r, i, l]) => `<a class="tile" href="#/${r}"><span>${i}</span>${l}</a>`).join('')}</div>
+views.mehr = () => `<h1>Mehr</h1><div class="tiles">${MORE.filter(([r]) => r !== 'business').map(([r, i, l]) => `<a class="tile" href="#/${r}"><span>${i}</span>${l}</a>`).join('')}</div>
   <div class="card mt"><h2>Sport & Arbeit vereinen</h2><ul class="small">
     <li><b>Dienstplan zuerst:</b> Trag deine Dienste im Kalender ein – der Trainingsplan passt sich automatisch an (Nacht/24 h → frei, danach nur locker, Arbeitstage gekürzt).</li>
     <li><b>Minimum-Plan:</b> In stressigen Wochen nur die 3 Schlüsseleinheiten (lang Rad, lang Lauf, 1× Intervalle) – das reicht, um auf Kurs zu bleiben.</li>
@@ -543,6 +570,7 @@ views.ziele = () => {
     <ul class="list mt">${g.krs.map((k) => `<li class="item"><div class="t"><div class="title">${k.auto ? '🔗 ' : ''}${esc(k.title)}</div><div class="small muted">${n1(k.current)} / ${n1(k.target)} ${esc(k.unit)}</div>${bar(pct(+k.current, +k.target))}</div>
       ${k.auto ? '' : `<button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="-1" aria-label="weniger">−</button><button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="1" aria-label="mehr">+</button><button class="ghost small" data-act="krSet" data-g="${g.id}" data-k="${k.id}">✎</button>`}</li>`).join('')}</ul></div>`; }).join('')}
   <button class="block" data-act="editGoal" data-id="">+ Neues Ziel</button>
+  ${(() => { const a = L.achievements(s); const got = a.filter((x) => x.done).length; return `<div class="card mt"><div class="row between"><h2>Erfolge</h2><b>${got} / ${a.length}</b></div>${bar(pct(got, a.length), 'good')}<div class="badges">${a.map((x) => `<div class="badge ${x.done ? 'on' : ''}" title="${esc(x.desc)}"><span>${x.icon}</span><b>${esc(x.title)}</b><em>${esc(x.desc)}</em></div>`).join('')}</div></div>`; })()}
   <div class="card mt"><h2>So erreichst du 2027 deine Ziele</h2><ul class="small">
     <li>Jedes Ziel braucht einen <b>nächsten konkreten Schritt</b> als Aufgabe im Kalender.</li>
     <li>Monatlicher Review (1. des Monats): Was lief? Was ändere ich? Welche Zahl bewegt sich nicht?</li>
@@ -695,7 +723,13 @@ views.arbeit = () => {
   const s = S(); const ws = ui.workWeek; const t = today();
   const cmeSum = s.work.cme.reduce((a, c) => a + (+c.points || 0), 0);
   const upcoming = []; for (let i = 0; i < 7; i++) { const d = addDays(t, i); L.tasksForDate(s, d).filter((x) => x.area === 'arbeit').forEach((x) => upcoming.push([x, d])); }
+  const wg = s.goals.filter((g) => g.area === 'arbeit');
   return `<h1>Arbeit</h1>
+  <div class="card"><div class="row between"><h2>Meine Arbeitsziele</h2><a class="small" href="#/ziele">alle Ziele →</a></div>
+    ${wg.map((g0) => { const g = goalWithAuto(g0); const gp = L.goalProgress(g); return `<div class="wgoal"><div class="row">${ring(gp, '', { size: 58, color: 'var(--blue)' })}<div class="grow"><b>${esc(g.title)}</b><div class="small muted">bis ${fmtShort(g.deadline)}${g.deadline.slice(0, 4)}</div></div><button class="ghost small" data-act="editGoal" data-id="${g.id}" aria-label="Bearbeiten">✎</button></div>
+      ${g.krs.map((k) => `<div class="kr"><div class="row between small"><span>${k.auto ? '🔗 ' : ''}${esc(k.title)}</span><span class="muted">${n1(k.current)} / ${n1(k.target)} ${esc(k.unit)}</span></div><div class="row">${bar(pct(+k.current, +k.target))}${k.auto ? '' : `<button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="1" aria-label="mehr">+</button>`}</div></div>`).join('')}</div>`; }).join('') || '<p class="muted small">Noch keine Arbeitsziele – such dir unten eins aus.</p>'}
+    <details class="mt"><summary class="small">+ Arbeitsziel aus Vorlage</summary><ul class="list">${WORK_GOALS.map((x, i) => `<li class="item"><div class="t"><div class="title">${esc(x.title)}</div><div class="small muted">${x.krs.map((k) => esc(k[0])).join(' · ')}</div></div><button class="secondary small" data-act="addWorkGoal" data-i="${i}" ${s.goals.some((g) => g.title === x.title) ? 'disabled' : ''}>+</button></li>`).join('')}</ul>
+    <button class="ghost small" data-act="editGoal" data-id="">Eigenes Ziel …</button></details></div>
   <div class="card"><div class="row between"><button class="secondary small" data-act="workWeek" data-d="-7" aria-label="Vorwoche">‹</button><b>Dienstplan ab ${fmtShort(ws)}</b><button class="secondary small" data-act="workWeek" data-d="7" aria-label="Nächste Woche">›</button></div>
     ${Array.from({ length: 7 }, (_, i) => { const d = addDays(ws, i); return `<div class="row mt"><span style="width:92px" class="${d === t ? '' : 'muted'}">${WD[i]} ${fmtShort(d)}</span><div class="grow">${shiftSelect(d)}</div></div>`; }).join('')}
     <div class="btnrow"><button class="secondary small" data-act="copyWeek">Woche in nächste Woche kopieren</button></div>
@@ -852,6 +886,21 @@ A.wxGeo = () => {
     S().weather = null; commit(); toast('Standort gespeichert'); loadWeather(true);
   }, () => toast('Standort nicht freigegeben – Stadt eintippen geht auch.', 3500), { maximumAge: 3600000, timeout: 10000 });
 };
+function setPref(v, kind) {
+  const p = S().profile; v = String(v || '').replace(/[,;\n]/g, ' ').trim().slice(0, 40); if (!v) return;
+  const lo = v.toLowerCase(); const strip = (arr) => arr.filter((x) => x.toLowerCase() !== lo);
+  let likes = strip(L.prefList(p.likes)), no = strip(L.prefList(p.exclude));
+  if (kind === 'like') likes.push(v); else if (kind === 'nope') no.push(v);
+  p.likes = likes.join(', '); p.exclude = no.join(', '); ui.mealDraft = null; commit();
+}
+A.prefDel = (el) => setPref(el.dataset.v, null);
+A.prefCycle = (el) => { ui.prefsOpen = true; const p = S().profile; const v = el.dataset.v.toLowerCase(); const st = L.prefList(p.likes).some((x) => x.toLowerCase() === v) ? 'like' : L.prefList(p.exclude).some((x) => x.toLowerCase() === v) ? 'nope' : ''; setPref(el.dataset.v, st === '' ? 'like' : st === 'like' ? 'nope' : null); };
+A.addWorkGoal = (el) => {
+  const t = WORK_GOALS[+el.dataset.i]; if (!t) return;
+  S().goals.push({ id: uid(), title: t.title, area: 'arbeit', deadline: '2027-12-31', krs: t.krs.map(([title, current, target, unit, auto]) => ({ id: uid(), title, current, target, unit, ...(auto ? { auto } : {}) })) });
+  toast('Ziel angelegt'); commit();
+};
+A.water = (el) => { const s = S(); const t = today(); const n = +el.dataset.n; s.water[t] = (s.water[t] || 0) === n ? n - 1 : n; commit(); };
 A.goStats = () => { ui.sportSeg = 'stats'; location.hash = '#/sport'; render(); };
 A.planerGo = () => { ui.foodSeg = 'planer'; location.hash = '#/essen'; };
 A.toggleTask = (el) => {
@@ -1110,7 +1159,7 @@ F.foodAi = (fd) => {
   ui.foodResult = null; closeSheet(); toast('Ins Tagebuch übernommen'); commit();
 };
 F.prefs = (fd) => {
-  const p = S().profile; p.diet = val(fd, 'diet'); p.goalMode = val(fd, 'goalMode'); p.exclude = val(fd, 'exclude'); p.likes = val(fd, 'likes'); p.snacks = +val(fd, 'snacks') || 0;
+  const p = S().profile; p.diet = val(fd, 'diet'); p.goalMode = val(fd, 'goalMode'); p.snacks = +val(fd, 'snacks') || 0;
   ui.mealDays = clamp(+val(fd, 'days') || 3, 1, 7); ui.mealSeed++;
   ui.mealDraft = L.suggestMealPlan(S(), today(), ui.mealDays, ui.mealSeed);
   if (!ui.mealDraft.some((d) => d.meals.length)) toast('Mit diesen Ausschlüssen passen keine Rezepte – bitte lockern.', 4000);
@@ -1158,6 +1207,8 @@ F.cme = (fd, form) => { const title = val(fd, 'title'); const pts = numOr(val(fd
 F.cmeSettings = (fd) => { const w = S().work; if (L.isYmd(val(fd, 'cmeStart'))) w.cmeStart = val(fd, 'cmeStart'); w.cmeTarget = numOr(val(fd, 'cmeTarget'), 250); commit(); };
 F.idea = (fd, form) => { const title = val(fd, 'title'); if (!title) return; S().business.ideas.push({ id: uid(), title, problem: val(fd, 'problem'), next: val(fd, 'next'), stage: 'Idee' }); form.reset(); commit(); };
 F.option = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().business.options.push({ id: uid(), name, sinn: 5, einkommen: 5, freiheit: 5, sicherheit: 5, sport: 5 }); form.reset(); commit(); };
+
+F.pref = (fd, form, ev) => { const kind = ev?.submitter?.value || 'like'; setPref(val(fd, 'v'), kind); toast(kind === 'like' ? '❤️ gemerkt' : '🚫 gemerkt'); };
 F.wxCity = async (fd, form) => {
   const c = val(fd, 'city'); if (!c) return;
   try { const loc = await geocode(c); S().settings.weatherLoc = loc; S().weather = null; form.reset(); commit(); toast('Ort: ' + loc.name); loadWeather(true); }
@@ -1248,7 +1299,7 @@ function bindEvents() {
   document.addEventListener('input', (e) => { const el = e.target.closest('[data-input]'); if (el && I[el.dataset.input]) I[el.dataset.input](el, e); });
   document.addEventListener('submit', (e) => {
     const form = e.target.closest('form[data-form]'); if (!form) return;
-    e.preventDefault(); const fn = F[form.dataset.form]; if (fn) fn(new FormData(form), form);
+    e.preventDefault(); const fn = F[form.dataset.form]; if (fn) fn(new FormData(form), form, e);
   });
   window.addEventListener('hashchange', () => { closeSheet(); render(); });
   window.addEventListener('save-error', (e) => toast('Speichern fehlgeschlagen: ' + e.detail, 5000));

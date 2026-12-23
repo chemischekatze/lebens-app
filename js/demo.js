@@ -13,7 +13,7 @@ export function buildDemoState(base = L.today()) {
   s.demo = true;
   s.demoBase = base;
   s.createdAt = D(-160);
-  Object.assign(s.profile, { name: 'Alex', sex: 'm', age: 34, weightKg: 76, heightCm: 182, maxHr: 188, restHr: 48, ftp: 262, cssSec: 102, weeklyHoursMax: 13, diet: 'omnivor', likes: 'Curry, Pasta', snacks: 1 });
+  Object.assign(s.profile, { name: 'Alex', sex: 'm', age: 34, weightKg: 76, heightCm: 182, maxHr: 188, restHr: 48, ftp: 262, cssSec: 102, weeklyHoursMax: 13, diet: 'omnivor', snacks: 1, likes: 'Curry, Lachs, Avocado, Süßkartoffel, Beeren', exclude: 'Pilze, Leber' });
 
   // Dienste: Mo–Fr Tagdienst, pro Woche ein Nachtdienst (+ freier Folgetag), alle 3 Wochen ein 24-h-Dienst am Samstag
   for (let i = -91; i <= 21; i++) {
@@ -109,7 +109,7 @@ export function buildDemoState(base = L.today()) {
   // Business & Arbeit
   // Demo ohne Business-Bereich (bewerbungstauglich): Ziel 2 wird Fortbildung
   s.goals[1] = { id: L.uid(), title: 'Fachliche Weiterentwicklung Unfallchirurgie', area: 'arbeit', deadline: '2027-12-31', krs: [
-    { id: L.uid(), title: 'Fortbildungspunkte (CME)', current: 110, target: 250, unit: 'Punkte' },
+    { id: L.uid(), title: 'Fortbildungspunkte (aus App)', current: 0, target: 250, unit: 'Punkte', auto: 'cmePoints' },
     { id: L.uid(), title: 'Journal Clubs vorbereitet', current: 5, target: 12, unit: '' },
     { id: L.uid(), title: 'Kurse/Zertifikate abgeschlossen', current: 1, target: 2, unit: '' },
   ] };
@@ -155,6 +155,12 @@ export function buildDemoState(base = L.today()) {
   s.settings.weatherLoc = { name: 'München, Bayern', lat: 48.14, lon: 11.58 };
   s.weather = { at: Date.now() - 20 * 60000, lat: 48.14, lon: 11.58, data: { now: { temp: 3, feels: -1, code: 2, wind: 14, rain: 0, hum: 78 },
     days: [0, 1, 2, 3].map((i) => ({ date: D(i), code: [2, 61, 3, 0][i], max: [5, 6, 4, 2][i], min: [-1, 2, 0, -4][i], pop: [10, 70, 30, 0][i], rain: [0, 4.2, 0.3, 0][i], uv: 1, wind: [18, 26, 15, 9][i], sunrise: '08:02', sunset: '16:23' })) } };
+  // Geschmack, Wasser, zweites Arbeitsziel
+  s.water[base] = 5; for (let i = 1; i <= 14; i++) s.water[D(-i)] = 7 + Math.round(rnd() * 4);
+  s.goals.splice(2, 0, { id: L.uid(), title: 'Facharztprüfung Orthopädie & Unfallchirurgie', area: 'arbeit', deadline: '2027-10-31', krs: [
+    { id: L.uid(), title: 'Logbuch-Eingriffe dokumentiert', current: 214, target: 300, unit: '' },
+    { id: L.uid(), title: 'Prüfungsthemen gelernt', current: 17, target: 40, unit: 'Themen' },
+    { id: L.uid(), title: 'Probeprüfungen', current: 1, target: 3, unit: '' } ] });
   s.settings.onboarded = true;
   return s;
 }

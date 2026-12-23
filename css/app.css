@@ -231,3 +231,31 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .wxdays b { display: block; font-size: 24px; margin: 2px 0; }
 .wxdays em { display: block; font-style: normal; font-size: 13px; }
 .wxdays i { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
+
+/* ---------- Extras ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: var(--card2); border: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 600; min-height: 0; }
+.chip button { background: transparent; color: var(--muted); padding: 0 0 0 4px; min-height: 0; font-size: 12px; }
+.chip.like { background: rgba(255,55,95,.16); border-color: rgba(255,55,95,.5); }
+.chip.nope { background: rgba(142,142,147,.14); border-color: #3a3a3e; color: #aeaeb2; text-decoration: line-through; }
+.chip.pick { cursor: pointer; }
+.chip.pick.like::before { content: '❤️ '; } .chip.pick.nope::before { content: '🚫 '; }
+.prefs h3 { margin: 12px 0 6px; }
+.water { margin: 10px 0 4px; }
+.glasses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.glass { width: 22px; height: 30px; min-height: 0; padding: 0; border-radius: 4px 4px 8px 8px; background: transparent; border: 2px solid #3a3a3e; position: relative; overflow: hidden; }
+.glass.on { border-color: #0a84ff; background: linear-gradient(180deg, transparent 22%, #0a84ff 22%); box-shadow: 0 0 8px rgba(10,132,255,.4); }
+.wgoal { padding: 12px 0; border-top: 1px solid var(--line); }
+.wgoal:first-of-type { border-top: 0; }
+.kr { margin-top: 8px; }
+.kr .row { gap: 8px; } .kr .bar { flex: 1; margin: 4px 0; }
+.kr button { padding: 2px 10px; min-height: 0; }
+.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.badge { background: var(--card2); border-radius: 14px; padding: 10px 6px; text-align: center; opacity: .38; filter: grayscale(1); }
+.badge.on { opacity: 1; filter: none; background: radial-gradient(100% 100% at 50% 0%, rgba(255,159,10,.25), transparent 70%), var(--card2); border: 1px solid rgba(255,159,10,.35); }
+.badge span { font-size: 28px; display: block; }
+.badge b { display: block; font-size: 12px; margin-top: 4px; }
+.badge em { display: block; font-style: normal; font-size: 10px; color: var(--muted); line-height: 1.25; margin-top: 2px; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { top: 105%; transform: translateX(40px) rotate(720deg); opacity: .9; } }

@@ -284,3 +284,16 @@ export const SHIFTS = {
   post: { label: 'Nach Nacht/24h (frei)', short: 'P', color: '#a855f7' },
   urlaub: { label: 'Urlaub', short: 'U', color: '#14b8a6' },
 };
+
+// Schnellauswahl für Vorlieben beim Essen
+export const FOOD_CHIPS = ['Lachs', 'Thunfisch', 'Hähnchen', 'Rind', 'Tofu', 'Tempeh', 'Eier', 'Quark', 'Skyr', 'Feta', 'Avocado', 'Linsen', 'Kichererbsen', 'Bohnen', 'Brokkoli', 'Spinat', 'Pilze', 'Paprika', 'Rote Bete', 'Süßkartoffel', 'Reis', 'Pasta', 'Haferflocken', 'Beeren', 'Banane', 'Nüsse', 'Erdnussbutter', 'Curry', 'Koriander', 'Oliven', 'Kokos'];
+
+// Vorlagen für Arbeitsziele (Unfallchirurgie)
+export const WORK_GOALS = [
+  { title: 'Facharztprüfung Orthopädie & Unfallchirurgie', krs: [['Logbuch-Eingriffe dokumentiert', 0, 300, ''], ['Prüfungsthemen gelernt', 0, 40, 'Themen'], ['Probeprüfungen', 0, 3, '']] },
+  { title: 'OP-Katalog voranbringen', krs: [['Eingriffe als Operateur', 0, 100, ''], ['Assistenzen', 0, 150, '']] },
+  { title: 'Fortbildung & Kurse', krs: [['Fortbildungspunkte (aus App)', 0, 250, 'Punkte', 'cmePoints'], ['AO-/Fachkurse abgeschlossen', 0, 2, '']] },
+  { title: 'Wissenschaft & Publikation', krs: [['Paper eingereicht', 0, 1, ''], ['Kongressbeiträge', 0, 2, '']] },
+  { title: 'Lehre & Team', krs: [['Journal Clubs gehalten', 0, 6, ''], ['PJ/Assistenten angeleitet', 0, 4, '']] },
+  { title: 'Work-Life-Balance', krs: [['Überstunden pro Monat (max.)', 0, 10, 'h'], ['Urlaubstage genommen', 0, 30, 'Tage']] },
+];
