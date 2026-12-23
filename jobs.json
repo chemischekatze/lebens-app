@@ -1,6 +1,6 @@
 {
  "v": 1,
- "stand": "2026-12-23T04:43:25.129Z",
+ "stand": "2026-12-23T13:09:41.555Z",
  "quellen": [
   {
    "name": "Arbeitsagentur",
@@ -1244,6 +1244,25 @@
    "homeoffice": "unbekannt",
    "jahre": 0,
    "gehalt": "63.600–78.000 € pro Jahr (Vollzeit)",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Associate Medical Project Manager:in für Online-Fortbildungen",
+   "firma": "AMBOSS",
+   "ort": "Berlin",
+   "url": "https://careers.amboss.com/jobs/job-fa2bf1f5-06ec-4d91-b8fa-044949b977aa",
+   "quelle": "AMBOSS Karriere",
+   "datum": "",
+   "volltext": "Aufgaben: eigenverantwortliches Projektmanagement für medizinische Online-CME-Fortbildungen, Auswahl von Themen und Formaten, didaktische Aufbereitung, Abstimmung mit Redaktion, Videoproduktion, Design, Marketing und externen Partnern. Anforderungen: abgeschlossenes Humanmedizinstudium, Deutsch auf muttersprachlichem Niveau, sehr gutes Englisch, strukturierte Arbeitsweise. Von Vorteil: 1–3 Jahre klinische Erfahrung, Projektmanagement- oder BWL-Kenntnisse. Start ab sofort.",
+   "rolle": "Digital Health/Medizin-Experte",
+   "facharzt": "nein",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
    "arzt": true,
    "klinik": false,
    "ortho": false,
