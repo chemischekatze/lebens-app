@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -33,7 +33,7 @@ export function defaultState() {
     v: 1,
     createdAt: t,
     profile: {
-      name: '', sex: 'm', age: 35, weightKg: 75, heightCm: 180, maxHr: 185, restHr: 50, ftp: 0,
+      name: '', sex: 'm', age: 35, weightKg: 75, heightCm: 180, maxHr: 185, restHr: 50, ftp: 0, cssSec: 0, vo2max: 0,
       raceName: 'IRONMAN Austria Klagenfurt', raceDate: '2027-06-13', weeklyHoursMax: 12,
       pal: 1.5, goalMode: 'halten', diet: 'omnivor', exclude: '', likes: '', mealsPerDay: 3, snacks: 1,
     },
@@ -599,7 +599,13 @@ export function parseCsv(text) {
 
 const FIELD_PATTERNS = [
   ['date', /^(datum|date|tag|kalenderdatum|day)$/i],
+  ['trainingReadiness', /(training\s*readiness|trainingsbereitschaft)/i],
+  ['vo2max', /vo2/i],
+  ['spo2', /(spo2|pulsox|sauerstoff)/i],
+  ['respiration', /(atmung|atemfrequenz|respiration)/i],
   ['sleepScore', /(schlaf|sleep).*(score|wert|qualit)/i],
+  ['sleepDeep', /(tiefschlaf|deep\s*sleep)/i],
+  ['sleepRem', /(rem[-\s]*(schlaf|sleep))/i],
   ['sleepH', /(schlaf|sleep)/i],
   ['hrv', /hrv/i],
   ['rhr', /(ruhe.*(puls|herz))|(resting.*(hr|heart))|^rhr$/i],
@@ -636,7 +642,7 @@ export function parseDateAny(v) {
 
 function normalizeWb(field, val) {
   if (val === null) return null;
-  if (field === 'sleepH' && val > 24) return r1(val / 60); // Minuten -> Stunden
+  if (['sleepH', 'sleepDeep', 'sleepRem'].includes(field) && val > 24) return r1(val / 60); // Minuten -> Stunden
   if (field === 'stress' && val > 5) return { stressGarmin: val };
   if (['energy', 'mood', 'soreness'].includes(field)) return clamp(Math.round(val), 1, 5);
   return val;
@@ -698,4 +704,79 @@ export function extractJson(text) {
   if (a >= 0 && b > a) candidates.push(text.slice(a, b + 1));
   for (const c of candidates) { try { return JSON.parse(c); } catch { /* nächster Versuch */ } }
   return null;
+}
+
+/* ---------- Leistung & Prognosen (wie Garmin: aus VO2max) ---------- */
+// Jack Daniels' VDOT-Modell: Sauerstoffbedarf bei Tempo v (m/min) und durchhaltbarer Anteil bei Dauer t (min)
+function vo2AtPace(v) { return -4.6 + 0.182258 * v + 0.000104 * v * v; }
+function fracAtTime(t) { return 0.8 + 0.1894393 * Math.exp(-0.012778 * t) + 0.2989558 * Math.exp(-0.1932605 * t); }
+export function predictRunSec(vo2max, meters) {
+  if (!(vo2max > 20 && vo2max < 95) || !(meters > 0)) return null;
+  let lo = 5, hi = 600; // Minuten
+  for (let i = 0; i < 60; i++) { const t = (lo + hi) / 2; if (vo2AtPace(meters / t) > vo2max * fracAtTime(t)) lo = t; else hi = t; }
+  return Math.round(((lo + hi) / 2) * 60);
+}
+export function currentVo2(state, date = today()) {
+  for (let i = 0; i < 60; i++) { const v = +state.wellbeing[addDays(date, -i)]?.vo2max; if (v > 0) return v; }
+  return +state.profile.vo2max > 0 ? +state.profile.vo2max : null;
+}
+export function racePredictions(vo2) {
+  return [['5 km', 5000], ['10 km', 10000], ['Halbmarathon', 21097.5], ['Marathon', 42195]].map(([name, m]) => ({ name, m, sec: predictRunSec(vo2, m) }));
+}
+// Rad: Geschwindigkeit aus Leistung (Luft- + Rollwiderstand, flach), dann Höhenmeter-Aufschlag
+export function bikeSpeedKmh(watts, massKg, cda = 0.3, crr = 0.004) {
+  if (!(watts > 0)) return null;
+  let lo = 1, hi = 25;
+  for (let i = 0; i < 60; i++) { const v = (lo + hi) / 2; const p = 0.5 * 1.2 * cda * v ** 3 + crr * massKg * 9.81 * v; if (p > watts) hi = v; else lo = v; }
+  return r1(((lo + hi) / 2) * 3.6);
+}
+export function ironmanEstimate(state, date = today()) {
+  const p = state.profile; const vo2 = currentVo2(state, date);
+  const mar = vo2 ? predictRunSec(vo2, 42195) : null;
+  const swim = +p.cssSec > 0 ? Math.round(+p.cssSec * 1.1 * 38) : null; // CSS + 10 % über 3,8 km
+  const v = +p.ftp > 0 ? bikeSpeedKmh(+p.ftp * 0.7, (+p.weightKg || 75) + 9) : null; // 70 % FTP, Rad 9 kg
+  const bike = v ? Math.round((180 / (v / 1.07)) * 3600) : null; // +7 % für ~1.500 Hm in Klagenfurt
+  const run = mar ? Math.round(mar * 1.2) : null; // Ironman-Marathon ~20 % langsamer als frisch
+  const trans = 600;
+  const total = swim && bike && run ? swim + bike + run + trans : null;
+  return { swim, bike, run, trans, total, bikeKmh: v ? r1(v / 1.07) : null };
+}
+export function fmtDur(sec) {
+  if (!(sec > 0)) return '–';
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.round(sec % 60);
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+// Trainingsbelastung nach Session-RPE (Minuten × RPE), Fitness (42 T.), Ermüdung (7 T.), Form = Fitness − Ermüdung
+export function loadSeries(state, date, days = 90) {
+  let ctl = 0, atl = 0; const out = [];
+  const start = addDays(date, -(days + 60));
+  for (let i = 0; i <= days + 60; i++) {
+    const d = addDays(start, i); const log = state.trainingLog[d] || {};
+    let load = 0; for (const k of Object.keys(log)) if (log[k]?.done) load += (+log[k].min || 0) * (+log[k].rpe || 4) / 10;
+    ctl += (load - ctl) / 42; atl += (load - atl) / 7;
+    if (i > 60) out.push({ d, load: Math.round(load), ctl: r1(ctl), atl: r1(atl), tsb: r1(ctl - atl) });
+  }
+  return out;
+}
+export function volumeBySport(state, date, weeks = 12) {
+  const res = [];
+  for (let w = weeks - 1; w >= 0; w--) {
+    const ws = addDays(weekStart(date), -7 * w); const v = { ws, swim: 0, bike: 0, run: 0, strength: 0 };
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(ws, i); const log = state.trainingLog[d]; if (!log) continue;
+      const plan = planForDate(state, d).sessions;
+      for (const k of Object.keys(log)) { if (!log[k]?.done) continue; const sp = plan[k]?.sport; const key = sp === 'swim' || sp === 'bike' || sp === 'run' ? sp : sp === 'strength' || sp === 'kraft' ? 'strength' : sp === 'brick' ? 'bike' : null; if (key) v[key] += (+log[k].min || 0) / 60; }
+    }
+    res.push(v);
+  }
+  return res;
+}
+export function hrvBaseline(state, date) {
+  const vals = []; for (let i = 1; i <= 21; i++) { const v = +state.wellbeing[addDays(date, -i)]?.hrv; if (v > 0) vals.push(v); }
+  if (vals.length < 5) return null;
+  const m = vals.reduce((a, b) => a + b, 0) / vals.length; const sd = Math.sqrt(vals.reduce((a, b) => a + (b - m) ** 2, 0) / vals.length);
+  return { lo: Math.round(m - sd), hi: Math.round(m + sd), mean: Math.round(m) };
+}
+export function rolling(arr, n) {
+  return arr.map((_, i) => { const w = arr.slice(Math.max(0, i - n + 1), i + 1).filter((v) => v !== null && v !== undefined); return w.length ? Math.round((w.reduce((a, b) => a + b, 0) / w.length) * 10) / 10 : null; });
 }

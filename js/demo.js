@@ -12,16 +12,16 @@ export function buildDemoState(base = L.today()) {
   const s = L.seedState(L.defaultState());
   s.demo = true;
   s.demoBase = base;
-  s.createdAt = D(-84);
-  Object.assign(s.profile, { name: 'Alex', sex: 'm', age: 34, weightKg: 76, heightCm: 182, maxHr: 188, restHr: 48, weeklyHoursMax: 13, diet: 'omnivor', likes: 'Curry, Pasta', snacks: 1 });
+  s.createdAt = D(-160);
+  Object.assign(s.profile, { name: 'Alex', sex: 'm', age: 34, weightKg: 76, heightCm: 182, maxHr: 188, restHr: 48, ftp: 262, cssSec: 102, weeklyHoursMax: 13, diet: 'omnivor', likes: 'Curry, Pasta', snacks: 1 });
 
   // Dienste: Mo–Fr Tagdienst, pro Woche ein Nachtdienst (+ freier Folgetag), alle 3 Wochen ein 24-h-Dienst am Samstag
-  for (let i = -42; i <= 21; i++) {
+  for (let i = -91; i <= 21; i++) {
     const d = D(i); const wd = L.weekday(d);
-    const week = Math.floor((i + 42) / 7);
+    const week = Math.floor((i + 91) / 7);
     if (wd < 5) s.shifts[d] = 'tag';
-    if (wd === 2 && week % 2 === 0) { s.shifts[d] = 'nacht'; s.shifts[D(i + 1)] = 'post'; }
-    if (wd === 5 && week % 3 === 1) { s.shifts[d] = '24h'; s.shifts[D(i + 1)] = 'post'; }
+    if (wd === 2 && week % 3 === 0) { s.shifts[d] = 'nacht'; s.shifts[D(i + 1)] = 'post'; }
+    if (wd === 5 && week % 4 === 1) { s.shifts[d] = '24h'; s.shifts[D(i + 1)] = 'post'; }
   }
   // Demo-„Heute“ ist ein freier Tag, damit der volle Trainingsplan zu sehen ist
   delete s.shifts[base]; if (s.shifts[D(1)] === 'post') s.shifts[D(1)] = 'tag';
@@ -29,10 +29,10 @@ export function buildDemoState(base = L.today()) {
   for (const k of Object.keys(s.shifts)) if (s.shifts[k] === 'tag' && L.weekday(k) === 3 && s.shifts[L.addDays(k, -1)] === 'nacht') s.shifts[k] = 'post';
 
   // Wellbeing: HRV steigt langsam (Formaufbau), Dienste drücken Schlaf/HRV
-  for (let i = -42; i <= 0; i++) {
+  for (let i = -90; i <= 0; i++) {
     const d = D(i); const sh = s.shifts[d]; const after = s.shifts[D(i - 1)];
     const tired = after === 'nacht' || after === '24h';
-    const trend = (i + 42) / 42;
+    const trend = (i + 90) / 90;
     s.wellbeing[d] = {
       sleepH: r1(tired ? 4.5 + rnd() * 1.5 : 6.6 + rnd() * 1.5),
       sleepScore: Math.round(tired ? 45 + rnd() * 15 : 70 + rnd() * 20),
@@ -42,20 +42,24 @@ export function buildDemoState(base = L.today()) {
       energy: tired ? 2 : 3 + Math.round(rnd() * 2), mood: 3 + Math.round(rnd() * 2), stress: sh === 'tag' ? 3 : 2, soreness: 1 + Math.round(rnd() * 2),
       weight: r1(77.4 - trend * 1.2 + rnd() * 0.4), steps: Math.round(sh === 'tag' ? 9000 + rnd() * 4000 : 6000 + rnd() * 5000),
       stressGarmin: Math.round(tired ? 45 + rnd() * 15 : 22 + rnd() * 14), src: 'garmin',
+      vo2max: r1(51.6 + trend * 2.3 + (rnd() - 0.5) * 0.3), spo2: Math.round(95 + rnd() * 3), respiration: r1(13.2 + rnd() * 1.6 + (tired ? 0.8 : 0)),
     };
+    const w = s.wellbeing[d];
+    w.sleepDeep = r1(w.sleepH * (0.16 + rnd() * 0.06)); w.sleepRem = r1(w.sleepH * (0.19 + rnd() * 0.06));
+    w.trainingReadiness = Math.round(Math.min(100, Math.max(8, (w.sleepScore - 60) * 0.9 + (w.hrv - 50) * 1.6 + (w.bodyBattery - 50) * 0.3 + 30)));
   }
-  s.wellbeing[base] = { ...s.wellbeing[base], sleepH: 7.6, sleepScore: 84, hrv: 65, rhr: 47, bodyBattery: 88, energy: 4, mood: 4, stress: 2, soreness: 2, steps: 3480, stressGarmin: 21, src: 'garmin' };
+  s.wellbeing[base] = { ...s.wellbeing[base], sleepH: 7.6, sleepScore: 84, hrv: 65, rhr: 47, bodyBattery: 88, energy: 4, mood: 4, stress: 2, soreness: 2, steps: 3480, stressGarmin: 21, src: 'garmin', sleepDeep: 1.4, sleepRem: 1.7, trainingReadiness: 82 };
   // Simulierte Garmin-Verbindung (nur Demo)
-  s.demoGarmin = { device: 'Garmin Forerunner 965', lastSync: '06:42', days: 43 };
+  s.demoGarmin = { device: 'Garmin Forerunner 965', lastSync: '06:42', days: 91 };
   s.profile.weightKg = s.wellbeing[base].weight;
 
   // Training: ~85 % der Einheiten erledigt, heute erst die erste
-  for (let i = -42; i <= 0; i++) {
+  for (let i = -150; i <= 0; i++) {
     const d = D(i); const plan = L.planForDate(s, d).sessions; const log = {};
     plan.forEach((x, idx) => {
       if (x.sport === 'rest') return;
       if (i === 0 && idx > 0) return;
-      const p = x.key ? 0.88 : x.sport === 'mob' ? 0.5 : 0.74;
+      const p = x.key ? 0.94 : x.sport === 'mob' ? 0.5 : 0.84;
       if (rnd() < p) log[idx] = { done: true, min: Math.max(10, Math.round(x.min * (0.9 + rnd() * 0.2))), rpe: x.key ? 6 + Math.round(rnd() * 2) : 3 + Math.round(rnd() * 2) };
     });
     if (Object.keys(log).length) s.trainingLog[d] = log;

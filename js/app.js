@@ -18,7 +18,7 @@ const n1 = (v) => (Math.round((+v || 0) * 10) / 10).toLocaleString('de-DE');
 const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
 
 const ui = {
-  calMonth: null, selDate: null, foodDate: null, sportDate: null, wbDate: null, workWeek: null,
+  wbRange: '30', calMonth: null, selDate: null, foodDate: null, sportDate: null, wbDate: null, workWeek: null,
   foodSeg: 'tagebuch', sportSeg: 'plan', mealDraft: null, mealSeed: 0, mealDays: 3,
   busy: {}, foodResult: null, aiRecipe: null, newsError: '', foodQuery: '',
 };
@@ -56,6 +56,67 @@ function spark(values) {
   const last = xy[xy.length - 1];
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/><circle cx="${last[0]}" cy="${last[1]}" r="3"/></svg>
   <div class="row between small muted"><span>min ${n1(mn)}</span><span>aktuell ${n1(vs[vs.length - 1])}</span><span>max ${n1(mx)}</span></div>`;
+}
+
+
+/* ---------- Diagramme (SVG) ---------- */
+let chartId = 0;
+// series: Array von Zahlen oder [{ v: [...], color, dash, fill, w }]; dates: gleiche Länge
+function chart(dates, series, o = {}) {
+  const S0 = Array.isArray(series[0]) || (series[0] && series[0].v) ? series : [series];
+  const ser = S0.map((x, i) => (Array.isArray(x) ? { v: x, color: i ? '#f5f5f7' : (o.color || 'var(--accent)'), fill: i === 0 && o.type !== 'bar' } : { fill: false, ...x }));
+  const nums = ser.flatMap((x) => x.v).filter((v) => v !== null && v !== undefined && !isNaN(+v)).map(Number);
+  if (nums.filter(Boolean).length < 2) return '<p class="muted small">Noch zu wenige Daten für dieses Diagramm.</p>';
+  const W = 340, H = o.h || 140, L0 = 30, R0 = 8, T0 = 10, B0 = 20;
+  let mn = o.min ?? Math.min(...nums, o.band?.lo ?? Infinity, o.target ?? Infinity), mx = o.max ?? Math.max(...nums, o.band?.hi ?? -Infinity, o.target ?? -Infinity);
+  if (o.type === 'bar' && o.min === undefined) mn = Math.min(0, mn);
+  const pad = (mx - mn) * 0.08 || 1; if (o.min === undefined && o.type !== 'bar') mn -= pad; if (o.max === undefined) mx += pad;
+  const n = dates.length; const cw = (W - L0 - R0) / n;
+  const X = (i) => L0 + cw * i + cw / 2; const Y = (v) => T0 + (1 - (v - mn) / (mx - mn || 1)) * (H - T0 - B0);
+  const id = 'g' + (++chartId); const fmt = o.fmt || ((v) => (Math.abs(v) >= 1000 ? Math.round(v / 100) / 10 + 'k' : n1(Math.round(v * 10) / 10)));
+  let svg = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ser[0].color}" stop-opacity=".45"/><stop offset="1" stop-color="${ser[0].color}" stop-opacity="0"/></linearGradient></defs>`;
+  for (let k = 0; k <= 3; k++) { const v = mn + ((mx - mn) * k) / 3; const y = Y(v); svg += `<line x1="${L0}" x2="${W - R0}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" class="grid"/><text x="${L0 - 4}" y="${(y + 3).toFixed(1)}" class="yl">${fmt(v)}</text>`; }
+  if (o.band) svg += `<rect x="${L0}" width="${W - L0 - R0}" y="${Y(o.band.hi).toFixed(1)}" height="${(Y(o.band.lo) - Y(o.band.hi)).toFixed(1)}" fill="rgba(48,209,88,.12)"/>`;
+  if (o.target !== undefined) svg += `<line x1="${L0}" x2="${W - R0}" y1="${Y(o.target).toFixed(1)}" y2="${Y(o.target).toFixed(1)}" class="target"/>`;
+  for (const s of ser) {
+    if (o.type === 'bar') {
+      s.v.forEach((v, i) => { if (v === null || v === undefined || isNaN(+v)) return; const y = Y(Math.max(+v, mn)); const y0 = Y(Math.max(0, mn)); svg += `<rect x="${(X(i) - cw * 0.36).toFixed(1)}" width="${(cw * 0.72).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" height="${Math.max(1, Math.abs(y0 - y)).toFixed(1)}" rx="${Math.min(3, cw * 0.3).toFixed(1)}" fill="${o.colorFn ? o.colorFn(+v) : s.color}"/>`; });
+      continue;
+    }
+    let d = '', pen = false, first = null, last = null;
+    s.v.forEach((v, i) => { if (v === null || v === undefined || v === '' || isNaN(+v)) { pen = false; return; } const p = [X(i), Y(+v)]; d += `${pen ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; pen = true; if (!first) first = p; last = p; });
+    if (s.fill && first) svg += `<path d="${d}L${last[0].toFixed(1)},${H - B0}L${first[0].toFixed(1)},${H - B0}Z" fill="url(#${id})" stroke="none"/>`;
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2.2}" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="4 4" opacity=".8"' : ''}/>`;
+    if (last && !s.dash) svg += `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="6" fill="${s.color}" opacity=".25"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.2" fill="${s.color}"/>`;
+  }
+  const xi = [0, Math.floor((n - 1) / 2), n - 1];
+  xi.forEach((i, k) => { svg += `<text x="${X(i).toFixed(1)}" y="${H - 5}" class="xl" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${fmtShort(dates[i]).slice(0, 6)}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+}
+// Gestapelte Balken: rows = [[a,b,c], ...], colors pro Ebene
+function stackChart(labels, rows, colors, o = {}) {
+  if (rows.filter((r) => r && r.some((x) => x > 0)).length < 2) return '<p class="muted small">Noch zu wenige Daten für dieses Diagramm.</p>';
+  const W = 340, H = o.h || 140, L0 = 30, R0 = 8, T0 = 10, B0 = 20;
+  const mx = (o.max || Math.max(...rows.map((r) => (r || []).reduce((a, b) => a + (+b || 0), 0)))) * 1.08 || 1;
+  const n = rows.length; const cw = (W - L0 - R0) / n; const Y = (v) => T0 + (1 - v / mx) * (H - T0 - B0);
+  let svg = '';
+  for (let k = 0; k <= 3; k++) { const v = (mx * k) / 3; svg += `<line x1="${L0}" x2="${W - R0}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="grid"/><text x="${L0 - 4}" y="${(Y(v) + 3).toFixed(1)}" class="yl">${n1(Math.round(v * 10) / 10)}</text>`; }
+  rows.forEach((r, i) => { let acc = 0; (r || []).forEach((v, j) => { v = +v || 0; if (v <= 0) return; const y1 = Y(acc), y2 = Y(acc + v); svg += `<rect x="${(L0 + cw * i + cw * 0.14).toFixed(1)}" width="${(cw * 0.72).toFixed(1)}" y="${y2.toFixed(1)}" height="${Math.max(0.5, y1 - y2 - 0.6).toFixed(1)}" fill="${colors[j]}" rx="1.5"/>`; acc += v; }); });
+  const xi = [0, Math.floor((n - 1) / 2), n - 1];
+  xi.forEach((i, k) => { svg += `<text x="${(L0 + cw * i + cw / 2).toFixed(1)}" y="${H - 5}" class="xl" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${esc(labels[i])}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+}
+const legend = (items) => `<div class="legend">${items.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</div>`;
+// Kennzahl mit Trend gegenüber dem Durchschnitt davor
+function stat(label, vals, o = {}) {
+  const xs = vals.filter((v) => v !== null && v !== undefined && !isNaN(+v)).map(Number);
+  if (!xs.length) return `<div class="kpi"><span>${esc(label)}</span><b>–</b></div>`;
+  const cur = xs[xs.length - 1]; const avg = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const dlt = cur - avg; const good = o.lowerBetter ? dlt < 0 : dlt > 0; const f = o.fmt || ((v) => n1(Math.round(v * 10) / 10));
+  return `<div class="kpi"><span>${esc(label)}</span><b>${f(cur)}<small>${o.unit ? ' ' + esc(o.unit) : ''}</small></b><em class="${Math.abs(dlt) < (o.eps ?? 0.05 * Math.abs(avg)) ? '' : good ? 'up' : 'down'}">${dlt >= 0 ? '▲' : '▼'} Ø ${f(avg)}</em></div>`;
+}
+function chartCard(title, value, sub, body, extra = '') {
+  return `<div class="card"><div class="row between"><div><h2 style="margin:0">${title}</h2>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>${value !== '' ? `<div class="cval">${value}</div>` : ''}</div>${body}${extra}</div>`;
 }
 
 // Prozent-Ring: p = 0–100
@@ -185,6 +246,7 @@ views.heute = () => {
     <div class="row between"><h2>Erholung</h2><a class="small" href="#/wellbeing">${s.demoGarmin ? '⌚ Garmin · ' + esc(s.demoGarmin.lastSync) : 'Check-in'} →</a></div>
     ${rd ? `<div class="row">${ring(rd.score, '', { size: 64, color: rd.level === 'gruen' ? 'var(--good)' : rd.level === 'gelb' ? 'var(--warn)' : 'var(--bad)' })}<div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>`
       : `<p class="muted">Noch kein Check-in heute.</p><button class="block" data-act="go" data-to="wellbeing">Morgen-Check-in (30 Sek.)</button>`}
+    ${rd ? healthTiles(s, t) : ''}
   </div>
 
   <div class="card">
@@ -348,8 +410,15 @@ function sportStats() {
     weeks.push({ ws, pl, dn });
   }
   const mx = Math.max(60, ...weeks.map((w) => Math.max(w.pl, w.dn)));
-  return `<div class="card"><h2>Letzte 4 Wochen</h2><div class="big">${c.pct} %</div><p class="muted">des geplanten Umfangs erledigt (${Math.round(c.done / 60)} von ${Math.round(c.planned / 60)} h)</p>${bar(c.pct, 'good')}</div>
-  <div class="card"><h2>Wochenumfang (Stunden)</h2><div class="weekbars">${weeks.map((w) => `<div><i style="height:${Math.round((w.dn / mx) * 70)}px"></i><span>${n1(w.dn / 60)}</span><span>${fmtShort(w.ws).slice(0, 5)}</span></div>`).join('')}</div><p class="small muted">Erledigte Stunden pro Woche (Montag = Datum).</p></div>
+  const ls = L.loadSeries(s, t, 90); const lsd = ls.map((x) => x.d); const now = ls[ls.length - 1];
+  const vb = L.volumeBySport(s, t, 12); const tot = vb.reduce((a, w) => ({ swim: a.swim + w.swim, bike: a.bike + w.bike, run: a.run + w.run, strength: a.strength + w.strength }), { swim: 0, bike: 0, run: 0, strength: 0 });
+  const form = now.tsb > 5 ? ['Frisch', 'good'] : now.tsb >= -10 ? ['Ausgeglichen', 'good'] : now.tsb >= -25 ? ['Produktiver Aufbau', 'warn'] : ['Überlastungsrisiko', 'bad'];
+  return `<div class="card"><div class="rings">${ring(c.pct, '4 Wochen', { size: 80, sub: `${Math.round(c.done / 60)} / ${Math.round(c.planned / 60)} h` })}${ring(L.seasonProgress(s, t), 'Saison', { size: 80, color: '#f5f5f7' })}${ring(Math.min(100, Math.round((now.ctl / 60) * 100)), 'Fitness', { size: 80, color: 'var(--accent2)', sub: `CTL ${Math.round(now.ctl)}` })}</div></div>
+  ${L.currentVo2(s) ? performanceCard(s, true) : '<div class="card"><h2>Rennzeit-Prognosen</h2><p class="small muted">Trag deine VO2max (Garmin) im Check-in oder im Profil ein, dazu FTP und Schwimm-CSS – dann rechnet die App 5 km bis Ironman hoch.</p></div>'}
+  ${chartCard('Fitness · Ermüdung · Form', `<span class="pill ${form[1]}">${form[0]}</span>`, `Fitness ${Math.round(now.ctl)} · Ermüdung ${Math.round(now.atl)} · Form ${now.tsb > 0 ? '+' : ''}${Math.round(now.tsb)}`, chart(lsd, [{ v: ls.map((x) => x.ctl), color: '#ff9f0a', fill: true }, { v: ls.map((x) => x.atl), color: '#ff375f', w: 1.6 }, { v: ls.map((x) => x.tsb), color: '#64d2ff', dash: true, w: 1.6 }], { h: 160 }), legend([['#ff9f0a', 'Fitness (42 T.)'], ['#ff375f', 'Ermüdung (7 T.)'], ['#64d2ff', 'Form']]) + '<p class="small muted">Belastung = Minuten × Anstrengung (RPE). Form über +5 = frisch, −10 bis +5 = ausgeglichen, −10 bis −25 = produktiver Aufbau, unter −25 = Pause einplanen. Zum Rennen hin soll die Form positiv werden.</p>')}
+  ${chartCard('Tägliche Belastung', '', '90 Tage', chart(lsd, ls.map((x) => x.load || null), { type: 'bar', color: '#ff3b30', h: 110, min: 0 }))}
+  ${chartCard('Umfang nach Sportart', `${n1(Math.round((tot.swim + tot.bike + tot.run + tot.strength) * 10) / 10)}<small> h</small>`, 'letzte 12 Wochen, Stunden pro Woche', stackChart(vb.map((w) => fmtShort(w.ws).slice(0, 6)), vb.map((w) => [w.swim, w.bike, w.run, w.strength]), ['#64d2ff', '#ff9f0a', '#ff3b30', '#8e8e93']), legend([['#64d2ff', 'Schwimmen ' + n1(Math.round(tot.swim)) + ' h'], ['#ff9f0a', 'Rad ' + n1(Math.round(tot.bike)) + ' h'], ['#ff3b30', 'Laufen ' + n1(Math.round(tot.run)) + ' h'], ['#8e8e93', 'Kraft ' + n1(Math.round(tot.strength)) + ' h']]))}
+  <div class="card"><h2>Geplant vs. erledigt</h2><div class="weekbars">${weeks.map((w) => `<div><i style="height:${Math.round((w.dn / mx) * 70)}px"></i><span>${n1(w.dn / 60)}</span><span>${fmtShort(w.ws).slice(0, 5)}</span></div>`).join('')}</div><p class="small muted">Erledigte Stunden pro Woche (Montag = Datum).</p></div>
   <div class="card"><div class="kv"><span>Trainingsstunden gesamt (erfasst)</span><b>${n1(L.totalTrainingHours(s))} h</b><span>Saison-Fortschritt bis Rennen</span><b>${L.seasonProgress(s, t)} %</b></div>${bar(L.seasonProgress(s, t))}</div>`;
 }
 
@@ -359,6 +428,20 @@ views.essen = () => {
   <div class="seg">${[['tagebuch', 'Tagebuch'], ['planer', 'Essensplan'], ['longevity', 'Longevity']].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" data-act="seg" data-k="foodSeg" data-v="${k}">${l}</button>`).join('')}<button data-act="go" data-to="einkauf">🛒 Einkauf</button></div>
   ${({ tagebuch: foodDiary, planer: foodPlanner, longevity: foodLongevity })[seg]()}`;
 };
+
+function foodTrends(s) {
+  const t = today(); const dates = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
+  const rows = dates.map((d) => { const e = s.foodLog[d] || []; return e.length ? { ...L.sumFood(e), tg: L.nutritionTargets(s, d) } : null; });
+  const done = rows.slice(0, 13).filter(Boolean); if (done.length < 3) return '';
+  const av = (f) => Math.round(done.reduce((a, r) => a + r[f], 0) / done.length);
+  const hit = done.filter((r) => r.p >= r.tg.protein * 0.9).length;
+  const mac = { p: av('p') * 4, c: av('c') * 4, f: av('f') * 9 }; const sum = mac.p + mac.c + mac.f || 1;
+  return chartCard('Kalorien · 14 Tage', `${av('kcal').toLocaleString('de-DE')}<small> kcal Ø</small>`, `Ziel an Trainingstagen höher · heute läuft noch`, chart(dates, rows.map((r) => (r ? r.kcal : null)), { type: 'bar', color: '#ff3b30', target: L.nutritionTargets(s, t).kcal, colorFn: (v) => '#ff3b30' }) + legend([['#ff3b30', 'gegessen'], ['#f5f5f7', 'Ziel heute']]))
+  + chartCard('Protein · 14 Tage', `${av('p')}<small> g Ø</small>`, `Ziel an ${hit} von ${done.length} Tagen erreicht (≥ 90 %)`, chart(dates, rows.map((r) => (r ? r.p : null)), { type: 'bar', target: L.nutritionTargets(s, t).protein, colorFn: (v) => (v >= L.nutritionTargets(s, t).protein * 0.9 ? '#30d158' : '#2c6e3f') }))
+  + `<div class="card"><h2>Makro-Verteilung Ø</h2><div class="macrobar"><i style="width:${(mac.c / sum) * 100}%;background:#ff9f0a"></i><i style="width:${(mac.p / sum) * 100}%;background:#30d158"></i><i style="width:${(mac.f / sum) * 100}%;background:#ffd60a"></i></div>
+    ${legend([['#ff9f0a', `Kohlenhydrate ${Math.round((mac.c / sum) * 100)} %`], ['#30d158', `Protein ${Math.round((mac.p / sum) * 100)} %`], ['#ffd60a', `Fett ${Math.round((mac.f / sum) * 100)} %`]])}
+    <p class="small muted">Für Langdistanz-Training sind ~50–60 % Kohlenhydrate, 20–25 % Protein und 20–30 % Fett ein guter Rahmen.</p></div>`;
+}
 
 function foodDiary() {
   const s = S(); const d = ui.foodDate; const tg = L.nutritionTargets(s, d); const entries = s.foodLog[d] || []; const fs = L.sumFood(entries);
@@ -375,6 +458,7 @@ function foodDiary() {
     ${ui.busy.photo ? '<p class="muted">KI analysiert dein Foto …</p>' : ''}
   </div>
   ${planDay ? `<div class="card"><h2>Aus deinem Essensplan</h2><ul class="list">${planDay.meals.map((id) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} g</div></div><button class="small secondary" data-act="eatRecipe" data-id="${esc(id)}">gegessen</button></li>`; }).join('')}</ul></div>` : ''}
+  ${foodTrends(s)}
   <p class="small muted center">Nährwerte sind Richtwerte. KI-Schätzungen aus Fotos können um 20–30 % abweichen.</p>`;
 }
 
@@ -464,6 +548,63 @@ views.ziele = () => {
     <button class="secondary block" data-act="monthlyReview">Monats-Review als Aufgabe anlegen</button></div>`;
 };
 
+
+/* ---------- Health-Dashboard (Garmin-Werte) ---------- */
+const lvlColor = (v) => (v >= 70 ? 'var(--good)' : v >= 40 ? 'var(--accent2)' : 'var(--bad)');
+function healthDashboard(s) {
+  const N = +ui.wbRange || 30; const t = today();
+  const dates = Array.from({ length: N }, (_, i) => addDays(t, i - N + 1));
+  const get = (f) => dates.map((d) => { const v = s.wellbeing[d]?.[f]; return v === undefined || v === null || v === '' ? null : +v; });
+  const avg = (a) => { const x = a.filter((v) => v !== null); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
+  const last = (a) => { for (let i = a.length - 1; i >= 0; i--) if (a[i] !== null) return a[i]; return null; };
+  const f0 = (v) => (v === null ? '–' : Math.round(v).toLocaleString('de-DE'));
+  const sleep = get('sleepH'), deep = get('sleepDeep'), rem = get('sleepRem'), score = get('sleepScore');
+  const hrv = get('hrv'), rhr = get('rhr'), bb = get('bodyBattery'), st = get('stressGarmin'), steps = get('steps'), wt = get('weight'), vo2 = get('vo2max'), tr = get('trainingReadiness'), resp = get('respiration'), spo2 = get('spo2');
+  const base = L.hrvBaseline(s, t); const h7 = avg(hrv.slice(-7));
+  const hrvStatus = base && h7 !== null ? (h7 >= base.lo && h7 <= base.hi ? ['Ausgeglichen', 'good'] : h7 < base.lo ? ['Niedrig', 'warn'] : ['Über Basis', 'good']) : null;
+  if (![sleep, hrv, rhr, bb, steps, tr].some((a) => a.filter((v) => v !== null).length >= 2)) return '<div class="card"><h2>Verlauf</h2><p class="muted">Sobald ein paar Tage Werte da sind (Check-in oder Import), erscheinen hier deine Diagramme.</p></div>';
+  const lightRows = dates.map((d, i) => (sleep[i] ? [deep[i] || 0, rem[i] || 0, Math.max(0, sleep[i] - (deep[i] || 0) - (rem[i] || 0))] : null));
+  const lbl = dates.map((d) => fmtShort(d).slice(0, 6));
+  const vo2now = L.currentVo2(s, t);
+  return `<div class="row between mt"><h2 style="margin:0 2px">Health-Statistiken</h2><div class="seg mini">${[['7', '7 T'], ['30', '30 T'], ['90', '90 T']].map(([k, l]) => `<button class="${String(N) === k ? 'on' : ''}" data-act="seg" data-k="wbRange" data-v="${k}">${l}</button>`).join('')}</div></div>
+  <div class="kpis">
+    ${stat('Readiness', tr, { eps: 3 })}${stat('HRV', hrv, { unit: 'ms', eps: 2 })}${stat('Ruhepuls', rhr, { unit: 'bpm', lowerBetter: true, eps: 1 })}${stat('Schlaf', sleep, { unit: 'h', eps: 0.2 })}
+    ${stat('Body Battery', bb, { eps: 3 })}${stat('Stress', st, { lowerBetter: true, eps: 2 })}${stat('Schritte', steps, { fmt: f0, eps: 500 })}${stat('VO2max', vo2, { eps: 0.2 })}
+  </div>
+  ${tr.some((v) => v !== null) ? chartCard('Training Readiness', `<b style="color:${lvlColor(last(tr))}">${f0(last(tr))}</b>`, `Ø ${f0(avg(tr))} · grün ≥ 70, orange 40–69, rot < 40`, chart(dates, tr, { type: 'bar', min: 0, max: 100, colorFn: lvlColor })) : ''}
+  ${chartCard('HRV-Status', `${f0(last(hrv))}<small> ms</small>`, `${hrvStatus ? `<span class="pill ${hrvStatus[1]}">${hrvStatus[0]}</span> ` : ''}7-Tage-Ø ${f0(h7)} ms${base ? ` · Basis ${base.lo}–${base.hi} ms` : ''}`, chart(dates, [{ v: hrv, color: '#30d158', fill: true }, { v: L.rolling(hrv, 7), color: '#f5f5f7', dash: true, w: 1.6 }], { band: base || undefined }), legend([['#30d158', 'Nacht-HRV'], ['#f5f5f7', '7-Tage-Ø'], ['rgba(48,209,88,.35)', 'Basisbereich']]))}
+  ${chartCard('Schlaf', `${n1(Math.round((avg(sleep) || 0) * 10) / 10)}<small> h Ø</small>`, `Score Ø ${f0(avg(score))} · Tiefschlaf Ø ${n1(Math.round((avg(deep) || 0) * 10) / 10)} h · REM Ø ${n1(Math.round((avg(rem) || 0) * 10) / 10)} h`, stackChart(lbl, lightRows, ['#5e5ce6', '#bf5af2', '#64d2ff']), legend([['#5e5ce6', 'Tief'], ['#bf5af2', 'REM'], ['#64d2ff', 'Leicht']]) + (score.some((v) => v !== null) ? `<h3>Schlaf-Score</h3>${chart(dates, score, { color: '#bf5af2', min: 0, max: 100, h: 100 })}` : ''))}
+  ${chartCard('Body Battery', `${f0(last(bb))}`, `morgens · Ø ${f0(avg(bb))}`, chart(dates, bb, { color: '#0a84ff', min: 0, max: 100 }))}
+  ${st.some((v) => v !== null) ? chartCard('Stress', `${f0(last(st))}`, `Tages-Ø · 0–25 ruhig, 26–50 niedrig, 51–75 mittel`, chart(dates, st, { type: 'bar', min: 0, max: 100, colorFn: (v) => (v <= 25 ? '#0a84ff' : v <= 50 ? '#ff9f0a' : '#ff453a') })) : ''}
+  ${chartCard('Ruhepuls', `${f0(last(rhr))}<small> bpm</small>`, `Ø ${f0(avg(rhr))} bpm · sinkt mit wachsender Fitness`, chart(dates, rhr, { color: '#ff375f' }))}
+  ${chartCard('Schritte', `${f0(last(steps))}`, `Ø ${f0(avg(steps))} · Ziel 10.000`, chart(dates, steps, { type: 'bar', target: 10000, color: '#30d158', colorFn: (v) => (v >= 10000 ? '#30d158' : '#2c6e3f') }))}
+  ${vo2.some((v) => v !== null) ? chartCard('VO2max', `${n1(last(vo2))}`, `${vo2.filter((v) => v !== null).length > 1 ? `${last(vo2) - vo2.find((v) => v !== null) >= 0 ? '▲ +' : '▼ '}${n1(Math.round((last(vo2) - vo2.find((v) => v !== null)) * 10) / 10)} im Zeitraum` : ''}`, chart(dates, vo2, { color: '#ff9f0a' })) : ''}
+  ${wt.some((v) => v !== null) ? chartCard('Gewicht', `${n1(last(wt))}<small> kg</small>`, `Ø ${n1(Math.round((avg(wt) || 0) * 10) / 10)} kg`, chart(dates, [{ v: wt, color: '#64d2ff', fill: true }, { v: L.rolling(wt, 7), color: '#f5f5f7', dash: true, w: 1.6 }])) : ''}
+  ${resp.some((v) => v !== null) || spo2.some((v) => v !== null) ? chartCard('Atmung & SpO2', '', `Atemfrequenz Ø ${n1(Math.round((avg(resp) || 0) * 10) / 10)}/min · SpO2 Ø ${f0(avg(spo2))} %`, (resp.some((v) => v !== null) ? `<h3>Atemfrequenz (Schlaf)</h3>${chart(dates, resp, { color: '#5ac8fa', h: 100 })}` : '') + (spo2.some((v) => v !== null) ? `<h3>SpO2 (%)</h3>${chart(dates, spo2, { color: '#ff6961', h: 100, min: 88, max: 100 })}` : '')) : ''}
+  ${vo2now ? performanceCard(s) : ''}`;
+}
+
+function performanceCard(s, full = false) {
+  const vo2 = L.currentVo2(s); const pr = L.racePredictions(vo2); const im = L.ironmanEstimate(s);
+  const imRows = [['🏊 3,8 km', im.swim, '#64d2ff'], ['🚴 180 km', im.bike, '#ff9f0a'], ['🏃 42,2 km', im.run, '#ff3b30'], ['⏱ Wechsel', im.trans, '#8e8e93']];
+  const mx = Math.max(...imRows.map((r) => r[1] || 0));
+  return `<div class="card perf"><div class="row between"><div><div class="kicker red">Leistung</div><h2 style="margin:0">Rennzeit-Prognosen</h2><div class="small muted">aus VO2max ${n1(vo2)} (Modell nach Jack Daniels, ähnlich wie die Garmin-Prognose)</div></div><div class="vo2badge"><b>${n1(vo2)}</b><span>VO2max</span></div></div>
+    <div class="preds">${pr.map((x) => `<div><span>${x.name}</span><b>${L.fmtDur(x.sec)}</b><em>${L.fmtDur(Math.round(x.sec / (x.m / 1000)))}/km</em></div>`).join('')}</div>
+    <div class="imbox"><div class="row between"><div><div class="kicker">Ironman-Prognose</div><div class="countdown" style="font-size:36px">${im.total ? L.fmtDur(im.total) : '–'}</div></div>${im.bikeKmh ? `<div class="small muted" style="text-align:right">Rad Ø ${n1(im.bikeKmh)} km/h<br>bei 70 % FTP</div>` : ''}</div>
+      ${imRows.map(([l, v, c]) => `<div class="imrow"><span>${l}</span><div class="bar"><i style="width:${v ? Math.round((v / mx) * 100) : 0}%;background:${c}"></i></div><b>${L.fmtDur(v)}</b></div>`).join('')}
+      ${!im.total ? `<p class="small muted mt">Für die Gesamtprognose fehlen: ${[!im.swim && 'CSS-Schwimmpace', !im.bike && 'FTP', !im.run && 'VO2max'].filter(Boolean).join(', ')} (Einstellungen → Profil).</p>` : ''}
+      <p class="small muted mt">Grobe Schätzung: Schwimmen CSS + 10 %, Rad 70 % FTP mit Höhenmeter-Aufschlag, Marathon ~20 % langsamer als frisch. Hitze, Wind und Verpflegung können viel ändern.</p></div>
+    ${full ? '' : '<button class="ghost small mt" data-act="goStats">Mehr in Sport → Statistik →</button>'}</div>`;
+}
+
+function healthTiles(s, t) {
+  const w = s.wellbeing[t] || {}; const b = L.hrvBaseline(s, t); const vo2 = L.currentVo2(s, t);
+  const prev = (f) => { const x = []; for (let i = 1; i <= 7; i++) { const v = +s.wellbeing[addDays(t, -i)]?.[f]; if (v > 0) x.push(v); } return x.length ? x.reduce((a, c) => a + c, 0) / x.length : null; };
+  const tile = (l, v, f, lower) => { const p = prev(f); const up = p !== null && v != null ? (lower ? v < p : v > p) : null; return `<div class="gstat"><b>${v ?? '–'}${up === null ? '' : `<small class="${up ? 'upc' : 'downc'}">${up ? '▲' : '▼'}</small>`}</b><span>${l}</span></div>`; };
+  return `<div class="gstats mt">${tile('HRV ms', w.hrv, 'hrv')}${tile('Ruhepuls', w.rhr, 'rhr', true)}${tile('Schlaf h', w.sleepH, 'sleepH')}${tile('Battery', w.bodyBattery, 'bodyBattery')}</div>
+    ${vo2 ? `<div class="row between small"><span class="muted">VO2max ${n1(vo2)} · Marathon-Prognose</span><b>${L.fmtDur(L.predictRunSec(vo2, 42195))}</b></div>` : ''}${b ? `<div class="row between small"><span class="muted">HRV-Basis</span><span>${b.lo}–${b.hi} ms</span></div>` : ''}`;
+}
+
 function garminCard(s) {
   const g = s.demoGarmin; const w = s.wellbeing[today()] || {};
   const tile = (l, v) => `<div class="gstat"><b>${v ?? '–'}</b><span>${l}</span></div>`;
@@ -489,11 +630,11 @@ views.wellbeing = () => {
       ${field('bodyBattery', 'Body Battery morgens', '0–100', 'numeric')}${field('weight', 'Gewicht (kg)', 'optional')}
       ${scale('energy', 'Energie', 'leer', 'top')}${scale('mood', 'Stimmung', 'schlecht', 'super')}
       ${scale('stress', 'Stress', 'entspannt', 'sehr hoch')}${scale('soreness', 'Muskelkater', 'keiner', 'stark')}
+      ${field('trainingReadiness', 'Training Readiness', 'Garmin, 0–100', 'numeric')}${field('vo2max', 'VO2max', 'Garmin, z. B. 52', 'decimal')}
       ${field('steps', 'Schritte', 'optional', 'numeric')}${w.stressGarmin != null ? `<div><label>Garmin-Stress</label><input value="${esc(w.stressGarmin)}" disabled></div>` : '<div></div>'}
     </div><button class="block mt">Speichern</button></form></div>
   <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
-  <div class="card"><h2>Verlauf (30 Tage)</h2>
-    <h3>Schlaf (h)</h3>${spark(last('sleepH'))}<h3>HRV (ms)</h3>${spark(last('hrv'))}<h3>Ruhepuls</h3>${spark(last('rhr'))}<h3>Gewicht</h3>${spark(last('weight'))}</div>
+  ${healthDashboard(s)}
   <div class="card"${s.demoGarmin ? ' hidden' : ''}><h2>Garmin-Daten übernehmen</h2>
     <p class="small">Garmin erlaubt den automatischen Datenabruf nur für zugelassene Firmen über ein Partnerprogramm mit eigenem Server. Damit deine Daten privat auf deinem iPhone bleiben, gibt es drei Wege:</p>
     <details><summary>1. Kurzbefehl über Apple Health (empfohlen)</summary><div class="small">
@@ -519,7 +660,7 @@ views.habits = () => {
     <li><b>Dienstwochen:</b> Eigene Mini-Version definieren (z. B. 5 min Mobility statt Training).</li></ul></div>
   <div class="card"><h2>Heute</h2><ul class="list">${s.habits.map((h) => { const d = (h.doneDates || []).includes(t); return `<li class="item ${d ? 'done' : ''}"><button class="check ${d ? 'on' : ''}" data-act="toggleHabit" data-id="${h.id}" data-date="${t}" aria-label="Erledigt">${d ? '✓' : ''}</button>
     ${ring(L.habitRate(h, t), '', { size: 48, color: 'var(--good)' })}<div class="t"><div class="title">${esc(h.name)}</div><div class="small muted">🔥 ${L.habitStreak(h, t)} Tage · ${L.habitRate(h, t)} % der letzten 30 Tage${h.cue ? '<br>' + esc(h.cue) : ''}</div>
-    <div class="row" style="gap:3px;margin-top:4px">${Array.from({ length: 14 }, (_, i) => { const dd = addDays(t, i - 13); return `<i style="width:12px;height:12px;border-radius:3px;background:${(h.doneDates || []).includes(dd) ? 'var(--good)' : 'var(--chip)'}" title="${dd}"></i>`; }).join('')}</div></div>
+    <div class="row" style="gap:3px;margin-top:4px">${Array.from({ length: 28 }, (_, i) => { const dd = addDays(t, i - 27); return `<i style="width:8px;height:14px;border-radius:2px;background:${(h.doneDates || []).includes(dd) ? 'var(--good)' : 'var(--chip)'}" title="${dd}"></i>`; }).join('')}</div></div>
     <button class="ghost small" data-act="delHabit" data-id="${h.id}" aria-label="Löschen">✕</button></li>`; }).join('') || '<li class="muted">Noch keine Gewohnheiten.</li>'}</ul></div>
   <div class="card"><h2>Neue Gewohnheit</h2><form data-form="habit"><input name="name" placeholder="Was? (klein & konkret)" data-noautofocus="1"><label>Wenn-Dann-Auslöser</label><input name="cue" placeholder="Wenn …, dann …" data-noautofocus="1"><button class="block mt">Hinzufügen</button></form>
     <h3>Vorschläge für Arzt + Triathlet</h3><ul class="list">${HABIT_PRESETS.map((h, i) => `<li class="item"><div class="t"><div class="title">${esc(h.name)}</div><div class="small muted">${esc(h.cue)}</div></div><button class="secondary small" data-act="habitPreset" data-i="${i}" ${s.habits.some((x) => x.name === h.name) ? 'disabled' : ''}>+</button></li>`).join('')}</ul></div>`;
@@ -599,7 +740,8 @@ views.einstellungen = () => {
   </div>
   <h3>Wettkampf & Training</h3><div class="grid2">
     ${f('raceName', 'Wettkampf', p.raceName)}<div><label>Datum</label><input type="date" name="raceDate" value="${esc(p.raceDate)}"></div>
-    ${f('weeklyHoursMax', 'Max. Trainingsstunden/Woche (Peak)', p.weeklyHoursMax, 'decimal')}<div></div>
+    ${f('weeklyHoursMax', 'Max. Trainingsstunden/Woche (Peak)', p.weeklyHoursMax, 'decimal')}${f('ftp', 'FTP Rad (Watt)', p.ftp || '', 'numeric')}
+    ${f('css', 'Schwimm-CSS pro 100 m (mm:ss)', p.cssSec ? Math.floor(p.cssSec / 60) + ':' + String(p.cssSec % 60).padStart(2, '0') : '', 'text')}${f('vo2max', 'VO2max (falls nicht im Check-in)', p.vo2max || '', 'decimal')}
   </div><button class="block mt">Speichern</button></form>
   <p class="small muted">Das Renndatum bitte mit der offiziellen IRONMAN-Seite abgleichen. Der Plan rechnet die Phasen (Grundlage → Aufbau → Wettkampfspezifisch → Taper) rückwärts vom Renntag.</p></div>
 
@@ -670,6 +812,7 @@ const findTask = (id) => S().tasks.find((t) => t.id === id);
 
 A.go = (el) => { location.hash = '#/' + el.dataset.to; };
 A.seg = (el) => { ui[el.dataset.k] = el.dataset.v; render(); };
+A.goStats = () => { ui.sportSeg = 'stats'; location.hash = '#/sport'; render(); };
 A.planerGo = () => { ui.foodSeg = 'planer'; location.hash = '#/essen'; };
 A.toggleTask = (el) => {
   const t = findTask(el.dataset.id); if (!t) return; const d = el.dataset.date;
@@ -948,7 +1091,7 @@ F.aiRecipe = async (fd) => {
 F.shopAdd = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().shopping.items.push({ id: 'm:' + uid(), name, qty: val(fd, 'qty'), cat: 'sonst' }); form.reset(); commit(); };
 F.wb = (fd) => {
   const s = S(); const d = ui.wbDate; const e = { ...(s.wellbeing[d] || {}) };
-  for (const k of ['sleepH', 'sleepScore', 'hrv', 'rhr', 'bodyBattery', 'weight', 'steps', 'energy', 'mood', 'stress', 'soreness']) {
+  for (const k of ['sleepH', 'sleepScore', 'hrv', 'rhr', 'bodyBattery', 'weight', 'steps', 'energy', 'mood', 'stress', 'soreness', 'trainingReadiness', 'vo2max']) {
     const v = L.parseNumber(val(fd, k)); if (v === null) delete e[k]; else e[k] = v;
   }
   if (e.sleepH > 24) e.sleepH = Math.round((e.sleepH / 60) * 10) / 10;
@@ -983,6 +1126,9 @@ F.profile = (fd) => {
   p.maxHr = clamp(numOr(val(fd, 'maxHr'), p.maxHr), 120, 230); p.restHr = clamp(numOr(val(fd, 'restHr'), p.restHr), 30, 100);
   p.raceName = val(fd, 'raceName') || p.raceName; if (L.isYmd(val(fd, 'raceDate'))) p.raceDate = val(fd, 'raceDate');
   p.weeklyHoursMax = clamp(numOr(val(fd, 'weeklyHoursMax'), p.weeklyHoursMax), 3, 30);
+  p.ftp = val(fd, 'ftp') ? clamp(numOr(val(fd, 'ftp'), 0), 0, 600) : 0;
+  const cm = val(fd, 'css').match(/^(\d{1,2})[:.,](\d{2})$/); p.cssSec = cm ? clamp(+cm[1] * 60 + +cm[2], 50, 300) : (val(fd, 'css') ? p.cssSec : 0);
+  p.vo2max = val(fd, 'vo2max') ? clamp(numOr(val(fd, 'vo2max'), 0), 0, 95) : 0;
   const g = S().goals.find((x) => x.area === 'sport' && /ironman/i.test(x.title)); if (g) g.deadline = p.raceDate;
   toast('Profil gespeichert'); commit();
 };

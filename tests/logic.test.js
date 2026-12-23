@@ -210,7 +210,7 @@ test('Demo-Daten sind vollständig und plausibel', async () => {
   const d = L.today(); const s = buildDemoState(d);
   assert.equal(s.demoBase, d);
   assert.ok(Object.keys(s.trainingLog).length > 25);
-  assert.ok(Object.keys(s.wellbeing).length === 43);
+  assert.ok(Object.keys(s.wellbeing).length === 91);
   assert.ok(s.foodLog[d].length >= 2);
   assert.ok(s.mealPlan.days.length === 4 && s.mealPlan.days.every((x) => x.meals.length >= 3));
   const wk = L.weekTraining(s, d); assert.ok(wk.pct >= 0 && wk.pct <= 100);
@@ -225,4 +225,25 @@ test('Demo-Daten sind vollständig und plausibel', async () => {
   for (const k of ['welt', 'longevity', 'unfallchirurgie', 'ausdauer']) for (const n of s.news[k]) assert.ok(/^https:\/\//.test(n.url), n.titel);
   // Demo ist deterministisch
   assert.equal(JSON.stringify(buildDemoState(d).wellbeing), JSON.stringify(s.wellbeing));
+});
+
+test('Rennprognose aus VO2max (VDOT) plausibel', () => {
+  // VDOT 50 ≈ 5 km 19:57, Marathon ≈ 3:10:49 (Daniels-Tabelle)
+  const t5 = L.predictRunSec(50, 5000), tm = L.predictRunSec(50, 42195);
+  assert.ok(Math.abs(t5 - 1197) < 15, 't5 ' + t5);
+  assert.ok(Math.abs(tm - 11449) < 90, 'tm ' + tm);
+  assert.equal(L.predictRunSec(0, 5000), null);
+  assert.equal(L.fmtDur(3725), '1:02:05');
+  const v = L.bikeSpeedKmh(200, 84); assert.ok(v > 33 && v < 38, 'bike ' + v);
+});
+
+test('Belastung, Umfang und HRV-Basis', async () => {
+  const { buildDemoState } = await import('../js/demo.js');
+  const d = L.today(); const s = buildDemoState(d);
+  const ls = L.loadSeries(s, d, 90); assert.equal(ls.length, 90); assert.ok(ls[89].ctl > 20, 'ctl ' + ls[89].ctl);
+  const vb = L.volumeBySport(s, d, 12); assert.equal(vb.length, 12); assert.ok(vb.slice(0, 11).every((w) => w.swim + w.bike + w.run > 1));
+  const b = L.hrvBaseline(s, d); assert.ok(b && b.lo < b.hi);
+  const im = L.ironmanEstimate(s, d); assert.ok(im.total > 9 * 3600 && im.total < 15 * 3600, 'im ' + L.fmtDur(im.total));
+  assert.ok(L.importTextWellbeing(s, 'Training Readiness: 71\nVO2max: 53\nTiefschlaf: 84', d).imported === 1);
+  assert.equal(s.wellbeing[d].trainingReadiness, 71); assert.equal(s.wellbeing[d].sleepDeep, 1.4);
 });
