@@ -1,6 +1,6 @@
 // Reine Logik der Job-App (ohne DOM) – testbar mit `npm test`.
 import { scoreJob } from './auto.js';
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.1';
 
 export const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

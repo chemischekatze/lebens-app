@@ -20,10 +20,10 @@ const ROLES = [
   [/gutacht|medizinischer dienst|sozialmedizin|beratungs(arzt|ärzt)|beratende[rn]? (arzt|ärzt)|leistungsprüfung|versicherungsmedizin|(arzt|ärzt).*(versicherung|versorgungs)/i, 'Begutachtung'],
   [/medical writ|medical information|medizinische information|medical editor|medizinredakt|medical content|(arzt|ärzt).*(autor|redakt)/i, 'Medical Writing/Information'],
   [/health economics|\bhta\b|market access|\bheor\b|evidence (generation|manager)/i, 'Market Access/HTA'],
-  [/telemedizin|telearzt|digital health|e-?health|clinical (lead|specialist|content)|medical (expert|director|officer|consultant|reviewer)/i, 'Digital Health/Medizin-Experte'],
+  [/telemedizin|telearzt|digital health|e-?health|clinical (lead|specialist|content)|medical (expert|director|officer|consultant|reviewer|project ?manager)/i, 'Digital Health/Medizin-Experte'],
 ];
 export const roleOf = (title) => ROLES.find(([re]) => re.test(title || ''))?.[1] || '';
-const NURSE = /pflege|mfa\b|medizinische[rn]? fachangestellte|sekret|assistenz der|werkstudent|praktik|ausbildung|apotheker|\bpta\b|tierarzt|tierärzt|zahnarzt|zahnärzt|codier|kodier|laborant|physiotherap|engineer|ingenieur|\bIT\b|software|regulatory affairs|quality|qualität|data ?manager|datenmanager|\bCRA\b|clinical research (associate|assistant)|klinischer monitor|study (nurse|coordinator)|studien(koordinat|assisten)|project ?manager|projektmanager|risk manager/i;
+const NURSE = /pflege|mfa\b|medizinische[rn]? fachangestellte|sekret|assistenz der|werkstudent|praktik|ausbildung|apotheker|\bpta\b|tierarzt|tierärzt|zahnarzt|zahnärzt|codier|kodier|laborant|physiotherap|engineer|ingenieur|\bIT\b|software|regulatory affairs|quality|qualität|data ?manager|datenmanager|\bCRA\b|clinical research (associate|assistant)|klinischer monitor|study (nurse|coordinator)|studien(koordinat|assisten)|(?<!medical )project ?manager|projektmanager|risk manager/i;
 export const isRelevantTitle = (t) => !NURSE.test(t || '') && (!!roleOf(t) || /\b(arzt|ärztin|physician|mediziner)/i.test(t || ''));
 
 const SOFT = /wünschenswert|von vorteil|vorteilhaft|idealerweise|\bgerne?\b|bevorzugt|optional|nice to have|preferred|is a plus|an advantage|ideally|desirable|keine voraussetzung|nicht (zwingend|erforderlich)|kein(e)? facharzt|in weiterbildung|weiterbildung zu[mr]?|angehende|begonnene|oder (vergleichbar|mehrjährig|klinische)/i;

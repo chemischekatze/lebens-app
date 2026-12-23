@@ -174,8 +174,8 @@ test('Anzeigen auswerten: Homeoffice, Jahre, Gehalt, irrelevante Titel', () => {
   assert.equal(Auto.yearsRequired('Wir feiern 100 Jahre Firmengeschichte'), 0);
   assert.equal(Auto.salaryText('Gehalt: 85.000 € bis 105.000 € brutto'), '85.000 – 105.000 €');
   assert.equal(Auto.salaryText('Tel. 069 12.345 - 67.890'), '');
-  for (const t of ['Pflegefachkraft MDK', 'Medizinische Fachangestellte Studien', 'Tierarzt (m/w/d)', 'IT Consultant Drug Safety', 'Clinical Research Associate II', 'Regulatory Affairs Manager Medical Devices']) assert.equal(Auto.isRelevantTitle(t), false, t);
-  for (const t of ['Medical Science Liaison Osteologie', 'Arzt (m/w/d) Homeoffice', 'Drug Safety Physician', 'Arzt oder Ärztin in der Krankenversicherung (m/w/d)', 'Studienarzt (m/w/d)']) assert.equal(Auto.isRelevantTitle(t), true, t);
+  for (const t of ['Pflegefachkraft MDK', 'Medizinische Fachangestellte Studien', 'Tierarzt (m/w/d)', 'IT Consultant Drug Safety', 'Clinical Research Associate II', 'Regulatory Affairs Manager Medical Devices', 'Clinical Project Manager', 'Project Manager Medical Devices']) assert.equal(Auto.isRelevantTitle(t), false, t);
+  for (const t of ['Medical Science Liaison Osteologie', 'Arzt (m/w/d) Homeoffice', 'Drug Safety Physician', 'Arzt oder Ärztin in der Krankenversicherung (m/w/d)', 'Studienarzt (m/w/d)', 'Associate Medical Project Manager:in für Online-Fortbildungen']) assert.equal(Auto.isRelevantTitle(t), true, t);
   assert.equal(Auto.analyze('Arzt in der Krankenversicherung', 'Erfahrung in Klinik oder Praxis').klinik, false);
   assert.equal(Auto.analyze('Arzt (m/w/d)', 'für unser Krankenhaus').klinik, true);
   assert.equal(Auto.stripHtml('<p>A &amp; B</p><ul><li>eins</li></ul>'), 'A & B\n• eins');
