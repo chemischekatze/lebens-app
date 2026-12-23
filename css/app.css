@@ -313,3 +313,9 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .wisplit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .wisplit div { background: var(--card2); border-radius: 12px; padding: 8px 2px; }
 .wisplit span { display: block; font-size: 20px; } .wisplit b { font-variant-numeric: tabular-nums; }
+
+/* ---------- Befinden ---------- */
+.feel { background: radial-gradient(120% 100% at 100% 0%, rgba(10,132,255,.18), transparent 55%), var(--card); }
+.feelsug { background: var(--card2); border-radius: 12px; padding: 10px 12px; margin: 6px 0 4px; border-left: 3px solid var(--blue); }
+.feel .wi input[type=range] { accent-color: var(--blue); }
+.feel #fe-level { accent-color: var(--accent); }

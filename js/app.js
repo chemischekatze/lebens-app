@@ -328,13 +328,30 @@ views.sport = () => {
   ${({ plan: sportPlan, woche: sportWeek, tools: sportTools, stats: sportStats })[seg]()}`;
 };
 
+function feelCard(s, d) {
+  const adj = s.trainingAdjust?.[d]; const w = s.wellbeing?.[d] || {}; const rd = L.readiness(s, d);
+  const v = { stress: adj?.stress ?? (w.stress ? w.stress * 2 : 5), energy: adj?.energy ?? (w.energy ? w.energy * 2 : 6), soreness: adj?.soreness ?? (w.soreness ? w.soreness * 2 : 4) };
+  const sug = L.feelSuggestion(v, rd?.score);
+  const idx = (f) => Math.max(0, L.ADJUST_STEPS.findIndex(([x]) => Math.abs(x - f) < 0.001));
+  const cur = adj ? idx(+adj.factor) : idx(sug.factor);
+  const sl = (k, label, lo, hi) => `<div class="wi"><div class="row between"><label for="fe-${k}">${label}</label><b id="fe-${k}-v">${v[k]}/10</b></div><input type="range" id="fe-${k}" min="1" max="10" step="1" value="${v[k]}" data-input="feel"><div class="row between small muted"><span>${lo}</span><span>${hi}</span></div></div>`;
+  return `<div class="card feel"><div class="row between"><h2 style="margin:0">Wie fühlst du dich?</h2><span class="small muted">${d === today() ? 'heute' : fmtShort(d)}</span></div>
+    ${sl('stress', '😤 Stress', 'entspannt', 'sehr hoch')}${sl('energy', '⚡ Energie', 'leer', 'voller Energie')}${sl('soreness', '🦵 Muskelkater / Müdigkeit', 'keiner', 'stark')}
+    <div class="feelsug" id="fe-sug"><b>Empfehlung: ${esc(L.ADJUST_STEPS[idx(sug.factor)][1])}</b><div class="small">${esc(sug.text)}</div>${rd ? `<div class="small muted">inkl. Readiness ${rd.score}</div>` : ''}</div>
+    <div class="wi"><div class="row between"><label for="fe-level">🎚️ Trainingsniveau</label><b id="fe-level-v">${esc(L.ADJUST_STEPS[cur][1])}${L.ADJUST_STEPS[cur][0] > 0 ? ' · ' + Math.round(L.ADJUST_STEPS[cur][0] * 100) + ' %' : ''}</b></div>
+      <input type="range" id="fe-level" min="0" max="${L.ADJUST_STEPS.length - 1}" step="1" value="${cur}" data-input="feelLevel"><div class="row between small muted"><span>Ruhetag</span><span>Wie geplant</span><span>Mehr</span></div></div>
+    <div class="btnrow"><button class="secondary" data-act="feelSuggest">Empfehlung übernehmen</button><button data-act="feelSave" data-date="${d}">Plan anpassen</button></div>
+    ${adj ? `<button class="ghost small" data-act="feelReset" data-date="${d}">↺ Originalplan wiederherstellen</button>` : ''}</div>`;
+}
+
 function sportPlan() {
   const s = S(); const d = ui.sportDate; const plan = L.planForDate(s, d); const rd = L.readiness(s, d);
   const swapped = s.trainingSwaps?.[d];
   const wk = L.weekTraining(s, d); const c4 = L.trainingCompliance(s, today(), 28);
   return `<div class="card"><div class="rings">${ring(wk.pct, 'Diese Woche', { size: 80, sub: `${Math.round(wk.done / 6) / 10} / ${Math.round(wk.planned / 6) / 10} h` })}${ring(c4.pct, 'Letzte 4 Wochen', { size: 80, color: 'var(--accent2)' })}${ring(L.seasonProgress(s, today()), 'Saison', { size: 80, color: '#f5f5f7' })}</div></div>
+  ${feelCard(s, d)}
   <div class="card">${dayNav('sport', d)}
-    <div class="row wrap"><span class="pill blue">${esc(plan.phase.name)}</span>${plan.phase.wk ? `<span class="pill">noch ${plan.phase.wk} ${plan.phase.wk === 1 ? 'Woche' : 'Wochen'}</span>` : ''}${plan.shift !== 'frei' ? `<span class="pill warn">${esc(SHIFTS[plan.shift]?.label)}</span>` : ''}${swapped ? `<span class="pill">getauscht mit ${fmtShort(swapped)}</span>` : ''}</div>
+    <div class="row wrap"><span class="pill blue">${esc(plan.phase.name)}</span>${plan.adjusted !== undefined ? `<span class="pill ${plan.adjusted < 1 ? 'warn' : 'good'}">Niveau ${plan.adjusted <= 0 ? 'Ruhetag' : Math.round(plan.adjusted * 100) + ' %'}</span>` : ''}${plan.phase.wk ? `<span class="pill">noch ${plan.phase.wk} ${plan.phase.wk === 1 ? 'Woche' : 'Wochen'}</span>` : ''}${plan.shift !== 'frei' ? `<span class="pill warn">${esc(SHIFTS[plan.shift]?.label)}</span>` : ''}${swapped ? `<span class="pill">getauscht mit ${fmtShort(swapped)}</span>` : ''}</div>
     ${plan.note ? `<div class="banner">${esc(plan.note)}</div>` : ''}
     ${rd ? `<div class="banner ${rd.level === 'rot' ? 'warn' : ''}">Readiness ${rd.score}: ${esc(rd.text)}</div>` : ''}
     ${plan.sessions.map((x, i) => sessionBlock(d, x, i)).join('')}
@@ -987,6 +1004,16 @@ A.addWorkGoal = (el) => {
   toast('Ziel angelegt'); commit();
 };
 A.water = (el) => { const s = S(); const t = today(); const n = +el.dataset.n; s.water[t] = (s.water[t] || 0) === n ? n - 1 : n; commit(); };
+A.feelSuggest = () => {
+  const rd = L.readiness(S(), ui.sportDate); const sug = L.feelSuggestion(feelValues(), rd?.score);
+  const el = $('#fe-level'); if (!el) return; el.value = L.ADJUST_STEPS.findIndex(([x]) => Math.abs(x - sug.factor) < 0.001); I.feelLevel(el);
+};
+A.feelSave = (el) => {
+  const s = S(); const d = el.dataset.date; const f = L.ADJUST_STEPS[+($('#fe-level')?.value ?? 3)][0];
+  s.trainingAdjust = s.trainingAdjust || {}; s.trainingAdjust[d] = { ...feelValues(), factor: f };
+  toast(f === 1 ? 'Plan bleibt wie geplant' : f <= 0 ? 'Heute Ruhetag – gute Entscheidung' : `Plan auf ${Math.round(f * 100)} % angepasst`); commit();
+};
+A.feelReset = (el) => { const s = S(); delete s.trainingAdjust?.[el.dataset.date]; toast('Originalplan wiederhergestellt'); commit(); };
 A.whatIfReset = () => { render(); };
 A.printReport = () => { try { window.print(); } catch { toast('Drucken wird hier nicht unterstützt'); } };
 A.goStats = () => { ui.sportSeg = 'stats'; location.hash = '#/sport'; render(); };
@@ -1374,6 +1401,13 @@ C.importData = async (el) => {
   el.value = '';
 };
 const I = {};
+function feelValues() { const g = (k) => +($('#fe-' + k)?.value || 5); return { stress: g('stress'), energy: g('energy'), soreness: g('soreness') }; }
+I.feel = () => {
+  const v = feelValues(); for (const k of Object.keys(v)) { const el = $('#fe-' + k + '-v'); if (el) el.textContent = v[k] + '/10'; }
+  const rd = L.readiness(S(), ui.sportDate); const sug = L.feelSuggestion(v, rd?.score); const st = L.ADJUST_STEPS.find(([x]) => Math.abs(x - sug.factor) < 0.001);
+  const box = $('#fe-sug'); if (box) box.innerHTML = `<b>Empfehlung: ${esc(st[1])}</b><div class="small">${esc(sug.text)}</div>${rd ? `<div class="small muted">inkl. Readiness ${rd.score}</div>` : ''}`;
+};
+I.feelLevel = (el) => { const st = L.ADJUST_STEPS[+el.value]; const o = $('#fe-level-v'); if (o) o.textContent = st[1] + (st[0] > 0 ? ' · ' + Math.round(st[0] * 100) + ' %' : ''); };
 I.whatIf = () => {
   const g = (k) => +($('#wi-' + k)?.value || 0); const s = S();
   const v = { vo2: g('vo2'), ftp: g('ftp'), cssSec: g('css'), weightKg: g('w') };

@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.7.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -43,6 +43,7 @@ export function defaultState() {
     tasks: [],
     shifts: {},
     trainingSwaps: {},
+    trainingAdjust: {},
     trainingLog: {},
     foodLog: {},
     longevity: {},
@@ -217,7 +218,7 @@ export function basePlan(state, date) {
 }
 
 // Plan inkl. Dienst-Anpassung
-export function planForDate(state, date) {
+function planForDateBase(state, date) {
   const { phase, sessions } = basePlan(state, date);
   const shift = state.shifts?.[date] || 'frei';
   let note = '';
@@ -240,6 +241,38 @@ export function planForDate(state, date) {
     note = 'Urlaub: perfekte Gelegenheit für lange Einheiten – oder bewusste Erholung.';
   }
   return { phase, sessions: out, shift, note: note.trim() };
+}
+
+// Plan inkl. Dienst- und Befinden-Anpassung (Trainingsniveau in Prozent)
+export function planForDate(state, date) {
+  const base = planForDateBase(state, date);
+  const adj = state.trainingAdjust?.[date]; const f = adj ? +adj.factor : 1;
+  if (!adj || f === 1 || base.phase.key === 'race' || isNaN(f)) return base;
+  let sessions;
+  if (f <= 0) sessions = [{ sport: 'mob', title: 'Erholung statt Training', min: 20, desc: '20 min Spaziergang, Mobility oder Yoga. Dein Körper braucht heute Pause – das ist Teil des Trainings.' }];
+  else sessions = base.sessions.map((x) => {
+    if (['rest', 'mob'].includes(x.sport)) return x;
+    const min = Math.max(10, round5(x.min * f));
+    if (f < 0.85) return { ...x, min, key: false, title: x.title + ' (locker)', desc: 'Angepasst: nur Zone 1–2, keine Intervalle. ' + x.desc };
+    if (f > 1) return { ...x, min, desc: 'Angepasst: etwas mehr Umfang – Intensität wie geplant. ' + x.desc };
+    return { ...x, min };
+  });
+  const lvl = f <= 0 ? 'Ruhetag' : `${Math.round(f * 100)} %`;
+  return { ...base, sessions, adjusted: f, note: (`Trainingsniveau heute angepasst: ${lvl}.` + (base.note ? ' ' + base.note : '')).trim() };
+}
+
+// Befinden (1–10) → empfohlenes Trainingsniveau
+export const ADJUST_STEPS = [[0, 'Ruhetag'], [0.6, 'Nur locker'], [0.8, 'Reduziert'], [1, 'Wie geplant'], [1.1, 'Etwas mehr']];
+export function feelSuggestion({ stress = 5, energy = 6, soreness = 4 } = {}, readinessScore = null) {
+  const feel = (+energy + (11 - +stress) + (11 - +soreness)) / 3; // 1–10, hoch = gut
+  const score = readinessScore !== null && readinessScore !== undefined ? feel * 0.6 + (readinessScore / 10) * 0.4 : feel;
+  const factor = score >= 8.5 ? 1.1 : score >= 6.2 ? 1 : score >= 4.8 ? 0.8 : score >= 3.3 ? 0.6 : 0;
+  const text = factor > 1 ? 'Du fühlst dich top – etwas mehr Umfang ist okay, Intensität wie geplant.'
+    : factor === 1 ? 'Gute Voraussetzungen – zieh den Plan wie geplant durch.'
+    : factor === 0.8 ? 'Etwas angeschlagen: Umfang um 20 % kürzen, Intervalle durch lockere Zone 2 ersetzen.'
+    : factor === 0.6 ? 'Hohe Belastung: nur lockeres Training, etwa 60 % des Umfangs.'
+    : 'Dein Körper braucht Erholung: heute Ruhetag mit Spaziergang oder Mobility.';
+  return { score: Math.round(score * 10) / 10, factor, text };
 }
 
 export function swapTraining(state, a, b) {

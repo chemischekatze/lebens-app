@@ -292,3 +292,16 @@ test('Was-wäre-wenn: plausible Richtungen', () => {
   assert.ok(L.whatIf(s, { vo2: 52, ftp: 250, cssSec: 95, weightKg: 76 }).swim < b.swim, 'schnellere CSS');
   const light = L.whatIf(s, { vo2: 52, ftp: 250, cssSec: 105, weightKg: 72 }); assert.ok(light.effVo2 > 52 && light.run < b.run);
 });
+
+test('Befinden → Trainingsniveau passt den Plan an', () => {
+  const s = L.seedState(L.defaultState()); s.profile.raceDate = L.addDays(L.today(), 200);
+  let d = L.today(); for (let i = 0; i < 7 && !L.planForDate(s, d).sessions.some((x) => !['rest', 'mob'].includes(x.sport)); i++) d = L.addDays(d, 1);
+  const base = L.planForDate(s, d); const mins = base.sessions.filter((x) => !['rest', 'mob'].includes(x.sport)).reduce((a, x) => a + x.min, 0);
+  assert.equal(L.feelSuggestion({ stress: 2, energy: 9, soreness: 2 }).factor, 1.1);
+  assert.equal(L.feelSuggestion({ stress: 9, energy: 2, soreness: 9 }).factor, 0);
+  assert.equal(L.feelSuggestion({ stress: 7, energy: 4, soreness: 6 }).factor, 0.6);
+  s.trainingAdjust[d] = { factor: 0.6 };
+  const adj = L.planForDate(s, d); const m2 = adj.sessions.filter((x) => !['rest', 'mob'].includes(x.sport)).reduce((a, x) => a + x.min, 0);
+  assert.ok(m2 < mins && adj.adjusted === 0.6 && adj.sessions.every((x) => !x.key) && /angepasst/i.test(adj.note));
+  s.trainingAdjust[d] = { factor: 0 }; const r = L.planForDate(s, d); assert.equal(r.sessions.length, 1); assert.equal(r.sessions[0].sport, 'mob');
+});
