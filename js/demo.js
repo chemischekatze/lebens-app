@@ -151,6 +151,10 @@ export function buildDemoState(base = L.today()) {
       { titel: 'Schnellste und langsamste IRONMAN-Rennen 2026', text: 'Auswertung von rund 62.000 Finishern; in Frankfurt wurden Rad und Lauf wegen Hitze verkürzt.', quelle: 'Triathlete', url: 'https://triathlete.com/culture/news/fastest-and-slowest-ironman-races-of-2026' },
     ],
   };
+  // Wetter: Ort München; wird beim Öffnen live aktualisiert (Startwerte, falls offline)
+  s.settings.weatherLoc = { name: 'München, Bayern', lat: 48.14, lon: 11.58 };
+  s.weather = { at: Date.now() - 20 * 60000, lat: 48.14, lon: 11.58, data: { now: { temp: 3, feels: -1, code: 2, wind: 14, rain: 0, hum: 78 },
+    days: [0, 1, 2, 3].map((i) => ({ date: D(i), code: [2, 61, 3, 0][i], max: [5, 6, 4, 2][i], min: [-1, 2, 0, -4][i], pop: [10, 70, 30, 0][i], rain: [0, 4.2, 0.3, 0][i], uv: 1, wind: [18, 26, 15, 9][i], sunrise: '08:02', sunset: '16:23' })) } };
   s.settings.onboarded = true;
   return s;
 }

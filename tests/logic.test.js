@@ -247,3 +247,14 @@ test('Belastung, Umfang und HRV-Basis', async () => {
   assert.ok(L.importTextWellbeing(s, 'Training Readiness: 71\nVO2max: 53\nTiefschlaf: 84', d).imported === 1);
   assert.equal(s.wellbeing[d].trainingReadiness, 71); assert.equal(s.wellbeing[d].sleepDeep, 1.4);
 });
+
+test('Wetter: Parsing und Trainingstipps', async () => {
+  const W = await import('../js/weather.js');
+  const w = W.parseWeather({ current: { temperature_2m: 31.2, apparent_temperature: 33, weather_code: 0, wind_speed_10m: 8 }, daily: { time: ['2027-06-01', '2027-06-02'], weather_code: [0, 63], temperature_2m_max: [32, 20], temperature_2m_min: [18, 12], precipitation_probability_max: [70, 80], uv_index_max: [8, 3], wind_speed_10m_max: [10, 20], sunrise: ['2027-06-01T05:10'], sunset: ['2027-06-01T21:00'] } });
+  assert.equal(w.now.temp, 31.2); assert.equal(w.days[0].sunrise, '05:10'); assert.equal(w.days.length, 2);
+  const tips = W.weatherTips(w, [{ sport: 'bike' }]).join(' ');
+  assert.ok(/Rolle/.test(tips) && /Hitze/.test(tips) && /UV/.test(tips));
+  assert.throws(() => W.parseWeather({}));
+  assert.deepEqual(W.weatherTips(null), []);
+  assert.equal(W.wmo(999)[1], 'Wetter');
+});

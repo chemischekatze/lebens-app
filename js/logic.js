@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -37,7 +37,8 @@ export function defaultState() {
       raceName: 'IRONMAN Austria Klagenfurt', raceDate: '2027-06-13', weeklyHoursMax: 12,
       pal: 1.5, goalMode: 'halten', diet: 'omnivor', exclude: '', likes: '', mealsPerDay: 3, snacks: 1,
     },
-    settings: { apiKey: '', lockEnabled: false, autoLockMin: 5, onboarded: false },
+    settings: { apiKey: '', lockEnabled: false, autoLockMin: 5, onboarded: false, weatherLoc: null },
+    weather: null,
     tasks: [],
     shifts: {},
     trainingSwaps: {},

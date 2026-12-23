@@ -3,6 +3,7 @@ import * as L from './logic.js';
 import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS } from './data.js';
 import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
 import { buildDemoState } from './demo.js';
+import { geocode, fetchWeather, weatherTips, wmo } from './weather.js';
 
 const { today, addDays, fmtDate, fmtShort, weekday, WD, WD_LONG, MONTHS, uid, clamp } = L;
 
@@ -240,6 +241,7 @@ views.heute = () => {
     <div class="small muted">${prog.done} von ${prog.total} Punkten heute erledigt</div>
   </div>
 
+  ${weatherCard(s, plan)}
   <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
 
   <div class="card">
@@ -597,6 +599,29 @@ function performanceCard(s, full = false) {
     ${full ? '' : '<button class="ghost small mt" data-act="goStats">Mehr in Sport → Statistik →</button>'}</div>`;
 }
 
+function weatherCard(s, plan) {
+  const loc = s.settings.weatherLoc; const w = s.weather;
+  if (!loc) return `<div class="card wx"><div class="row between"><div><b>🌤️ Wetter</b><div class="small muted">Für Wetter und Trainingstipps deinen Ort festlegen.</div></div><button class="secondary small" data-act="go" data-to="einstellungen">Ort wählen</button></div></div>`;
+  if (!w?.data) return `<div class="card wx"><b>🌤️ Wetter · ${esc(loc.name)}</b><p class="small muted">${ui.busy.wx ? 'Lädt …' : ui.wxError ? esc(ui.wxError) : 'Noch keine Daten – Internet nötig.'}</p><button class="secondary small" data-act="loadWeather">Laden</button></div>`;
+  const n = w.data.now; const d0 = w.data.days[0]; const [ic, tx] = wmo(n.code); const tips = weatherTips(w.data, plan.sessions);
+  const age = Math.round((Date.now() - (w.at || 0)) / 60000);
+  return `<div class="card wx"><div class="row"><div class="wxicon">${ic}</div><div class="grow"><div class="kicker">${esc(loc.name)}</div><div class="wxtemp">${n.temp !== null ? Math.round(n.temp) : '–'}°<small> gefühlt ${n.feels !== null ? Math.round(n.feels) : '–'}°</small></div><div class="small muted">${esc(tx)} · ↑ ${Math.round(d0.max)}° ↓ ${Math.round(d0.min)}°</div></div>
+    <button class="ghost small" data-act="loadWeather" aria-label="Wetter aktualisieren">${ui.busy.wx ? '…' : '↻'}</button></div>
+    <div class="wxmeta"><span>💧 ${d0.pop ?? '–'} %</span><span>💨 ${n.wind !== null ? Math.round(n.wind) : '–'} km/h</span><span>☀️ UV ${d0.uv !== null ? Math.round(d0.uv) : '–'}</span><span>🌅 ${esc(d0.sunrise)}</span><span>🌇 ${esc(d0.sunset)}</span></div>
+    <div class="wxdays">${w.data.days.slice(1, 4).map((d) => `<div><span>${WD[weekday(d.date)]}</span><b>${wmo(d.code)[0]}</b><em>${Math.round(d.max)}° / ${Math.round(d.min)}°</em><i>💧${d.pop ?? '–'}%</i></div>`).join('')}</div>
+    ${tips.map((x) => `<div class="banner mt small">🏃 ${esc(x)}</div>`).join('')}
+    <div class="small muted mt">${age > 90 ? `Stand vor ${age >= 1440 ? Math.round(age / 1440) + ' Tg.' : Math.round(age / 60) + ' Std.'} · ` : ''}Wetterdaten: Open-Meteo.com</div></div>`;
+}
+
+async function loadWeather(force = false) {
+  const s = S(); const loc = s.settings.weatherLoc; if (!loc || ui.busy.wx || !navigator.onLine) return;
+  if (!force && s.weather?.at && Date.now() - s.weather.at < 60 * 60000 && s.weather.lat === loc.lat && s.weather.lon === loc.lon) return;
+  ui.busy.wx = true; ui.wxError = '';
+  try { const data = await fetchWeather(loc); S().weather = { at: Date.now(), lat: loc.lat, lon: loc.lon, data }; save(); }
+  catch (e) { ui.wxError = e.message || 'Wetter nicht verfügbar'; }
+  ui.busy.wx = false; if (route() === 'heute') render();
+}
+
 function healthTiles(s, t) {
   const w = s.wellbeing[t] || {}; const b = L.hrvBaseline(s, t); const vo2 = L.currentVo2(s, t);
   const prev = (f) => { const x = []; for (let i = 1; i <= 7; i++) { const v = +s.wellbeing[addDays(t, -i)]?.[f]; if (v > 0) x.push(v); } return x.length ? x.reduce((a, c) => a + c, 0) / x.length : null; };
@@ -745,6 +770,11 @@ views.einstellungen = () => {
   </div><button class="block mt">Speichern</button></form>
   <p class="small muted">Das Renndatum bitte mit der offiziellen IRONMAN-Seite abgleichen. Der Plan rechnet die Phasen (Grundlage → Aufbau → Wettkampfspezifisch → Taper) rückwärts vom Renntag.</p></div>
 
+  <div class="card"><h2>Wetter</h2><p class="small">Wetter und Trainingstipps auf „Heute“. Dafür wird nur der Ort (auf ca. 1 km gerundet) an Open-Meteo gesendet, ohne Konto und ohne Key.</p>
+    ${s.settings.weatherLoc ? `<div class="row between"><span>📍 ${esc(s.settings.weatherLoc.name)}</span><button class="ghost small" data-act="delWeatherLoc">Entfernen</button></div>` : ''}
+    <form data-form="wxCity" class="row mt"><input name="city" placeholder="Stadt, z. B. München" class="grow" data-noautofocus="1"><button class="secondary">Suchen</button></form>
+    <button class="secondary block mt" data-act="wxGeo">📍 Aktuellen Standort verwenden</button></div>
+
   <div class="card"><h2>KI (optional, online)</h2>
     <p class="small">Für Essensfoto-Analyse, News und KI-Rezepte. Du brauchst einen eigenen Claude-API-Key (console.anthropic.com → API Keys, kostenpflichtig nach Verbrauch, typ. wenige Cent pro Anfrage).</p>
     <form data-form="apikey" class="row"><input name="key" type="password" autocomplete="off" placeholder="${st.apiKey ? '•••••••• gespeichert' : 'sk-ant-…'}" data-noautofocus="1"><button class="small">Speichern</button></form>
@@ -777,6 +807,7 @@ views.datenschutz = () => `<h1>Datenschutz</h1>
   <li>Alle Eingaben (Aufgaben, Training, Ernährung, Gesundheitswerte, Ziele) werden <b>ausschließlich lokal</b> im Speicher deines Geräts abgelegt. Es gibt keinen eigenen Server, kein Konto, kein Tracking, keine Cookies, keine Werbung und keine externen Schriftarten.</li>
   <li>Mit aktivierter App-Sperre werden alle Daten mit <b>AES-GCM-256</b> verschlüsselt (Schlüssel aus deinem Code via PBKDF2-SHA-256, 310.000 Iterationen). Der Code wird nirgends gespeichert.</li>
   <li><b>Hosting:</b> Die App-Dateien (nur Programmcode, keine Daten von dir) werden von einem Webhoster ausgeliefert. Dieser verarbeitet beim Laden technisch notwendig deine IP-Adresse (Server-Logfiles). Danach läuft die App offline.</li>
+  <li><b>Wetter</b> (nur wenn du einen Ort festlegst): Die auf ca. 1 km gerundeten Koordinaten werden per HTTPS an Open-Meteo.com gesendet; dabei sieht der Dienst technisch bedingt deine IP-Adresse. Es werden keine weiteren Daten übertragen.</li>
   <li><b>KI-Funktionen</b> (nur wenn du einen eigenen API-Key hinterlegst und die Funktion aktiv auslöst): Das jeweilige Foto bzw. die Anfrage wird verschlüsselt (HTTPS) direkt an die Anthropic PBC (USA) gesendet und dort verarbeitet. Fotos werden in der App nicht gespeichert. Für News werden keine persönlichen Daten übermittelt. Für die Datenverarbeitung durch Anthropic gelten deren Bedingungen für API-Kunden; nach Angaben von Anthropic werden API-Daten standardmäßig nicht zum Training von Modellen verwendet. Verzichte auf Fotos, auf denen Personen oder Patientendaten erkennbar sind.</li>
   <li><b>Keine Patientendaten</b> in diese App eintragen (ärztliche Schweigepflicht, § 203 StGB).</li>
   <li>Deine Rechte nach DSGVO (Auskunft, Löschung, Datenübertragbarkeit) übst du selbst aus: Export (Backup) und vollständige Löschung findest du in den Einstellungen.</li>
@@ -812,6 +843,15 @@ const findTask = (id) => S().tasks.find((t) => t.id === id);
 
 A.go = (el) => { location.hash = '#/' + el.dataset.to; };
 A.seg = (el) => { ui[el.dataset.k] = el.dataset.v; render(); };
+A.loadWeather = () => loadWeather(true);
+A.delWeatherLoc = () => { S().settings.weatherLoc = null; S().weather = null; commit(); };
+A.wxGeo = () => {
+  if (!navigator.geolocation) { toast('Standort wird nicht unterstützt'); return; }
+  navigator.geolocation.getCurrentPosition((p) => {
+    S().settings.weatherLoc = { name: 'Mein Standort', lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 };
+    S().weather = null; commit(); toast('Standort gespeichert'); loadWeather(true);
+  }, () => toast('Standort nicht freigegeben – Stadt eintippen geht auch.', 3500), { maximumAge: 3600000, timeout: 10000 });
+};
 A.goStats = () => { ui.sportSeg = 'stats'; location.hash = '#/sport'; render(); };
 A.planerGo = () => { ui.foodSeg = 'planer'; location.hash = '#/essen'; };
 A.toggleTask = (el) => {
@@ -1118,6 +1158,11 @@ F.cme = (fd, form) => { const title = val(fd, 'title'); const pts = numOr(val(fd
 F.cmeSettings = (fd) => { const w = S().work; if (L.isYmd(val(fd, 'cmeStart'))) w.cmeStart = val(fd, 'cmeStart'); w.cmeTarget = numOr(val(fd, 'cmeTarget'), 250); commit(); };
 F.idea = (fd, form) => { const title = val(fd, 'title'); if (!title) return; S().business.ideas.push({ id: uid(), title, problem: val(fd, 'problem'), next: val(fd, 'next'), stage: 'Idee' }); form.reset(); commit(); };
 F.option = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().business.options.push({ id: uid(), name, sinn: 5, einkommen: 5, freiheit: 5, sicherheit: 5, sport: 5 }); form.reset(); commit(); };
+F.wxCity = async (fd, form) => {
+  const c = val(fd, 'city'); if (!c) return;
+  try { const loc = await geocode(c); S().settings.weatherLoc = loc; S().weather = null; form.reset(); commit(); toast('Ort: ' + loc.name); loadWeather(true); }
+  catch (e) { toast(e.message || 'Ortssuche fehlgeschlagen', 3500); }
+};
 F.profile = (fd) => {
   const p = S().profile;
   p.name = val(fd, 'name').slice(0, 40); p.sex = val(fd, 'sex') === 'w' ? 'w' : 'm';
@@ -1233,7 +1278,9 @@ function lockScreen() {
 }
 
 function start() {
-  shell(); render();
+  shell(); render(); loadWeather();
+  window.addEventListener('online', () => loadWeather());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadWeather(); });
   requestPersistence();
 }
 

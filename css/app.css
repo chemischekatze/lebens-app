@@ -218,3 +218,16 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .macrobar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 2px; }
 .gstat b small { font-size: 10px; margin-left: 2px; }
 .upc { color: var(--good); } .downc { color: var(--accent2); }
+
+/* ---------- Wetter ---------- */
+.wx { background: radial-gradient(120% 120% at 0% 0%, rgba(10,132,255,.22), transparent 55%), var(--card); }
+.wxicon { font-size: 48px; line-height: 1; flex: none; }
+.wxtemp { font-size: 38px; font-weight: 900; letter-spacing: -1px; line-height: 1.05; }
+.wxtemp small { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.wxmeta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 4px; font-size: 13px; color: #d1d1d6; }
+.wxdays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.wxdays div { background: var(--card2); border-radius: 12px; padding: 8px 4px; text-align: center; }
+.wxdays span { display: block; font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.wxdays b { display: block; font-size: 24px; margin: 2px 0; }
+.wxdays em { display: block; font-style: normal; font-size: 13px; }
+.wxdays i { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
