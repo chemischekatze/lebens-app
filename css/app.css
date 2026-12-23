@@ -150,6 +150,7 @@ body { background: #000; }
 .rings.goals .ringbox { flex: 0 0 calc(50% - 7px); }
 .ringbox span { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); text-align: center; line-height: 1.2; }
 .ringbox em { font-style: normal; font-size: 12px; color: var(--text); }
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
 .pring { --p: 0; --s: 64px; --c: var(--accent); width: var(--s); height: var(--s); border-radius: 50%; position: relative; display: grid; place-items: center; flex: none;
   background: conic-gradient(var(--c) calc(var(--p) * 1%), #26262b 0); }
 .pring::before { content: ''; position: absolute; inset: calc(var(--s) * .12); border-radius: 50%; background: #0b0b0c; }
@@ -326,3 +327,25 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .bedbig { font-size: 44px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; line-height: 1.05; }
 .bedside { display: grid; gap: 4px; font-size: 14px; text-align: right; }
 .bedside b { font-variant-numeric: tabular-nums; }
+
+/* ---------- Animationen Fortschritt ---------- */
+@keyframes ringfill { from { --p: 0; } }
+.pring.anim { animation: ringfill .9s cubic-bezier(.2,.8,.2,1); }
+@keyframes barfill { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) { .pring.anim, .bbar i { animation: none !important; } }
+.water .row.mt { gap: 6px; }
+/* ---------- Verletzungen ---------- */
+.injury { border-left: 3px solid #ff9f0a; }
+.chk { display: inline-flex; align-items: center; gap: 4px; margin: 6px 10px 0 0; font-size: 14px; }
+.chk input { width: auto; margin: 0; accent-color: var(--accent); }
+.injury input[type=range], form[data-form=addInjury] input[type=range] { width: 100%; accent-color: #ff9f0a; padding: 0; border: 0; background: transparent; }
+/* ---------- Challenges ---------- */
+.chall { background: radial-gradient(120% 100% at 0% 0%, rgba(255,159,10,.18), transparent 55%), var(--card); }
+.board { margin: 10px 0 4px; display: grid; gap: 10px; }
+.brow { display: flex; gap: 10px; align-items: center; }
+.brow.me .bbar i { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.rank { width: 30px; text-align: center; font-size: 20px; font-weight: 800; flex: none; }
+.bbar { height: 10px; background: #26262b; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+.bbar i { display: block; height: 100%; width: var(--w); background: #8e8e93; border-radius: 6px; animation: barfill 1s cubic-bezier(.2,.8,.2,1); }
+.tiny { font-size: 11px; }
+.chall .big { font-size: 20px; font-weight: 800; }

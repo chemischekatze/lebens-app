@@ -146,9 +146,9 @@ const TABS = [['heute', 'Heute'], ['kalender', 'Kalender'], ['sport', 'Sport'], 
 const MORE = [
   ['ziele', '🎯', 'Ziele 2027'], ['wellbeing', '💚', 'Wellbeing'], ['habits', '🔁', 'Gewohnheiten'],
   ['arbeit', '🩺', 'Arbeit'], ['business', '🚀', 'Business'], ['news', '📰', 'News'],
-  ['bericht', '📄', 'Bericht (PDF)'], ['einkauf', '🛒', 'Einkaufsliste'], ['einstellungen', '⚙️', 'Einstellungen'], ['datenschutz', '🔒', 'Datenschutz'],
+  ['challenges', '🏆', 'Challenges'], ['verletzungen', '🩹', 'Verletzungen'], ['bericht', '📄', 'Bericht (PDF)'], ['einkauf', '🛒', 'Einkaufsliste'], ['einstellungen', '⚙️', 'Einstellungen'], ['datenschutz', '🔒', 'Datenschutz'],
 ];
-const PARENT = { ziele: 'mehr', wellbeing: 'mehr', habits: 'mehr', arbeit: 'mehr', business: 'mehr', news: 'mehr', einkauf: 'essen', einstellungen: 'mehr', datenschutz: 'mehr', bericht: 'mehr' };
+const PARENT = { ziele: 'mehr', wellbeing: 'mehr', habits: 'mehr', arbeit: 'mehr', business: 'mehr', news: 'mehr', einkauf: 'essen', einstellungen: 'mehr', datenschutz: 'mehr', bericht: 'mehr', challenges: 'mehr', verletzungen: 'mehr', join: 'mehr' };
 
 /* ---------- Gemeinsame Bausteine ---------- */
 function taskItem(t, date) {
@@ -246,6 +246,7 @@ views.heute = () => {
   ${weatherCard(s, plan)}
   ${insightOfDay(s, t)}
   ${bedtimeCard(s, t, true)}
+  ${challengeMini(s, t)}
   <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
 
   <div class="card">
@@ -363,6 +364,7 @@ function sportPlan() {
   const swapped = s.trainingSwaps?.[d];
   const wk = L.weekTraining(s, d); const c4 = L.trainingCompliance(s, today(), 28);
   return `<div class="card"><div class="rings">${ring(wk.pct, 'Diese Woche', { size: 80, sub: `${Math.round(wk.done / 6) / 10} / ${Math.round(wk.planned / 6) / 10} h` })}${ring(c4.pct, 'Letzte 4 Wochen', { size: 80, color: 'var(--accent2)' })}${ring(L.seasonProgress(s, today()), 'Saison', { size: 80, color: '#f5f5f7' })}</div></div>
+  ${injuryMini(s, d)}
   ${feelCard(s, d)}
   <div class="card">${dayNav('sport', d)}
     <div class="row wrap"><span class="pill blue">${esc(plan.phase.name)}</span>${plan.adjusted !== undefined ? `<span class="pill ${plan.adjusted < 1 ? 'warn' : 'good'}">Niveau ${plan.adjusted <= 0 ? 'Ruhetag' : Math.round(plan.adjusted * 100) + ' %'}</span>` : ''}${plan.phase.wk ? `<span class="pill">noch ${plan.phase.wk} ${plan.phase.wk === 1 ? 'Woche' : 'Wochen'}</span>` : ''}${plan.shift !== 'frei' ? `<span class="pill warn">${esc(SHIFTS[plan.shift]?.label)}</span>` : ''}${swapped ? `<span class="pill">getauscht mit ${fmtShort(swapped)}</span>` : ''}</div>
@@ -478,7 +480,10 @@ function confetti() {
 
 function waterRow(s, t, tg) {
   const n = Math.max(6, Math.min(16, Math.round((tg.water || 2.5) / 0.25))); const have = s.water?.[t] || 0;
-  return `<div class="water"><div class="row between small"><span>Wasser <span class="muted">(Glas = 250 ml)</span></span><b>${n1(have * 0.25)} / ${n1(tg.water)} l</b></div>
+  const wp = pct(have * 0.25, tg.water || 2.5);
+  return `<div class="water"><div class="row">${ring(wp, '', { size: 58, color: '#32ade6' })}<div class="grow"><div class="row between"><b>💧 Trinkwasser</b><b>${n1(have * 0.25)} / ${n1(tg.water)} l</b></div>
+    <div class="small muted">${wp >= 100 ? 'Ziel erreicht – stark! 🎉' : `noch ${n1(Math.max(0, Math.round((tg.water - have * 0.25) * 10) / 10))} l · Ziel passt sich deinem Training an`}</div>
+    <div class="row wrap mt"><button class="secondary small" data-act="waterAdd" data-n="1">+ 250 ml</button><button class="secondary small" data-act="waterAdd" data-n="2">+ 0,5 l</button><button class="ghost small" data-act="waterAdd" data-n="-1" aria-label="ein Glas weniger">−</button></div></div></div>
     <div class="glasses">${Array.from({ length: n }, (_, i) => `<button class="glass ${i < have ? 'on' : ''}" data-act="water" data-n="${i + 1}" aria-label="${i + 1} Gläser"></button>`).join('')}</div></div>`;
 }
 
@@ -511,7 +516,7 @@ function foodDiary() {
   const s = S(); const d = ui.foodDate; const tg = L.nutritionTargets(s, d); const entries = s.foodLog[d] || []; const fs = L.sumFood(entries);
   const planDay = s.mealPlan?.days?.find((x) => x.date === d);
   return `<div class="card">${dayNav('food', d)}
-    <div class="rings">${ring(pct(fs.kcal, tg.kcal), 'Kalorien', { size: 72, sub: fs.kcal + ' kcal' })}${ring(pct(fs.p, tg.protein), 'Protein', { size: 72, color: 'var(--good)', sub: fs.p + ' g' })}${ring(pct(fs.c, tg.carbs), 'Kohlenhydr.', { size: 72, color: 'var(--accent2)', sub: fs.c + ' g' })}${ring(L.longevityScore(s, d), 'Longevity', { size: 72, color: '#64d2ff' })}</div>
+    <div class="rings">${ring(pct(fs.kcal, tg.kcal), 'Kalorien', { size: 72, sub: fs.kcal + ' kcal' })}${ring(pct(fs.p, tg.protein), 'Protein', { size: 72, color: 'var(--good)', sub: fs.p + ' g' })}${ring(pct(fs.c, tg.carbs), 'Kohlenhydr.', { size: 72, color: 'var(--accent2)', sub: fs.c + ' g' })}${ring(L.longevityScore(s, d), 'Longevity', { size: 72, color: '#64d2ff' })}${ring(pct((s.water?.[d] || 0) * 0.25, tg.water), 'Wasser', { size: 72, color: '#32ade6', sub: n1((s.water?.[d] || 0) * 0.25) + ' l' })}</div>${d === today() ? waterRow(s, d, tg) : ''}
     <div class="small muted">Ziel heute: ${tg.kcal} kcal · ${tg.carbsPerKg} g KH/kg · Training ${tg.trainMin} min · Wasser ≈ ${n1(tg.water)} l</div>
     ${macroBars(tg, fs)}</div>
   <div class="card"><div class="row between"><h2>Mahlzeiten</h2></div>
@@ -894,6 +899,7 @@ views.datenschutz = () => `<h1>Datenschutz</h1>
   <li>Mit aktivierter App-Sperre werden alle Daten mit <b>AES-GCM-256</b> verschlüsselt (Schlüssel aus deinem Code via PBKDF2-SHA-256, 310.000 Iterationen). Der Code wird nirgends gespeichert.</li>
   <li><b>Hosting:</b> Die App-Dateien (nur Programmcode, keine Daten von dir) werden von einem Webhoster ausgeliefert. Dieser verarbeitet beim Laden technisch notwendig deine IP-Adresse (Server-Logfiles). Danach läuft die App offline.</li>
   <li><b>Wetter</b> (nur wenn du einen Ort festlegst): Die auf ca. 1 km gerundeten Koordinaten werden per HTTPS an Open-Meteo.com gesendet; dabei sieht der Dienst technisch bedingt deine IP-Adresse. Es werden keine weiteren Daten übertragen.</li>
+  <li><b>Challenges</b>: Einladungs-Links enthalten nur deinen Spitznamen, die Challenge und deinen Zahlenwert – keine Gesundheitsdaten. Sie werden nur verschickt, wenn du selbst auf „Teilen“ tippst; der Teil nach dem # wird nicht an den Webserver übertragen.</li>
   <li><b>KI-Funktionen</b> (nur wenn du einen eigenen API-Key hinterlegst und die Funktion aktiv auslöst): Das jeweilige Foto bzw. die Anfrage wird verschlüsselt (HTTPS) direkt an die Anthropic PBC (USA) gesendet und dort verarbeitet. Fotos werden in der App nicht gespeichert. Für News werden keine persönlichen Daten übermittelt. Für die Datenverarbeitung durch Anthropic gelten deren Bedingungen für API-Kunden; nach Angaben von Anthropic werden API-Daten standardmäßig nicht zum Training von Modellen verwendet. Verzichte auf Fotos, auf denen Personen oder Patientendaten erkennbar sind.</li>
   <li><b>Keine Patientendaten</b> in diese App eintragen (ärztliche Schweigepflicht, § 203 StGB).</li>
   <li>Deine Rechte nach DSGVO (Auskunft, Löschung, Datenübertragbarkeit) übst du selbst aus: Export (Backup) und vollständige Löschung findest du in den Einstellungen.</li>
@@ -968,6 +974,72 @@ views.bericht = () => {
   </div>`;
 };
 
+/* ---------- Verletzungen ---------- */
+function injuryMini(s, d) {
+  const inj = L.activeInjuries(s, d); if (!inj.length) return '';
+  return `<div class="card injury"><div class="row between"><b>🩹 ${inj.map((x) => esc(x.part + (x.side ? ' ' + x.side : ''))).join(', ')}</b><a class="small" href="#/verletzungen">verwalten →</a></div>
+    <div class="small">${inj.map((x) => { const p = x.pain?.[d] ?? lastPain(x); return `${esc(x.part)}: Schmerz ${p ?? '–'}/10${x.avoid?.length ? ' · pausiert: ' + x.avoid.map((a) => L.SPORT_NAMES[a]).join(', ') : ''}`; }).join('<br>')}</div>
+    <div class="small muted">Betroffene Einheiten sind automatisch durch schonende Alternativen ersetzt.</div></div>`;
+}
+const lastPain = (x) => { const k = Object.keys(x.pain || {}).sort().pop(); return k ? x.pain[k] : null; };
+views.verletzungen = () => {
+  const s = S(); const t = today(); const act = s.injuries.filter((x) => !x.healed || x.healed > t); const old = s.injuries.filter((x) => x.healed && x.healed <= t);
+  const sports = ['swim', 'bike', 'run', 'strength'];
+  const item = (x) => { const dates = Array.from({ length: 21 }, (_, i) => addDays(t, i - 20)); const pv = dates.map((d) => (x.pain?.[d] ?? null)); const p = x.pain?.[t] ?? lastPain(x) ?? 0;
+    return `<div class="card injury"><div class="row between"><h2 style="margin:0">🩹 ${esc(x.part)}${x.side ? ' · ' + esc(x.side) : ''}</h2><span class="pill ${p >= 5 ? 'warn' : ''}">seit ${L.daysBetween(x.from, t) + 1} T.</span></div>
+      ${x.note ? `<p class="small">${esc(x.note)}</p>` : ''}
+      <div class="wi"><div class="row between"><label for="pain-${x.id}">Schmerz heute</label><b id="pain-${x.id}-v">${p}/10</b></div><input type="range" id="pain-${x.id}" min="0" max="10" step="1" value="${p}" data-change="pain" data-id="${x.id}"></div>
+      ${pv.filter((v) => v !== null).length >= 2 ? chart(dates, pv, { color: '#ff9f0a', h: 80, min: 0, max: 10 }) : ''}
+      <div class="small">Pausiert: ${sports.map((sp) => `<label class="chk"><input type="checkbox" data-change="injAvoid" data-id="${x.id}" data-sp="${sp}" ${x.avoid?.includes(sp) ? 'checked' : ''}> ${L.SPORT_NAMES[sp]}</label>`).join(' ')}</div>
+      <div class="btnrow"><button class="secondary" data-act="injHeal" data-id="${x.id}">✅ Ausgeheilt</button><button class="ghost small" data-act="injDel" data-id="${x.id}">Löschen</button></div></div>`; };
+  return `<h1>Verletzungen</h1><p class="sub">Trag ein, was zwickt: Der Trainingsplan ersetzt betroffene Einheiten automatisch durch schonende Alternativen.</p>
+  ${act.map(item).join('') || '<div class="card"><p>Keine aktive Verletzung 💪</p></div>'}
+  <div class="card"><h2>Neue Verletzung</h2><form data-form="addInjury">
+    <label>Körperstelle<select name="part" data-change="injPart">${L.INJURY_PARTS.map(([pn]) => `<option>${esc(pn)}</option>`).join('')}</select></label>
+    <div class="grid2"><label>Seite<select name="side"><option value="">–</option><option>links</option><option>rechts</option><option>beidseitig</option></select></label><label>Seit<input type="date" name="from" value="${t}" max="${t}"></label></div>
+    <label>Schmerz (0–10)<input type="range" name="pain" min="0" max="10" value="3"></label>
+    <div class="small">Pausieren: ${sports.map((sp) => `<label class="chk"><input type="checkbox" name="avoid" value="${sp}" ${sp === 'run' ? 'checked' : ''}> ${L.SPORT_NAMES[sp]}</label>`).join(' ')}</div>
+    <label>Notiz<input name="note" maxlength="140" placeholder="z. B. Schmerz nach langem Lauf, Physio Do."></label>
+    <button class="block mt">Eintragen</button></form></div>
+  <div class="card"><h2>Faustregeln</h2><ul class="small"><li>Schmerz bis 3/10 beim Training, der am nächsten Morgen nicht schlimmer ist: meist okay.</li><li>Schmerz über 3/10 oder Hinken: Einheit abbrechen.</li><li>Keine Besserung nach 1–2 Wochen, Schwellung oder Nachtschmerz: ärztlich/physiotherapeutisch abklären lassen.</li></ul></div>
+  ${old.length ? `<div class="card"><h2>Ausgeheilt</h2><ul class="list">${old.map((x) => `<li class="item"><div class="t"><div class="title">${esc(x.part)}${x.side ? ' · ' + esc(x.side) : ''}</div><div class="small muted">${fmtShort(x.from)}${x.from.slice(0, 4)} – ${fmtShort(x.healed)}${x.healed.slice(0, 4)}</div></div><button class="ghost small" data-act="injDel" data-id="${x.id}">✕</button></li>`).join('')}</ul></div>` : ''}`;
+};
+
+/* ---------- Challenges ---------- */
+function boardHtml(s, c, t) {
+  return L.challengeBoard(s, c, t).map((r) => `<div class="brow ${r.me ? 'me' : ''}"><span class="rank">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank + '.'}</span><div class="grow"><div class="row between small"><b>${esc(r.name)}${r.me ? ' (du)' : ''}</b><span>${n1(r.value)} · <b>${r.pct} %</b></span></div><div class="bbar"><i style="--w:${r.pct}%"></i></div>${!r.me && r.at ? `<div class="tiny muted">Stand ${fmtShort(r.at)}</div>` : ''}</div></div>`).join('');
+}
+function challengeMini(s, t) {
+  const c = (s.challenges || []).find((x) => x.start <= t && x.end >= t); if (!c) return '';
+  const b = L.challengeBoard(s, c, t); const me = b.find((r) => r.me); const m = L.CHALLENGE_METRICS[c.metric];
+  return `<div class="card chall"><div class="row between"><b>${m.icon} ${esc(c.title)}</b><a class="small" href="#/challenges">alle →</a></div>
+    <div class="row">${ring(me.pct, '', { size: 58, color: 'var(--accent2)' })}<div class="grow"><div class="big">Platz ${me.rank} von ${b.length}</div><div class="small muted">noch ${L.daysBetween(t, c.end) + 1} Tage · ${n1(me.value)} / ${n1(c.target)} ${esc(m.unit)}</div></div></div></div>`;
+}
+views.challenges = () => {
+  const s = S(); const t = today(); const nick = s.settings.nick || s.profile.name || '';
+  const act = s.challenges.filter((c) => c.end >= t); const done = s.challenges.filter((c) => c.end < t);
+  const card = (c) => { const m = L.CHALLENGE_METRICS[c.metric]; const left = L.daysBetween(t, c.end) + 1; const started = c.start <= t;
+    return `<div class="card chall"><div class="row between"><h2 style="margin:0">${m.icon} ${esc(c.title)}</h2><span class="pill">${!started ? 'startet ' + fmtShort(c.start) : left > 0 ? 'noch ' + left + ' T.' : 'beendet'}</span></div>
+      <div class="small muted">Ziel ${n1(c.target)} ${esc(m.unit)} · ${fmtShort(c.start)} – ${fmtShort(c.end)}</div>
+      <div class="board">${boardHtml(s, c, t)}</div>
+      <div class="btnrow"><button data-act="shareChallenge" data-id="${c.id}">📤 Einladen / Stand teilen</button><button class="ghost small" data-act="delChallenge" data-id="${c.id}">Löschen</button></div></div>`; };
+  return `<h1>Challenges</h1><p class="sub">Fordere Freunde heraus – ganz ohne Konto und Server.</p>
+  <div class="card"><h2>So funktioniert's</h2><ol class="small"><li>Challenge starten und per WhatsApp/iMessage teilen.</li><li>Freunde öffnen den Link in ihrer App und treten bei.</li><li>Jeder teilt ab und zu seinen Stand (gleicher Knopf) – die Rangliste aktualisiert sich bei allen.</li></ol>
+    <p class="small muted">Im Link stehen nur dein Spitzname, die Challenge und deine Zahl. Keine Gesundheitsdaten, kein Server.</p>
+    <form data-form="nick" class="row"><input name="nick" value="${esc(nick)}" maxlength="24" placeholder="Dein Spitzname" class="grow"><button class="secondary">Speichern</button></form></div>
+  ${act.map(card).join('')}
+  <div class="card"><h2>Neue Challenge</h2><ul class="list">${L.CHALLENGE_TEMPLATES.map((x, i) => `<li class="item"><div class="t"><div class="title">${L.CHALLENGE_METRICS[x.metric].icon} ${esc(x.title)}</div><div class="small muted">${x.days} Tage ab heute</div></div><button class="secondary small" data-act="newChallenge" data-i="${i}">Starten</button></li>`).join('')}</ul></div>
+  ${done.length ? `<div class="card"><h2>Beendet</h2>${done.map((c) => { const b = L.challengeBoard(s, c, t); const me = b.find((r) => r.me); return `<div class="row between small"><span>${esc(c.title)}</span><b>${me.rank <= 3 ? ['🥇', '🥈', '🥉'][me.rank - 1] : me.rank + '.'} · ${me.pct} %</b></div>`; }).join('')}</div>` : ''}`;
+};
+views.join = () => {
+  const code = new URLSearchParams(location.hash.split('?')[1] || '').get('c'); const c = code ? L.decodeChallenge(code) : null;
+  if (!c) return '<h1>Challenge</h1><div class="card"><p>Dieser Link ist ungültig oder beschädigt.</p><a href="#/challenges">Zu den Challenges</a></div>';
+  ui.joinCode = code; const m = L.CHALLENGE_METRICS[c.metric]; const exists = S().challenges.some((x) => x.id === c.id);
+  return `<h1>Challenge-Einladung</h1><div class="card chall"><h2>${m.icon} ${esc(c.title)}</h2><div class="small muted">Ziel ${n1(c.target)} ${esc(m.unit)} · ${fmtShort(c.start)} – ${fmtShort(c.end)}</div>
+    <div class="board">${c.people.map((p) => `<div class="row between small"><b>${esc(p.name)}</b><span>${n1(p.value)} ${esc(m.unit)}</span></div>`).join('')}</div>
+    <button class="block mt" data-act="joinChallenge">${exists ? 'Stände aktualisieren' : 'Beitreten'}</button><p class="small muted">Dein Wert wird aus deinen eigenen Daten berechnet und erst geteilt, wenn du selbst auf „Teilen“ tippst.</p></div>`;
+};
+
 /* ---------- Render & Router ---------- */
 function route() { return (location.hash.replace(/^#\/?/, '') || 'heute').split('?')[0]; }
 
@@ -981,7 +1053,17 @@ export function render() {
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === top));
   document.title = (MORE.find((m) => m[0] === r)?.[2] || TABS.find((t) => t[0] === r)?.[1] || 'Heute') + (DEMO_ONLY ? ' · IronLife' : ' · Lebens-App');
   window.scrollTo(0, same ? y : 0);
+  if (!same) animateNumbers();
   if (r === 'einstellungen') storageInfo();
+}
+
+function animateNumbers() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const els = [...document.querySelectorAll('.pring b')]; const t0 = performance.now();
+  const items = els.map((b) => { const n = b.firstChild; const v = n && n.nodeType === 3 ? parseInt(n.textContent, 10) : NaN; return isNaN(v) ? null : [n, v]; }).filter(Boolean);
+  document.querySelectorAll('.pring').forEach((el) => el.classList.add('anim'));
+  const step = (now) => { const k = Math.min(1, (now - t0) / 900); const e = 1 - Math.pow(1 - k, 3); for (const [n, v] of items) n.textContent = String(Math.round(v * e)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 async function storageInfo() {
@@ -1017,9 +1099,26 @@ A.prefDel = (el) => setPref(el.dataset.v, null);
 A.prefCycle = (el) => { ui.prefsOpen = true; const p = S().profile; const v = el.dataset.v.toLowerCase(); const st = L.prefList(p.likes).some((x) => x.toLowerCase() === v) ? 'like' : L.prefList(p.exclude).some((x) => x.toLowerCase() === v) ? 'nope' : ''; setPref(el.dataset.v, st === '' ? 'like' : st === 'like' ? 'nope' : null); };
 A.addWorkGoal = (el) => {
   const t = WORK_GOALS[+el.dataset.i]; if (!t) return;
-  S().goals.push({ id: uid(), title: t.title, area: 'arbeit', deadline: '2027-12-31', krs: t.krs.map(([title, current, target, unit, auto]) => ({ id: uid(), title, current, target, unit, ...(auto ? { auto } : {}) })) });
+  S().goals.push({ id: L.uid(), title: t.title, area: 'arbeit', deadline: '2027-12-31', krs: t.krs.map(([title, current, target, unit, auto]) => ({ id: uid(), title, current, target, unit, ...(auto ? { auto } : {}) })) });
   toast('Ziel angelegt'); commit();
 };
+A.sheetClose = () => closeSheet();
+A.injHeal = (el) => { const x = S().injuries.find((i) => i.id === el.dataset.id); if (!x) return; x.healed = today(); toast('Gute Besserung geschafft 💪 Plan läuft wieder normal'); commit(); };
+A.injDel = (el) => { if (!confirm('Verletzung löschen?')) return; const s = S(); s.injuries = s.injuries.filter((i) => i.id !== el.dataset.id); commit(); };
+A.newChallenge = (el) => { const s = S(); const x = L.CHALLENGE_TEMPLATES[+el.dataset.i]; const t = today();
+  s.challenges.unshift({ id: Math.random().toString(36).slice(2, 10), title: x.title, metric: x.metric, target: x.target, start: t, end: addDays(t, x.days - 1), people: [] }); toast('Challenge gestartet – jetzt Freunde einladen'); commit(); };
+A.delChallenge = (el) => { if (!confirm('Challenge löschen?')) return; const s = S(); s.challenges = s.challenges.filter((c) => c.id !== el.dataset.id); commit(); };
+A.shareChallenge = async (el) => {
+  const s = S(); const c = s.challenges.find((x) => x.id === el.dataset.id); if (!c) return;
+  if (!s.settings.nick && !s.profile.name) { toast('Bitte zuerst einen Spitznamen speichern'); return; }
+  const url = location.origin + location.pathname + location.search + '#/join?c=' + L.encodeChallenge(s, c);
+  const me = L.challengeBoard(s, c).find((r) => r.me); const text = `${L.CHALLENGE_METRICS[c.metric].icon} ${c.title} – ich steh bei ${me.pct} %. Machst du mit?`;
+  try { if (navigator.share) { await navigator.share({ title: c.title, text, url }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link kopiert – jetzt in WhatsApp/iMessage einfügen'); }
+  catch { openSheet(`<h2>Link teilen</h2><textarea readonly rows="5" style="width:100%">${esc(url)}</textarea><button class="block mt" data-act="sheetClose">Fertig</button>`); }
+};
+A.joinChallenge = () => { const c = L.decodeChallenge(ui.joinCode || ''); if (!c) return; const s = S(); L.mergeChallenge(s, c); toast('Challenge übernommen 🏆'); commit(); location.hash = '#/challenges'; };
+A.waterAdd = (el) => { const s = S(); const t = today(); s.water[t] = Math.max(0, Math.min(40, (s.water[t] || 0) + +el.dataset.n)); if (+el.dataset.n > 0) toast(`💧 +${+el.dataset.n * 250} ml`); commit(); };
 A.water = (el) => { const s = S(); const t = today(); const n = +el.dataset.n; s.water[t] = (s.water[t] || 0) === n ? n - 1 : n; commit(); };
 A.feelSuggest = () => {
   const rd = L.readiness(S(), ui.sportDate); const sug = L.feelSuggestion(feelValues(), rd?.score);
@@ -1341,6 +1440,14 @@ F.idea = (fd, form) => { const title = val(fd, 'title'); if (!title) return; S()
 F.option = (fd, form) => { const name = val(fd, 'name'); if (!name) return; S().business.options.push({ id: uid(), name, sinn: 5, einkommen: 5, freiheit: 5, sicherheit: 5, sport: 5 }); form.reset(); commit(); };
 
 F.pref = (fd, form, ev) => { const kind = ev?.submitter?.value || 'like'; setPref(val(fd, 'v'), kind); toast(kind === 'like' ? '❤️ gemerkt' : '🚫 gemerkt'); };
+F.addInjury = (fd) => {
+  const s = S(); const part = String(fd.get('part') || '').slice(0, 40); if (!part) return; const t = today();
+  const from = L.isYmd(fd.get('from')) && fd.get('from') <= t ? fd.get('from') : t;
+  const avoid = fd.getAll('avoid').filter((x) => L.SPORT_NAMES[x]);
+  s.injuries.unshift({ id: uid(), part, side: String(fd.get('side') || '').slice(0, 12), from, avoid, note: String(fd.get('note') || '').slice(0, 140), pain: { [t]: Math.max(0, Math.min(10, +fd.get('pain') || 0)) } });
+  toast('Eingetragen – Plan wird angepasst'); commit();
+};
+F.nick = (fd) => { const s = S(); s.settings.nick = String(fd.get('nick') || '').replace(/[<>]/g, '').trim().slice(0, 24); toast('Spitzname gespeichert'); commit(); };
 F.shiftTimes = (fd) => {
   const s = S(); const ok = (v) => /^\d{2}:\d{2}$/.test(v || '');
   s.settings.shiftTimes = s.settings.shiftTimes || {};
@@ -1382,6 +1489,9 @@ F.unlock = async (fd, form) => {
 
 /* ---------- Change/Input-Handler ---------- */
 const C = {};
+C.pain = (el) => { const x = S().injuries.find((i) => i.id === el.dataset.id); if (!x) return; x.pain = x.pain || {}; x.pain[today()] = Math.max(0, Math.min(10, +el.value)); commit(); };
+C.injAvoid = (el) => { const x = S().injuries.find((i) => i.id === el.dataset.id); if (!x) return; const set = new Set(x.avoid || []); el.checked ? set.add(el.dataset.sp) : set.delete(el.dataset.sp); x.avoid = [...set]; commit(); };
+C.injPart = (el) => { const def = (L.INJURY_PARTS.find(([p]) => p === el.value) || [, []])[1]; el.form.querySelectorAll('[name=avoid]').forEach((c) => { c.checked = def.includes(c.value); }); };
 C.setShift = (el) => { const s = S(); if (el.value === 'frei') delete s.shifts[el.dataset.date]; else s.shifts[el.dataset.date] = el.value; commit(); };
 C.shopPersons = (el) => { S().shopping.persons = +el.value || 1; commit(); };
 C.shopDays = (el) => { S().shopping.days = +el.value || 1; commit(); };

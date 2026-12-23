@@ -51,6 +51,19 @@ export function buildDemoState(base = L.today()) {
   s.wellbeing[base] = { ...s.wellbeing[base], sleepH: 7.6, sleepScore: 84, hrv: 65, rhr: 47, bodyBattery: 88, energy: 4, mood: 4, stress: 2, soreness: 2, steps: 3480, stressGarmin: 21, src: 'garmin', sleepDeep: 1.4, sleepRem: 1.7, trainingReadiness: 82 };
   // Simulierte Garmin-Verbindung (nur Demo)
   s.demoGarmin = { device: 'Garmin Forerunner 965', lastSync: '06:42', days: 91 };
+  // Challenges mit (erfundenen) Freunden
+  s.settings.nick = 'Alex';
+  const cv = (c) => L.challengeValue(s, c, base);
+  const ch1 = { id: 'demo7steps', title: '7 Tage · 70.000 Schritte', metric: 'steps', target: 70000, start: L.addDays(base, -4), end: L.addDays(base, 2), people: [] };
+  const ch2 = { id: 'demo30train', title: '30 Tage · 25 h Training', metric: 'trainH', target: 25, start: L.addDays(base, -17), end: L.addDays(base, 12), people: [] };
+  const ch3 = { id: 'demosleep', title: 'Schlaf-Challenge · 14 Nächte ≥ 7 h', metric: 'sleep7', target: 14, start: L.addDays(base, -30), end: L.addDays(base, -17), people: [] };
+  s.challenges = [ch1, ch2, ch3];
+  const v1 = cv(ch1), v2 = cv(ch2), v3 = cv(ch3);
+  ch1.people = [{ name: 'Lena', value: Math.round(v1 * 1.12), at: L.addDays(base, -1) }, { name: 'Max', value: Math.round(v1 * 0.86), at: base }, { name: 'Tom', value: Math.round(v1 * 0.64), at: L.addDays(base, -2) }];
+  ch2.people = [{ name: 'Lena', value: Math.round(v2 * 0.9 * 10) / 10, at: base }, { name: 'Max', value: Math.round(v2 * 1.07 * 10) / 10, at: L.addDays(base, -1) }];
+  ch3.people = [{ name: 'Tom', value: Math.max(0, v3 - 3), at: ch3.end }, { name: 'Lena', value: Math.min(14, v3 + 1), at: ch3.end }];
+  // ausgeheilte Verletzung als Beispiel (Plan läuft normal)
+  s.injuries = [{ id: 'demoinj', part: 'Achillessehne', side: 'rechts', from: L.addDays(base, -58), healed: L.addDays(base, -37), avoid: ['run'], note: 'Nach Tempoläufen gereizt, Physio + exzentrisches Training.', pain: { [L.addDays(base, -58)]: 5, [L.addDays(base, -51)]: 4, [L.addDays(base, -44)]: 2, [L.addDays(base, -38)]: 1 } }];
   s.profile.weightKg = s.wellbeing[base].weight;
 
   // Training: ~85 % der Einheiten erledigt, heute erst die erste

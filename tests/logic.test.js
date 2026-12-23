@@ -320,3 +320,29 @@ test('Schlafenszeit: Aufstehen 1 h vor Dienst, Schlafschuld verlängert', () => 
   assert.equal(L.feelSuggestion({ stress: 2, energy: 9, soreness: 6, fatigue: 10 }).factor, 0.8);
   assert.ok(L.feelSuggestion({ stress: 2, energy: 9, soreness: 2, fatigue: 10 }).factor < L.feelSuggestion({ stress: 2, energy: 9, soreness: 2, fatigue: 2 }).factor);
 });
+
+test('Verletzung ersetzt Laufen durch Alternative, nur im Zeitraum', () => {
+  const s = L.seedState(L.defaultState()); s.profile.raceDate = L.addDays(L.today(), 200);
+  let d = L.today(); for (let i = 0; i < 14 && !L.planForDate(s, d).sessions.some((x) => x.sport === 'run'); i++) d = L.addDays(d, 1);
+  const before = L.planForDate(s, d).sessions;
+  s.injuries.push({ id: 'k', part: 'Knie', from: L.today(), avoid: ['run'], pain: {} });
+  const after = L.planForDate(s, d);
+  assert.ok(!after.sessions.some((x) => x.sport === 'run') && after.sessions.length === before.length && /Verletzung/.test(after.note));
+  assert.ok(L.planForDate(s, L.addDays(L.today(), -3)).sessions.every((x, i) => x.sport === L.planForDate({ ...s, injuries: [] }, L.addDays(L.today(), -3)).sessions[i].sport), 'Vergangenheit unverändert');
+  s.injuries[0].avoid = ['run', 'bike']; assert.ok(L.planForDate(s, d).sessions.every((x) => !['run', 'bike'].includes(x.sport)));
+  s.injuries[0].healed = L.today(); assert.deepEqual(L.planForDate(s, d).sessions.map((x) => x.sport), before.map((x) => x.sport));
+});
+
+test('Challenge-Link: Kodieren, Prüfen, Zusammenführen', async () => {
+  const { buildDemoState } = await import('../js/demo.js');
+  const d = L.today(); const s = buildDemoState(d); const c = s.challenges[0];
+  const code = L.encodeChallenge(s, c, d); const inc = L.decodeChallenge(code);
+  assert.equal(inc.title, c.title); assert.equal(inc.people[0].name, 'Alex');
+  const f = L.seedState(L.defaultState()); f.settings.nick = 'Lena'; L.mergeChallenge(f, inc);
+  assert.equal(f.challenges.length, 1); assert.ok(f.challenges[0].people.some((p) => p.name === 'Alex') && !f.challenges[0].people.some((p) => p.name === 'Lena'));
+  const b = L.challengeBoard(s, c, d); assert.ok(b[0].rank === 1 && b.some((r) => r.me) && b.every((r) => r.pct >= 0 && r.pct <= 100));
+  assert.equal(L.decodeChallenge('kaputt!!'), null);
+  const evil = btoa(JSON.stringify({ id: 'x1', title: '<img src=x onerror=alert(1)>', metric: 'steps', target: 5, start: d, end: d, p: [{ n: '<script>', v: 'abc' }] }));
+  const e = L.decodeChallenge(evil); assert.ok(!/[<>]/.test(e.title) && !/[<>]/.test(e.people[0].name) && e.people[0].value === 0);
+  assert.equal(L.decodeChallenge(btoa(JSON.stringify({ id: 'x', title: 't', metric: 'hack', target: 5, start: d, end: d }))), null);
+});

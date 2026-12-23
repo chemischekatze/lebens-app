@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.9.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -44,6 +44,8 @@ export function defaultState() {
     shifts: {},
     trainingSwaps: {},
     trainingAdjust: {},
+    injuries: [],
+    challenges: [],
     trainingLog: {},
     foodLog: {},
     longevity: {},
@@ -106,6 +108,8 @@ export function migrate(s) {
   // Business-Bereich entfällt: unberührtes Start-Ziel durch Arbeitsziel ersetzen
   if (Array.isArray(s.goals)) s.goals = s.goals.map((g) => (g?.title === 'Business aufbauen / Karriereweg klären' && (g.krs || []).every((k) => k.auto || !(+k.current > 0)) ? workGoal() : g));
   if (!s.water || typeof s.water !== 'object') s.water = {};
+  if (!Array.isArray(s.injuries)) s.injuries = [];
+  if (!Array.isArray(s.challenges)) s.challenges = [];
   s.v = 1;
   return s;
 }
@@ -245,6 +249,9 @@ function planForDateBase(state, date) {
 
 // Plan inkl. Dienst- und Befinden-Anpassung (Trainingsniveau in Prozent)
 export function planForDate(state, date) {
+  return applyInjuries(state, date, planWithAdjust(state, date));
+}
+function planWithAdjust(state, date) {
   const base = planForDateBase(state, date);
   const adj = state.trainingAdjust?.[date]; const f = adj ? +adj.factor : 1;
   if (!adj || f === 1 || base.phase.key === 'race' || isNaN(f)) return base;
@@ -961,3 +968,111 @@ export function bedtimeAdvice(state, date = today()) {
     text: startT !== null ? `Morgen ${shiftT === 'frueh' ? 'Frühdienst' : shiftT === 'tag' ? 'Tagdienst' : shiftT === 'spaet' ? 'Spätdienst' : '24-h-Dienst'} ab ${fromMin(startT)} → aufstehen um ${fromMin(wakeM)}.` : `Morgen frei → aufstehen um ${fromMin(wakeM)} (gleichmäßiger Rhythmus hilft der HRV).` };
 }
 function n1de(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
+
+/* ---------- Verletzungen ---------- */
+export const INJURY_PARTS = [
+  ['Knie', ['run']], ['Achillessehne', ['run']], ['Schienbein (Shin Splints)', ['run']], ['Fuß / Plantarfaszie', ['run']], ['Sprunggelenk', ['run']],
+  ['Hüfte / Leiste', ['run']], ['Oberschenkel / Hamstrings', ['run']], ['Wade', ['run']], ['Rücken unten', ['strength']], ['Nacken', ['bike']],
+  ['Schulter', ['swim', 'strength']], ['Ellbogen / Handgelenk', ['swim', 'strength']], ['Sonstiges', []],
+];
+export const SPORT_NAMES = { swim: 'Schwimmen', bike: 'Rad', run: 'Laufen', strength: 'Kraft' };
+const ALT = { run: ['bike', 'swim'], bike: ['swim', 'run'], swim: ['bike', 'run'], strength: ['mob'] };
+const ALT_TEXT = { bike: ['🚴', 'Rad locker (Ersatz)', 'Ersatzeinheit: Rad oder Rolle in Zone 1–2, gleiche Dauer. Hält die Ausdauer, schont die betroffene Struktur.'],
+  swim: ['🏊', 'Schwimmen / Aqua-Jogging (Ersatz)', 'Ersatzeinheit: lockeres Schwimmen oder Aqua-Jogging, gleiche Dauer. Sehr gelenkschonend.'],
+  run: ['🏃', 'Laufen locker (Ersatz)', 'Ersatzeinheit: lockerer Lauf in Zone 2, gleiche Dauer.'],
+  mob: ['🧘', 'Reha & Mobility (Ersatz)', 'Statt Kraft: Physio-Übungen, Mobility und Stabilisation ohne Schmerzen.'] };
+export function activeInjuries(state, date = today()) {
+  return (state.injuries || []).filter((x) => x.from && x.from <= date && (!x.healed || x.healed > date));
+}
+function applyInjuries(state, date, plan) {
+  const inj = activeInjuries(state, date); if (!inj.length || plan.phase?.key === 'race') return plan;
+  const avoid = new Set(inj.flatMap((x) => x.avoid || []));
+  if (!avoid.size) return { ...plan, injured: inj };
+  let changed = false;
+  const sessions = plan.sessions.map((x) => {
+    const sp = x.sport === 'brick' ? 'bike' : x.sport === 'kraft' ? 'strength' : x.sport;
+    const hit = avoid.has(sp) || (x.sport === 'brick' && avoid.has('run'));
+    if (!hit) return x;
+    const alt = (ALT[sp] || []).find((a) => !avoid.has(a)) || 'mob'; const [, title, desc] = ALT_TEXT[alt];
+    changed = true;
+    return { ...x, sport: alt, title, key: false, min: alt === 'mob' ? Math.min(x.min, 30) : x.min, desc: `${desc} (statt ${x.title}, wegen ${inj.map((i) => i.part).join(', ')})` };
+  });
+  if (!changed) return { ...plan, injured: inj };
+  return { ...plan, sessions, injured: inj, note: (`🩹 Plan wegen Verletzung angepasst: ${[...avoid].map((a) => SPORT_NAMES[a]).join(', ')} pausiert.` + (plan.note ? ' ' + plan.note : '')).trim() };
+}
+
+/* ---------- Challenges mit Freunden (ohne Server, per Link) ---------- */
+export const CHALLENGE_METRICS = {
+  steps: { label: 'Schritte', unit: 'Schritte', icon: '👟' },
+  trainH: { label: 'Trainingsstunden', unit: 'h', icon: '⏱️' },
+  runH: { label: 'Laufstunden', unit: 'h', icon: '🏃' },
+  bikeH: { label: 'Radstunden', unit: 'h', icon: '🚴' },
+  swimH: { label: 'Schwimmstunden', unit: 'h', icon: '🏊' },
+  sleep7: { label: 'Nächte ≥ 7 h Schlaf', unit: 'Nächte', icon: '😴' },
+  waterDays: { label: 'Tage Trinkziel erreicht', unit: 'Tage', icon: '💧' },
+  perfectDays: { label: 'Tage alles erledigt', unit: 'Tage', icon: '✅' },
+};
+export const CHALLENGE_TEMPLATES = [
+  { title: '7 Tage · 70.000 Schritte', metric: 'steps', target: 70000, days: 7 },
+  { title: '30 Tage · 25 h Training', metric: 'trainH', target: 25, days: 30 },
+  { title: 'Lauf-Monat · 10 h', metric: 'runH', target: 10, days: 30 },
+  { title: 'Schlaf-Challenge · 14 Nächte ≥ 7 h', metric: 'sleep7', target: 14, days: 14 },
+  { title: 'Trink-Challenge · 21 Tage', metric: 'waterDays', target: 21, days: 21 },
+  { title: 'Perfekte Woche', metric: 'perfectDays', target: 7, days: 7 },
+];
+export function challengeValue(state, c, date = today()) {
+  const end = c.end < date ? c.end : date; let v = 0;
+  for (let d = c.start; d <= end; d = addDays(d, 1)) {
+    const w = state.wellbeing?.[d] || {};
+    if (c.metric === 'steps') v += +w.steps || 0;
+    else if (c.metric === 'sleep7') v += +w.sleepH >= 7 ? 1 : 0;
+    else if (c.metric === 'waterDays') { const tg = nutritionTargets(state, d).water; v += (state.water?.[d] || 0) * 0.25 >= tg - 0.01 ? 1 : 0; }
+    else if (c.metric === 'perfectDays') v += d < date && dayCompletion(state, d) === 100 ? 1 : 0;
+    else {
+      const log = state.trainingLog?.[d]; if (!log) continue; const plan = planForDate(state, d).sessions;
+      for (const k of Object.keys(log)) { if (!log[k]?.done) continue; const sp = plan[k]?.sport; const m = (+log[k].min || 0) / 60;
+        if (c.metric === 'trainH' || (c.metric === 'runH' && sp === 'run') || (c.metric === 'bikeH' && (sp === 'bike' || sp === 'brick')) || (c.metric === 'swimH' && sp === 'swim')) v += m; }
+    }
+  }
+  return Math.round(v * 10) / 10;
+}
+const cleanStr = (x, n) => String(x ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+// Eingehende Daten aus einem Link sind fremd: streng prüfen
+export function sanitizeChallenge(o) {
+  if (!o || typeof o !== 'object') return null;
+  const ymd = (d) => (isYmd(d) ? d : null);
+  const c = { id: cleanStr(o.id, 24).replace(/[^a-z0-9]/gi, ''), title: cleanStr(o.title, 60), metric: o.metric, target: +o.target, start: ymd(o.start), end: ymd(o.end) };
+  if (!c.id || !c.title || !CHALLENGE_METRICS[c.metric] || !(c.target > 0 && c.target < 1e8) || !c.start || !c.end || c.end < c.start || daysBetween(c.start, c.end) > 366) return null;
+  const ppl = (Array.isArray(o.p) ? o.p : []).slice(0, 30).map((x) => ({ name: cleanStr(x?.n, 24), value: Math.max(0, Math.min(1e8, +x?.v || 0)), at: ymd(x?.a) || null })).filter((x) => x.name);
+  return { ...c, people: ppl };
+}
+export function encodeChallenge(state, c, date = today()) {
+  const me = cleanStr(state.settings.nick || state.profile.name || 'Ich', 24);
+  const p = [{ n: me, v: challengeValue(state, c, date), a: date }, ...(c.people || []).filter((x) => x.name !== me).map((x) => ({ n: x.name, v: x.value, a: x.at }))];
+  const json = JSON.stringify({ v: 1, id: c.id, title: c.title, metric: c.metric, target: c.target, start: c.start, end: c.end, p });
+  return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function decodeChallenge(code) {
+  try {
+    const b = atob(String(code).replace(/-/g, '+').replace(/_/g, '/'));
+    return sanitizeChallenge(JSON.parse(new TextDecoder().decode(Uint8Array.from(b, (ch) => ch.charCodeAt(0)))));
+  } catch { return null; }
+}
+// Link übernehmen: neue Challenge anlegen oder Stände der anderen aktualisieren (der eigene Name wird nie überschrieben)
+export function mergeChallenge(state, inc) {
+  const me = state.settings.nick || state.profile.name || 'Ich';
+  let c = state.challenges.find((x) => x.id === inc.id);
+  if (!c) { c = { id: inc.id, title: inc.title, metric: inc.metric, target: inc.target, start: inc.start, end: inc.end, people: [] }; state.challenges.unshift(c); }
+  for (const p of inc.people) {
+    if (p.name === me) continue;
+    const old = c.people.find((x) => x.name === p.name);
+    if (!old) c.people.push(p); else if (!old.at || !p.at || p.at >= old.at) Object.assign(old, p);
+  }
+  return c;
+}
+export function challengeBoard(state, c, date = today()) {
+  const me = state.settings.nick || state.profile.name || 'Ich';
+  const rows = [{ name: me, value: challengeValue(state, c, date), me: true }, ...(c.people || []).filter((x) => x.name !== me).map((x) => ({ ...x, me: false }))];
+  rows.sort((a, b) => b.value - a.value);
+  return rows.map((r, i) => ({ ...r, rank: i + 1, pct: Math.min(100, Math.round((r.value / c.target) * 100)) }));
+}
