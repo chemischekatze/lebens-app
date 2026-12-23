@@ -7,6 +7,9 @@ Private, offline-fähige Web-App (PWA) fürs iPhone: Heute · Kalender · Ironma
 2. Teilen-Symbol → **„Zum Home-Bildschirm“** → Hinzufügen.
 3. App einmal mit Internet öffnen – danach funktioniert sie offline.
 
+## Demo
+Mit Beispieldaten ansehen: `…/lebens-app/?demo=1` (eigener Speicher, echte Daten bleiben unberührt; Daten werden täglich neu erzeugt).
+
 ## Veröffentlichen (GitHub Pages, kostenlos)
 Repository → Settings → Pages → „Deploy from a branch“ → Branch `main`, Ordner `/ (root)` → Save. Nach ~1 Minute ist die App unter der angezeigten Adresse erreichbar.
 Hinweis: Im Repository liegt nur Programmcode – deine Daten bleiben ausschließlich auf deinem iPhone.

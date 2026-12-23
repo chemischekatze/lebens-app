@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -520,6 +520,25 @@ export function dayProgress(state, date) {
     + sessions.filter((_, i) => log[i]?.done).length;
   if (!total) return { pct: 0, done: 0, total: 0 };
   return { pct: Math.round((done / total) * 100), done, total };
+}
+
+// Trainingswoche (Mo–So) in Prozent: erledigte vs. geplante Minuten (ohne Mobility/Ruhetag)
+export function weekTraining(state, date) {
+  const ws = weekStart(date); let planned = 0, done = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(ws, i); const log = state.trainingLog?.[d] || {};
+    planForDate(state, d).sessions.forEach((s, idx) => {
+      if (['rest', 'mob'].includes(s.sport)) return;
+      planned += s.min; if (log[idx]?.done) done += Math.min(+log[idx].min || s.min, s.min * 1.5);
+    });
+  }
+  return { planned, done, pct: planned ? clamp(Math.round((done / planned) * 100), 0, 100) : 0 };
+}
+
+// Ernährung des Tages in Prozent: Mittel aus Kalorien- und Proteinziel (je max. 100 %)
+export function nutritionPct(state, date) {
+  const t = nutritionTargets(state, date); const s = sumFood(state.foodLog?.[date]);
+  return Math.round((clamp(s.kcal / t.kcal, 0, 1) + clamp(s.p / t.protein, 0, 1)) * 50);
 }
 
 export function trainingCompliance(state, date, days = 28) {

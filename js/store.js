@@ -2,8 +2,10 @@
 // Es werden keine Daten an einen Server gesendet.
 import { defaultState, migrate } from './logic.js';
 
-const KEY_PLAIN = 'lifeos.data.v1';
-const KEY_ENC = 'lifeos.enc.v1';
+// Demo-Modus (?demo in der Adresse): komplett getrennter Speicher, echte Daten bleiben unberührt.
+export const DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
+export const KEY_PLAIN = DEMO ? 'lifeos.demo.v1' : 'lifeos.data.v1';
+export const KEY_ENC = DEMO ? 'lifeos.demo.enc.v1' : 'lifeos.enc.v1';
 const ITER = 310000;
 
 export const store = { state: null, key: null, salt: null, locked: false };

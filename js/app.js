@@ -1,7 +1,8 @@
-import { store, save, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
+import { store, save, DEMO, KEY_PLAIN, KEY_ENC, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
 import * as L from './logic.js';
 import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS } from './data.js';
 import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
+import { buildDemoState } from './demo.js';
 
 const { today, addDays, fmtDate, fmtShort, weekday, WD, WD_LONG, MONTHS, uid, clamp } = L;
 
@@ -55,6 +56,21 @@ function spark(values) {
   const last = xy[xy.length - 1];
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/><circle cx="${last[0]}" cy="${last[1]}" r="3"/></svg>
   <div class="row between small muted"><span>min ${n1(mn)}</span><span>aktuell ${n1(vs[vs.length - 1])}</span><span>max ${n1(mx)}</span></div>`;
+}
+
+// Prozent-Ring: p = 0–100
+function ring(p, label = '', { size = 64, color = 'var(--accent)', sub = '' } = {}) {
+  p = clamp(Math.round(+p || 0), 0, 100);
+  return `<div class="ringbox"><div class="pring" style="--p:${p};--s:${size}px;--c:${color}"><b>${p}<small>%</small></b></div>${label ? `<span>${esc(label)}</span>` : ''}${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
+}
+// Eigenes Emblem (bewusst kein Marken-Logo): drei Ringe für Schwimmen, Rad, Laufen + 140.6
+function emblem(size = 56) {
+  return `<svg class="emblem" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="48" fill="#0b0b0c" stroke="#2a2a2e" stroke-width="2"/>
+    <circle cx="50" cy="50" r="41" fill="none" stroke="#ff3b30" stroke-width="6" stroke-linecap="round" stroke-dasharray="220 258" transform="rotate(-90 50 50)"/>
+    <circle cx="50" cy="50" r="33" fill="none" stroke="#ff9f0a" stroke-width="6" stroke-linecap="round" stroke-dasharray="160 207" transform="rotate(-90 50 50)"/>
+    <circle cx="50" cy="50" r="25" fill="none" stroke="#f5f5f7" stroke-width="6" stroke-linecap="round" stroke-dasharray="105 157" transform="rotate(-90 50 50)"/>
+    <text x="50" y="54" text-anchor="middle" font-size="10.5" font-weight="800" fill="#f5f5f7" font-family="-apple-system,Helvetica,Arial,sans-serif">140.6</text></svg>`;
 }
 
 const ICONS = {
@@ -142,25 +158,32 @@ views.heute = () => {
   const greet = h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend';
   const dtr = L.daysBetween(t, p.raceDate);
   return `
+  <div class="kicker">${fmtDate(t)}${plan.shift !== 'frei' ? ' · ' + esc(SHIFTS[plan.shift]?.label) : ''}</div>
   <h1>${greet}${p.name ? ', ' + esc(p.name) : ''}</h1>
-  <p class="sub">${fmtDate(t)}${plan.shift !== 'frei' ? ' · ' + esc(SHIFTS[plan.shift]?.label) : ''}</p>
-  <div class="card accent">
+  <div class="hero">
     <div class="row">
-      <div class="ring" style="--p:${prog.pct}"><div>${prog.pct}%</div></div>
+      ${emblem(64)}
       <div class="grow">
-        <div class="quote">„${esc(L.quoteOfDay(t))}“</div>
-        <div class="small muted mt">${prog.done} von ${prog.total} Punkten heute erledigt</div>
+        <div class="kicker red">${esc(p.raceName || 'Wettkampf')}</div>
+        ${L.isYmd(p.raceDate) && dtr >= 0 ? `<div class="countdown">${dtr === 0 ? 'RACE DAY' : dtr + '<small> Tage</small>'}</div>` : '<div class="countdown"><small>Datum in den Einstellungen</small></div>'}
+        <div class="small muted">${esc(plan.phase.name)}</div>
       </div>
     </div>
-    ${L.isYmd(p.raceDate) && dtr >= 0 ? `<div class="row between mt"><span>🏁 ${esc(p.raceName)}</span><b>${dtr === 0 ? 'HEUTE!' : 'noch ' + dtr + ' Tage'}</b></div>
-    <div class="small muted">Phase: ${esc(plan.phase.name)}</div>` : ''}
+    <div class="rings">
+      ${ring(prog.pct, 'Heute', { size: 76 })}
+      ${ring(L.weekTraining(s, t).pct, 'Training Woche', { size: 76, color: 'var(--accent2)' })}
+      ${ring(L.nutritionPct(s, t), 'Ernährung', { size: 76, color: 'var(--good)' })}
+      ${ring(L.seasonProgress(s, t), 'Saison', { size: 76, color: '#f5f5f7' })}
+    </div>
+    <div class="quote">„${esc(L.quoteOfDay(t))}“</div>
+    <div class="small muted">${prog.done} von ${prog.total} Punkten heute erledigt</div>
   </div>
 
   <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
 
   <div class="card">
     <div class="row between"><h2>Erholung</h2><a class="small" href="#/wellbeing">Check-in →</a></div>
-    ${rd ? `<div class="row"><div class="big">${rd.score}</div><div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>`
+    ${rd ? `<div class="row">${ring(rd.score, '', { size: 64, color: rd.level === 'gruen' ? 'var(--good)' : rd.level === 'gelb' ? 'var(--warn)' : 'var(--bad)' })}<div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>`
       : `<p class="muted">Noch kein Check-in heute.</p><button class="block" data-act="go" data-to="wellbeing">Morgen-Check-in (30 Sek.)</button>`}
   </div>
 
@@ -191,7 +214,7 @@ views.heute = () => {
   <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
 
   <div class="card"><div class="row between"><h2>Ziele 2027</h2><a class="small" href="#/ziele">alle →</a></div>
-    ${s.goals.map((g) => { const gp = L.goalProgress(goalWithAuto(g)); return `<div class="macro"><div class="row between"><span>${esc(g.title)}</span><span class="muted">${gp} %</span></div>${bar(gp, 'good')}</div>`; }).join('') || '<p class="muted">Noch keine Ziele.</p>'}
+    ${s.goals.length ? `<div class="rings goals">${s.goals.map((g) => ring(L.goalProgress(goalWithAuto(g)), g.title, { size: 64, color: 'var(--good)' })).join('')}</div>` : '<p class="muted">Noch keine Ziele.</p>'}
   </div>`;
 };
 
@@ -240,7 +263,9 @@ views.sport = () => {
 function sportPlan() {
   const s = S(); const d = ui.sportDate; const plan = L.planForDate(s, d); const rd = L.readiness(s, d);
   const swapped = s.trainingSwaps?.[d];
-  return `<div class="card">${dayNav('sport', d)}
+  const wk = L.weekTraining(s, d); const c4 = L.trainingCompliance(s, today(), 28);
+  return `<div class="card"><div class="rings">${ring(wk.pct, 'Diese Woche', { size: 80, sub: `${Math.round(wk.done / 6) / 10} / ${Math.round(wk.planned / 6) / 10} h` })}${ring(c4.pct, 'Letzte 4 Wochen', { size: 80, color: 'var(--accent2)' })}${ring(L.seasonProgress(s, today()), 'Saison', { size: 80, color: '#f5f5f7' })}</div></div>
+  <div class="card">${dayNav('sport', d)}
     <div class="row wrap"><span class="pill blue">${esc(plan.phase.name)}</span>${plan.phase.wk ? `<span class="pill">noch ${plan.phase.wk} ${plan.phase.wk === 1 ? 'Woche' : 'Wochen'}</span>` : ''}${plan.shift !== 'frei' ? `<span class="pill warn">${esc(SHIFTS[plan.shift]?.label)}</span>` : ''}${swapped ? `<span class="pill">getauscht mit ${fmtShort(swapped)}</span>` : ''}</div>
     ${plan.note ? `<div class="banner">${esc(plan.note)}</div>` : ''}
     ${rd ? `<div class="banner ${rd.level === 'rot' ? 'warn' : ''}">Readiness ${rd.score}: ${esc(rd.text)}</div>` : ''}
@@ -339,6 +364,7 @@ function foodDiary() {
   const s = S(); const d = ui.foodDate; const tg = L.nutritionTargets(s, d); const entries = s.foodLog[d] || []; const fs = L.sumFood(entries);
   const planDay = s.mealPlan?.days?.find((x) => x.date === d);
   return `<div class="card">${dayNav('food', d)}
+    <div class="rings">${ring(pct(fs.kcal, tg.kcal), 'Kalorien', { size: 72, sub: fs.kcal + ' kcal' })}${ring(pct(fs.p, tg.protein), 'Protein', { size: 72, color: 'var(--good)', sub: fs.p + ' g' })}${ring(pct(fs.c, tg.carbs), 'Kohlenhydr.', { size: 72, color: 'var(--accent2)', sub: fs.c + ' g' })}${ring(L.longevityScore(s, d), 'Longevity', { size: 72, color: '#64d2ff' })}</div>
     <div class="small muted">Ziel heute: ${tg.kcal} kcal · ${tg.carbsPerKg} g KH/kg · Training ${tg.trainMin} min · Wasser ≈ ${n1(tg.water)} l</div>
     ${macroBars(tg, fs)}</div>
   <div class="card"><div class="row between"><h2>Mahlzeiten</h2></div>
@@ -427,8 +453,7 @@ views.ziele = () => {
   const s = S();
   return `<h1>Ziele 2027</h1><p class="sub">Ziele mit messbaren Schlüsselergebnissen. Automatisch verknüpfte Werte (🔗) aktualisieren sich selbst.</p>
   ${s.goals.map((g0) => { const g = goalWithAuto(g0); const gp = L.goalProgress(g); return `<div class="card">
-    <div class="row between"><h2 class="grow">${esc(g.title)}</h2><button class="ghost small" data-act="editGoal" data-id="${g.id}">Bearbeiten</button></div>
-    <div class="row between small muted"><span>${esc(AREAS[g.area] || '')}${g.deadline ? ' · bis ' + fmtShort(g.deadline) + g.deadline.slice(0, 4) : ''}</span><b>${gp} %</b></div>${bar(gp, 'good')}
+    <div class="row">${ring(gp, '', { size: 70, color: 'var(--good)' })}<div class="grow"><h2>${esc(g.title)}</h2><div class="small muted">${esc(AREAS[g.area] || '')}${g.deadline ? ' · bis ' + fmtShort(g.deadline) + g.deadline.slice(0, 4) : ''}</div></div><button class="ghost small" data-act="editGoal" data-id="${g.id}">Bearbeiten</button></div>
     <ul class="list mt">${g.krs.map((k) => `<li class="item"><div class="t"><div class="title">${k.auto ? '🔗 ' : ''}${esc(k.title)}</div><div class="small muted">${n1(k.current)} / ${n1(k.target)} ${esc(k.unit)}</div>${bar(pct(+k.current, +k.target))}</div>
       ${k.auto ? '' : `<button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="-1" aria-label="weniger">−</button><button class="secondary small" data-act="krStep" data-g="${g.id}" data-k="${k.id}" data-d="1" aria-label="mehr">+</button><button class="ghost small" data-act="krSet" data-g="${g.id}" data-k="${k.id}">✎</button>`}</li>`).join('')}</ul></div>`; }).join('')}
   <button class="block" data-act="editGoal" data-id="">+ Neues Ziel</button>
@@ -446,7 +471,7 @@ views.wellbeing = () => {
   const scale = (name, label, lo, hi) => `<div><label>${label} (1–5)</label><select name="${name}"><option value="">– 1 = ${lo}, 5 = ${hi}</option>${[1, 2, 3, 4, 5].map((x) => opt(x, x, w[name])).join('')}</select></div>`;
   return `<h1>Wellbeing</h1>
   <div class="card">${dayNav('wb', d)}
-    ${rd ? `<div class="row"><div class="big">${rd.score}</div><div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>` : '<p class="muted">Noch keine Werte für diesen Tag.</p>'}
+    ${rd ? `<div class="row">${ring(rd.score, '', { size: 84, color: rd.level === 'gruen' ? 'var(--good)' : rd.level === 'gelb' ? 'var(--warn)' : 'var(--bad)' })}<div class="grow"><span class="pill ${rd.level === 'gruen' ? 'good' : rd.level === 'gelb' ? 'warn' : 'bad'}">Readiness</span><div class="small">${esc(rd.text)}</div></div></div>` : '<p class="muted">Noch keine Werte für diesen Tag.</p>'}
   </div>
   <div class="card"><h2>Check-in</h2>
     <form data-form="wb"><div class="grid2">
@@ -484,7 +509,7 @@ views.habits = () => {
     <li><b>Nie zweimal auslassen:</b> Ein verpasster Tag ist normal, zwei sind der Anfang eines neuen Musters.</li>
     <li><b>Dienstwochen:</b> Eigene Mini-Version definieren (z. B. 5 min Mobility statt Training).</li></ul></div>
   <div class="card"><h2>Heute</h2><ul class="list">${s.habits.map((h) => { const d = (h.doneDates || []).includes(t); return `<li class="item ${d ? 'done' : ''}"><button class="check ${d ? 'on' : ''}" data-act="toggleHabit" data-id="${h.id}" data-date="${t}" aria-label="Erledigt">${d ? '✓' : ''}</button>
-    <div class="t"><div class="title">${esc(h.name)}</div><div class="small muted">🔥 ${L.habitStreak(h, t)} Tage · ${L.habitRate(h, t)} % (30 T.)${h.cue ? '<br>' + esc(h.cue) : ''}</div>
+    ${ring(L.habitRate(h, t), '', { size: 48, color: 'var(--good)' })}<div class="t"><div class="title">${esc(h.name)}</div><div class="small muted">🔥 ${L.habitStreak(h, t)} Tage · ${L.habitRate(h, t)} % der letzten 30 Tage${h.cue ? '<br>' + esc(h.cue) : ''}</div>
     <div class="row" style="gap:3px;margin-top:4px">${Array.from({ length: 14 }, (_, i) => { const dd = addDays(t, i - 13); return `<i style="width:12px;height:12px;border-radius:3px;background:${(h.doneDates || []).includes(dd) ? 'var(--good)' : 'var(--chip)'}" title="${dd}"></i>`; }).join('')}</div></div>
     <button class="ghost small" data-act="delHabit" data-id="${h.id}" aria-label="Löschen">✕</button></li>`; }).join('') || '<li class="muted">Noch keine Gewohnheiten.</li>'}</ul></div>
   <div class="card"><h2>Neue Gewohnheit</h2><form data-form="habit"><input name="name" placeholder="Was? (klein & konkret)" data-noautofocus="1"><label>Wenn-Dann-Auslöser</label><input name="cue" placeholder="Wenn …, dann …" data-noautofocus="1"><button class="block mt">Hinzufügen</button></form>
@@ -507,7 +532,7 @@ views.arbeit = () => {
     <li><b>Frühdienst:</b> Training nach dem Dienst als Ventil – Intensität vor 19 Uhr.</li></ul></div>
   <div class="card"><h2>Arbeits-Aufgaben (7 Tage)</h2><ul class="list">${upcoming.map(([x, d]) => taskItem(x, d)).join('') || '<li class="muted">Keine.</li>'}</ul><button class="secondary block mt" data-act="addTask" data-date="${t}" data-area="arbeit">+ Arbeits-Aufgabe</button></div>
   <div class="card"><h2>Fortbildungspunkte (CME)</h2>
-    <div class="row between"><span>${cmeSum} von ${s.work.cmeTarget} Punkten</span><span class="muted small">5-Jahres-Zeitraum ab ${fmtShort(s.work.cmeStart)}${s.work.cmeStart.slice(0, 4)}</span></div>${bar(pct(cmeSum, s.work.cmeTarget), 'good')}
+    <div class="row">${ring(pct(cmeSum, s.work.cmeTarget), '', { size: 76, color: 'var(--good)' })}<div class="grow"><b>${cmeSum} von ${s.work.cmeTarget} Punkten</b><div class="muted small">5-Jahres-Zeitraum ab ${fmtShort(s.work.cmeStart)}${s.work.cmeStart.slice(0, 4)}</div></div></div>
     <ul class="list mt">${s.work.cme.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).map((c) => `<li class="item"><div class="t"><div class="title">${esc(c.title)}</div><div class="small muted">${fmtShort(c.date)}${c.date.slice(0, 4)} · ${esc(c.points)} Punkte</div></div><button class="ghost small" data-act="delCme" data-id="${c.id}" aria-label="Löschen">✕</button></li>`).join('')}</ul>
     <form data-form="cme" class="mt"><input name="title" placeholder="Fortbildung (z. B. AO-Kurs, Kongress)" data-noautofocus="1"><div class="grid2"><div><label>Datum</label><input type="date" name="date" value="${t}"></div><div><label>Punkte</label><input name="points" inputmode="numeric" placeholder="z. B. 8"></div></div><button class="secondary block mt">Hinzufügen</button></form>
     <details class="mt"><summary class="small">Zeitraum & Ziel ändern</summary><form data-form="cmeSettings" class="grid2"><div><label>Start</label><input type="date" name="cmeStart" value="${s.work.cmeStart}"></div><div><label>Zielpunkte</label><input name="cmeTarget" inputmode="numeric" value="${s.work.cmeTarget}"></div><button class="secondary" style="grid-column:1/-1">Speichern</button></form></details></div>`;
@@ -520,7 +545,7 @@ views.business = () => {
   const score = (o) => Math.round((crit.reduce((a, [k]) => a + (+o[k] || 0), 0) / crit.length) * 10) / 10;
   const tasks = []; for (let i = 0; i < 7; i++) { const d = addDays(t, i); L.tasksForDate(s, d).filter((x) => x.area === 'business').forEach((x) => tasks.push([x, d])); }
   return `<h1>Business & Karriere</h1>
-  <div class="card"><div class="row between"><h2>Fokuszeit diese Woche</h2><b>${n1(wh)} / ${b.weeklyHoursGoal} h</b></div>${bar(pct(wh, b.weeklyHoursGoal), 'good')}
+  <div class="card"><div class="row">${ring(pct(wh, b.weeklyHoursGoal), '', { size: 76, color: 'var(--good)' })}<div class="grow"><h2>Fokuszeit diese Woche</h2><b>${n1(wh)} / ${b.weeklyHoursGoal} h</b></div></div>
     <div class="btnrow"><button class="secondary small" data-act="bizHours" data-h="0.5">+30 min</button><button class="secondary small" data-act="bizHours" data-h="1">+1 h</button><button class="secondary small" data-act="bizHours" data-h="2">+2 h</button><button class="ghost small" data-act="bizHours" data-h="-0.5">−30 min</button></div>
     <p class="small muted">Heute: ${n1(b.hours[t] || 0)} h. Tipp: 3–5 feste Blöcke à 60 min pro Woche schlagen „wenn Zeit ist“.</p></div>
   <div class="card"><h2>Ideen-Pipeline</h2><ul class="list">${b.ideas.map((i) => `<li class="item"><div class="t"><div class="title">${esc(i.title)}</div><div class="small muted">${i.problem ? 'Problem: ' + esc(i.problem) + '<br>' : ''}${i.next ? '➡️ Nächster Schritt: ' + esc(i.next) : ''}</div>
@@ -587,6 +612,9 @@ views.einstellungen = () => {
     <div class="btnrow"><button class="secondary" data-act="exportData">⬇︎ Backup exportieren</button><label class="btn secondary">⬆︎ Backup importieren<input type="file" accept=".json,application/json" class="hidden" data-change="importData"></label></div>
     <div class="btnrow"><button class="danger" data-act="wipe">Alle Daten löschen</button></div></div>
 
+  <div class="card"><h2>Demo</h2><p class="small">Die Demo zeigt die App mit 6 Wochen erfundener Beispieldaten. Sie hat einen eigenen Speicher, deine echten Daten bleiben unberührt.</p>
+    ${DEMO ? '<button class="secondary block" data-act="exitDemo">Demo beenden → meine Daten</button>' : '<button class="secondary block" data-act="openDemo">Demo ansehen</button>'}</div>
+
   <div class="card"><h2>Über die App</h2><div class="kv small"><span>Version</span><b>${L.APP_VERSION}</b><span>Speicher</span><b id="storageInfo">…</b></div>
     <p class="small"><a href="#/datenschutz">Datenschutz & Haftungsausschluss</a></p>
     <p class="small muted">Updates: Sag Claude, was du ändern willst – die neue Version wird veröffentlicht und die App lädt sie beim nächsten Öffnen mit Internet. Deine Daten bleiben dabei erhalten.</p></div>`;
@@ -622,7 +650,7 @@ export function render() {
 
 async function storageInfo() {
   const el = $('#storageInfo'); if (!el) return;
-  let txt = `${Math.round(((localStorage.getItem('lifeos.data.v1') || localStorage.getItem('lifeos.enc.v1') || '').length / 1024) * 10) / 10} KB`;
+  let txt = `${Math.round(((localStorage.getItem(KEY_PLAIN) || localStorage.getItem(KEY_ENC) || '').length / 1024) * 10) / 10} KB`;
   try { if (navigator.storage?.persisted) txt += (await navigator.storage.persisted()) ? ' · dauerhaft' : ' · Standard'; } catch { /* egal */ }
   el.textContent = txt;
 }
@@ -829,6 +857,9 @@ A.loadNews = async () => {
 };
 
 // Einstellungen
+A.openDemo = () => { location.href = './?demo=1#/heute'; };
+A.exitDemo = async () => { await save(true); location.href = './#/heute'; };
+A.resetDemo = () => { if (!confirm('Demo-Daten neu erzeugen?')) return; store.state = buildDemoState(); save(true).then(() => { toast('Demo neu geladen'); render(); }); };
 A.delKey = () => { S().settings.apiKey = ''; commit(); toast('Key entfernt'); };
 A.disableLock = async () => { if (!confirm('Sperre deaktivieren? Daten werden dann unverschlüsselt gespeichert.')) return; await disableLock(); toast('Sperre deaktiviert'); render(); };
 A.lockNow = async () => { await save(true); location.reload(); };
@@ -948,6 +979,7 @@ F.profile = (fd) => {
 };
 F.apikey = (fd, form) => { const k = val(fd, 'key'); if (!k) return; if (!/^sk-ant-/.test(k)) { toast('Das sieht nicht wie ein Claude-API-Key aus (beginnt mit sk-ant-).', 4000); return; } S().settings.apiKey = k; form.reset(); toast('Key gespeichert'); commit(); };
 F.lock = async (fd) => {
+  if (DEMO) { toast('Im Demo-Modus nicht verfügbar'); return; }
   const a = val(fd, 'p1'); const b = val(fd, 'p2');
   if (a.length < 6) { toast('Mindestens 6 Zeichen'); return; } if (a !== b) { toast('Codes stimmen nicht überein'); return; }
   await enableLock(a); toast('🔒 Verschlüsselung aktiv'); render();
@@ -1033,7 +1065,7 @@ function bindEvents() {
 }
 
 function shell() {
-  document.body.innerHTML = `<main id="main"></main>
+  document.body.innerHTML = `${DEMO ? '<div class="demobar"><b>DEMO</b><span>Beispieldaten</span><button data-act="resetDemo">Neu</button><button data-act="exitDemo">Beenden</button></div>' : ''}<main id="main"></main>
   <span id="offline" class="offline pill hidden">offline</span>
   <nav class="tabbar">${TABS.map(([k, l]) => `<a href="#/${k}" data-tab="${k}">${ICONS[k]}<span>${l}</span></a>`).join('')}</nav>`;
 }
@@ -1074,8 +1106,13 @@ function registerSW() {
 /* ---------- Start ---------- */
 bindEvents();
 registerSW();
+if (DEMO) document.documentElement.classList.add('is-demo');
 if (isEncrypted()) {
   lockScreen();
+} else if (DEMO) {
+  store.state = loadPlain();
+  if (!store.state || store.state.demoBase !== today()) { store.state = buildDemoState(); save(true); }
+  start();
 } else {
   store.state = loadPlain();
   if (!store.state) { newState(); L.seedState(store.state); save(true); setTimeout(() => toast('Willkommen! Fülle zuerst dein Profil in den Einstellungen aus.', 4500), 400); }

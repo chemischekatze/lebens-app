@@ -204,3 +204,22 @@ test('Fortschritt des Tages', () => {
   const t = L.tasksForDate(s, d)[0]; t.doneDates.push(d);
   assert.ok(L.dayProgress(s, d).done === p0.done + 1);
 });
+
+test('Demo-Daten sind vollständig und plausibel', async () => {
+  const { buildDemoState } = await import('../js/demo.js');
+  const d = L.today(); const s = buildDemoState(d);
+  assert.equal(s.demoBase, d);
+  assert.ok(Object.keys(s.trainingLog).length > 25);
+  assert.ok(Object.keys(s.wellbeing).length === 43);
+  assert.ok(s.foodLog[d].length >= 2);
+  assert.ok(s.mealPlan.days.length === 4 && s.mealPlan.days.every((x) => x.meals.length >= 3));
+  const wk = L.weekTraining(s, d); assert.ok(wk.pct >= 0 && wk.pct <= 100);
+  const c = L.trainingCompliance(s, d, 28); assert.ok(c.pct > 50 && c.pct <= 100, 'compliance ' + c.pct);
+  const n = L.nutritionPct(s, d); assert.ok(n > 0 && n <= 100);
+  assert.ok(L.readiness(s, d).score >= 60);
+  for (const g of s.goals) assert.ok(L.goalProgress(g) >= 0 && L.goalProgress(g) <= 100);
+  for (const t of s.tasks) assert.ok(L.isYmd(t.date), t.title);
+  assert.equal(L.weekday(s.tasks.find((t) => t.recur === 'weekly').date), 6);
+  // Demo ist deterministisch
+  assert.equal(JSON.stringify(buildDemoState(d).wellbeing), JSON.stringify(s.wellbeing));
+});
