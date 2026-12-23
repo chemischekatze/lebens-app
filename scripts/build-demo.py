@@ -17,6 +17,6 @@ assert 'data-demo-only="1"' in html
 m = json.loads((src / 'manifest.webmanifest').read_text(encoding='utf-8'))
 m.update(name='IronLife – Demo', short_name='IronLife', description='Demo: Ironman-Training, Ernährung, Wellbeing und Ziele für Ärztinnen und Ärzte im Schichtdienst.')
 (dst / 'manifest.webmanifest').write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding='utf-8')
-(dst / 'README.md').write_text('# IronLife – Demo\n\nVorschau der App mit erfundenen Beispieldaten: https://ironlife-app.github.io\n\nAlle Daten bleiben im Browser des Geräts, es gibt keinen Server.\n', encoding='utf-8')
+(dst / 'README.md').write_text('# IronLife – Demo\n\nVorschau der App mit erfundenen Beispieldaten: https://ironlife-app.github.io/ironlife/\n\nAlle Daten bleiben im Browser des Geräts, es gibt keinen Server.\n', encoding='utf-8')
 (dst / '.nojekyll').write_text('', encoding='utf-8')
 print('Demo gebaut in', dst)
