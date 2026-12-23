@@ -8,6 +8,8 @@ Private, offline-fähige Web-App (PWA) fürs iPhone: Heute · Kalender · Ironma
 3. App einmal mit Internet öffnen – danach funktioniert sie offline.
 
 ## Demo
+Öffentliche Demo ohne persönlichen Namen: https://ironlife-app.github.io/ironlife/ (Repo `ironlife-app/ironlife`, aktualisieren mit `python3 scripts/build-demo.py ../ironlife`, dann dort committen und pushen).
+
 Mit Beispieldaten ansehen: `…/lebens-app/?demo=1` (eigener Speicher, echte Daten bleiben unberührt; Daten werden täglich neu erzeugt).
 
 ## Veröffentlichen (GitHub Pages, kostenlos)

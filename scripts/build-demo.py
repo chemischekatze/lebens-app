@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Baut die reine Demo-Seite (öffnet direkt mit Beispieldaten) in einen Zielordner.
-Aufruf: python3 scripts/build-demo.py ../ironlife-app.github.io"""
+Aufruf: python3 scripts/build-demo.py ../ironlife  (Repo ironlife-app/ironlife → https://ironlife-app.github.io/ironlife/)"""
 import pathlib, shutil, sys, json
 
 src = pathlib.Path(__file__).resolve().parent.parent
