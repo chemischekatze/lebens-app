@@ -3,7 +3,9 @@
 import { defaultState, migrate } from './logic.js';
 
 // Demo-Modus (?demo in der Adresse): komplett getrennter Speicher, echte Daten bleiben unberührt.
-export const DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
+// Reine Demo-Seite (eigene Adresse): <html data-demo-only="1">
+export const DEMO_ONLY = typeof document !== 'undefined' && document.documentElement?.dataset?.demoOnly === '1';
+export const DEMO = DEMO_ONLY || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo'));
 export const KEY_PLAIN = DEMO ? 'lifeos.demo.v1' : 'lifeos.data.v1';
 export const KEY_ENC = DEMO ? 'lifeos.demo.enc.v1' : 'lifeos.enc.v1';
 const ITER = 310000;

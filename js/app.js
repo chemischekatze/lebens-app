@@ -1,4 +1,4 @@
-import { store, save, DEMO, KEY_PLAIN, KEY_ENC, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
+import { store, save, DEMO, DEMO_ONLY, KEY_PLAIN, KEY_ENC, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
 import * as L from './logic.js';
 import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS, FOOD_CHIPS, WORK_GOALS } from './data.js';
 import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
@@ -828,7 +828,7 @@ views.einstellungen = () => {
     <div class="btnrow"><button class="danger" data-act="wipe">Alle Daten löschen</button></div></div>
 
   <div class="card"><h2>Demo</h2><p class="small">Die Demo zeigt die App mit 6 Wochen erfundener Beispieldaten. Sie hat einen eigenen Speicher, deine echten Daten bleiben unberührt.</p>
-    ${DEMO ? '<button class="secondary block" data-act="exitDemo">Demo beenden → meine Daten</button>' : '<button class="secondary block" data-act="openDemo">Demo ansehen</button>'}</div>
+    ${DEMO_ONLY ? '<p class="small muted">Das ist eine reine Vorschau mit erfundenen Daten. Eingaben bleiben nur auf diesem Gerät.</p>' : DEMO ? '<button class="secondary block" data-act="exitDemo">Demo beenden → meine Daten</button>' : '<button class="secondary block" data-act="openDemo">Demo ansehen</button>'}</div>
 
   <div class="card"><h2>Über die App</h2><div class="kv small"><span>Version</span><b>${L.APP_VERSION}</b><span>Speicher</span><b id="storageInfo">…</b></div>
     <p class="small"><a href="#/datenschutz">Datenschutz & Haftungsausschluss</a></p>
@@ -859,7 +859,7 @@ export function render() {
   main().innerHTML = views[r]();
   const top = PARENT[r] || r;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === top));
-  document.title = (MORE.find((m) => m[0] === r)?.[2] || TABS.find((t) => t[0] === r)?.[1] || 'Heute') + ' · Lebens-App';
+  document.title = (MORE.find((m) => m[0] === r)?.[2] || TABS.find((t) => t[0] === r)?.[1] || 'Heute') + (DEMO_ONLY ? ' · IronLife' : ' · Lebens-App');
   window.scrollTo(0, same ? y : 0);
   if (r === 'einstellungen') storageInfo();
 }
@@ -1316,7 +1316,7 @@ function bindEvents() {
 }
 
 function shell() {
-  document.body.innerHTML = `${DEMO ? '<div class="demobar"><b>DEMO</b><span>Beispieldaten</span><button data-act="resetDemo">Neu</button><button data-act="exitDemo">Beenden</button></div>' : ''}<main id="main"></main>
+  document.body.innerHTML = `${DEMO ? '<div class="demobar"><b>DEMO</b><span>Beispieldaten</span><button data-act="resetDemo">Neu</button>' + (DEMO_ONLY ? '' : '<button data-act="exitDemo">Beenden</button>') + '</div>' : ''}<main id="main"></main>
   <span id="offline" class="offline pill hidden">offline</span>
   <nav class="tabbar">${TABS.map(([k, l]) => `<a href="#/${k}" data-tab="${k}">${ICONS[k]}<span>${l}</span></a>`).join('')}</nav>`;
 }
