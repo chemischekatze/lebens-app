@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.5.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -820,4 +820,54 @@ export function achievements(state, date = today()) {
     ['🚀', 'VO2max 50+', 'VO2max von 50 oder mehr', vo2 >= 50],
   ];
   return list.map(([icon, title, desc, done]) => ({ icon, title, desc, done: !!done }));
+}
+
+/* ---------- Erkenntnisse aus den eigenen Daten ---------- */
+// Vergleicht Gruppen von Tagen; zeigt nur Aussagen mit genug Datenpunkten (Zusammenhang, keine Kausalität)
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+function dayCompletion(state, d) {
+  const plan = planForDate(state, d).sessions.filter((x) => !['rest', 'mob'].includes(x.sport)); if (!plan.length) return null;
+  const log = state.trainingLog[d] || {}; const all = planForDate(state, d).sessions;
+  let pl = 0, dn = 0; all.forEach((x, i) => { if (['rest', 'mob'].includes(x.sport)) return; pl++; if (log[i]?.done) dn++; });
+  return pl ? dn / pl : null;
+}
+export function insights(state, date = today(), days = 90) {
+  const out = []; const wb = state.wellbeing || {};
+  const ds = Array.from({ length: days }, (_, i) => addDays(date, -i)).reverse();
+  const after = (d) => state.shifts?.[addDays(d, -1)];
+  const isNightAfter = (d) => ['nacht', '24h'].includes(after(d));
+  const pctDiff = (a, b) => Math.round(((a - b) / b) * 100);
+  const MIN = 4;
+  // 1) HRV nach Nacht-/24-h-Dienst
+  const hN = ds.filter((d) => isNightAfter(d) && wb[d]?.hrv).map((d) => +wb[d].hrv);
+  const hO = ds.filter((d) => !isNightAfter(d) && wb[d]?.hrv).map((d) => +wb[d].hrv);
+  if (hN.length >= MIN && hO.length >= MIN) { const p = pctDiff(mean(hN), mean(hO)); if (Math.abs(p) >= 5) out.push({ icon: '🌙', key: 'hrvNight', title: `HRV nach Nachtdiensten ${p < 0 ? p : '+' + p} %`, text: `Am Tag nach Nacht- oder 24-h-Diensten liegt deine HRV im Schnitt bei ${Math.round(mean(hN))} statt ${Math.round(mean(hO))} ms (${hN.length} Dienste). Plane danach Ruhe oder nur lockere Einheiten.`, n: hN.length, strength: Math.abs(p) }); }
+  // 2) Schlaf ≥ 7 h und Trainingsumsetzung
+  const cG = [], cB = [];
+  ds.forEach((d) => { const s = +wb[d]?.sleepH; const c = dayCompletion(state, d); if (!s || c === null) return; (s >= 7 ? cG : cB).push(c); });
+  if (cG.length >= MIN && cB.length >= MIN) { const a = Math.round(mean(cG) * 100), b = Math.round(mean(cB) * 100); if (Math.abs(a - b) >= 5) out.push({ icon: '😴', key: 'sleepTrain', title: `Mit ≥ 7 h Schlaf: ${a} % statt ${b} %`, text: `An Tagen nach mindestens 7 Stunden Schlaf schaffst du ${a} % deiner geplanten Einheiten, nach kürzeren Nächten ${b} %. Schlaf ist dein stärkster Trainingshebel.`, n: cG.length + cB.length, strength: Math.abs(a - b) }); }
+  // 3) Ruhepuls nach Diensten
+  const rN = ds.filter((d) => isNightAfter(d) && wb[d]?.rhr).map((d) => +wb[d].rhr);
+  const rO = ds.filter((d) => !isNightAfter(d) && wb[d]?.rhr).map((d) => +wb[d].rhr);
+  if (rN.length >= MIN && rO.length >= MIN) { const dv = Math.round(mean(rN) - mean(rO)); if (dv >= 2) out.push({ icon: '❤️', key: 'rhrNight', title: `Ruhepuls +${dv} bpm nach Nachtdiensten`, text: `Ein erhöhter Ruhepuls zeigt, dass sich dein Körper noch erholt. Nach Diensten lieber Zone 1 oder Mobility statt Intervallen.`, n: rN.length, strength: dv * 3 }); }
+  // 4) HRV-Trend 14 Tage
+  const h14 = ds.slice(-14).map((d) => +wb[d]?.hrv).filter(Boolean), hP = ds.slice(-28, -14).map((d) => +wb[d]?.hrv).filter(Boolean);
+  if (h14.length >= 7 && hP.length >= 7) { const p = pctDiff(mean(h14), mean(hP)); if (Math.abs(p) >= 3) out.push({ icon: p > 0 ? '📈' : '📉', key: 'hrvTrend', title: `HRV-Trend ${p > 0 ? '+' : ''}${p} % in 2 Wochen`, text: p > 0 ? `Deine HRV steigt (${Math.round(mean(hP))} → ${Math.round(mean(h14))} ms) – ein Zeichen, dass du das Training gut verarbeitest.` : `Deine HRV sinkt (${Math.round(mean(hP))} → ${Math.round(mean(h14))} ms). Achte auf Schlaf, Stress und eine Entlastungswoche.`, n: h14.length, strength: Math.abs(p) * 2 }); }
+  // 5) Bester Trainingstag
+  const byWd = Array.from({ length: 7 }, () => []);
+  ds.forEach((d) => { const c = dayCompletion(state, d); if (c !== null) byWd[weekday(d)].push(c); });
+  const wdNames = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+  const rates = byWd.map((a, i) => [a.length >= 4 ? mean(a) : null, i]).filter((x) => x[0] !== null).sort((a, b) => b[0] - a[0]);
+  if (rates.length >= 3 && rates[0][0] - rates[rates.length - 1][0] >= 0.15) out.push({ icon: '💪', key: 'bestDay', title: `${wdNames[rates[0][1]]} ist dein stärkster Tag`, text: `${wdNames[rates[0][1]]}s erledigst du ${Math.round(rates[0][0] * 100)} % deiner Einheiten, ${wdNames[rates[rates.length - 1][1]]}s nur ${Math.round(rates[rates.length - 1][0] * 100)} %. Lege Schlüsseleinheiten auf starke Tage.`, n: rates.length, strength: Math.round((rates[0][0] - rates[rates.length - 1][0]) * 60) });
+  // 6) Schritte im Dienst vs. frei
+  const sT = ds.filter((d) => ['tag', 'frueh', 'spaet'].includes(state.shifts?.[d]) && wb[d]?.steps).map((d) => +wb[d].steps);
+  const sF = ds.filter((d) => !state.shifts?.[d] && wb[d]?.steps).map((d) => +wb[d].steps);
+  if (sT.length >= MIN && sF.length >= MIN) { const p = pctDiff(mean(sT), mean(sF)); if (Math.abs(p) >= 10) out.push({ icon: '👟', key: 'steps', title: `Im Dienst ${p > 0 ? '+' : ''}${p} % Schritte`, text: `An Diensttagen gehst du im Schnitt ${Math.round(mean(sT)).toLocaleString('de-DE')} Schritte, an freien Tagen ${Math.round(mean(sF)).toLocaleString('de-DE')}. ${p > 0 ? 'Die Klinik zählt als Alltagsbewegung – an freien Tagen bewusst spazieren gehen.' : ''}`.trim(), n: sT.length, strength: Math.min(30, Math.abs(p) / 2) }); }
+  // 7) VO2max-Entwicklung
+  const v = ds.map((d) => +wb[d]?.vo2max).filter(Boolean);
+  if (v.length >= 10) { const dv = Math.round((v[v.length - 1] - v[0]) * 10) / 10; if (Math.abs(dv) >= 0.5) out.push({ icon: '🚀', key: 'vo2', title: `VO2max ${dv > 0 ? '+' : ''}${String(dv).replace('.', ',')} in ${days} Tagen`, text: `Von ${String(v[0]).replace('.', ',')} auf ${String(v[v.length - 1]).replace('.', ',')}. Laut Prognose entspricht das ${dv > 0 ? 'einem etwa ' + Math.round(Math.abs((predictRunSec(v[0], 42195) - predictRunSec(v[v.length - 1], 42195)) / 60)) + ' Minuten schnelleren' : 'einem langsameren'} Marathon.`, n: v.length, strength: Math.abs(dv) * 12 }); }
+  // 8) Protein-Ziel
+  const fd = ds.filter((d) => (state.foodLog?.[d] || []).length && d !== date);
+  if (fd.length >= 7) { const hit = fd.filter((d) => sumFood(state.foodLog[d]).p >= nutritionTargets(state, d).protein * 0.9).length; const r = Math.round((hit / fd.length) * 100); out.push({ icon: '🥚', key: 'protein', title: `Protein-Ziel an ${r} % der Tage`, text: r >= 70 ? `Stark: An ${hit} von ${fd.length} erfassten Tagen ≥ 90 % deines Proteinziels – wichtig für Regeneration und Muskelerhalt.` : `Nur an ${hit} von ${fd.length} Tagen erreicht. Einfacher Hebel: 30 g Protein zum Frühstück (Skyr, Eier, Quark).`, n: fd.length, strength: r >= 70 ? 10 : 18 }); }
+  return out.sort((a, b) => b.strength - a.strength);
 }

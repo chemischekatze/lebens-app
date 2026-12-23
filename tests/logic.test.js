@@ -273,3 +273,12 @@ test('Business-Startziel wird zum Arbeitsziel, Vorlieben und Erfolge', async () 
   const { buildDemoState } = await import('../js/demo.js');
   const a = L.achievements(buildDemoState(L.today())); assert.ok(a.length >= 12 && a.some((x) => x.done) && a.some((x) => !x.done));
 });
+
+test('Erkenntnisse aus Demo-Daten', async () => {
+  const { buildDemoState } = await import('../js/demo.js');
+  const d = L.today(); const ins = L.insights(buildDemoState(d), d);
+  assert.ok(ins.length >= 4, 'nur ' + ins.length);
+  assert.ok(ins.some((x) => x.key === 'hrvNight' && /-\d+ %/.test(x.title)));
+  for (const x of ins) assert.ok(x.icon && x.title && x.text && !/NaN|undefined/.test(x.title + x.text), x.title);
+  assert.equal(L.insights(L.seedState(L.defaultState()), d).length, 0);
+});

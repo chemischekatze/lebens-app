@@ -59,7 +59,7 @@ export function buildDemoState(base = L.today()) {
     plan.forEach((x, idx) => {
       if (x.sport === 'rest') return;
       if (i === 0 && idx > 0) return;
-      const p = x.key ? 0.94 : x.sport === 'mob' ? 0.5 : 0.84;
+      const sl = s.wellbeing[d]?.sleepH; const p = (x.key ? 0.94 : x.sport === 'mob' ? 0.5 : 0.84) * (sl && sl < 7 ? 0.72 : 1);
       if (rnd() < p) log[idx] = { done: true, min: Math.max(10, Math.round(x.min * (0.9 + rnd() * 0.2))), rpe: x.key ? 6 + Math.round(rnd() * 2) : 3 + Math.round(rnd() * 2) };
     });
     if (Object.keys(log).length) s.trainingLog[d] = log;

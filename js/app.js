@@ -146,9 +146,9 @@ const TABS = [['heute', 'Heute'], ['kalender', 'Kalender'], ['sport', 'Sport'], 
 const MORE = [
   ['ziele', '🎯', 'Ziele 2027'], ['wellbeing', '💚', 'Wellbeing'], ['habits', '🔁', 'Gewohnheiten'],
   ['arbeit', '🩺', 'Arbeit'], ['business', '🚀', 'Business'], ['news', '📰', 'News'],
-  ['einkauf', '🛒', 'Einkaufsliste'], ['einstellungen', '⚙️', 'Einstellungen'], ['datenschutz', '🔒', 'Datenschutz'],
+  ['bericht', '📄', 'Bericht (PDF)'], ['einkauf', '🛒', 'Einkaufsliste'], ['einstellungen', '⚙️', 'Einstellungen'], ['datenschutz', '🔒', 'Datenschutz'],
 ];
-const PARENT = { ziele: 'mehr', wellbeing: 'mehr', habits: 'mehr', arbeit: 'mehr', business: 'mehr', news: 'mehr', einkauf: 'essen', einstellungen: 'mehr', datenschutz: 'mehr' };
+const PARENT = { ziele: 'mehr', wellbeing: 'mehr', habits: 'mehr', arbeit: 'mehr', business: 'mehr', news: 'mehr', einkauf: 'essen', einstellungen: 'mehr', datenschutz: 'mehr', bericht: 'mehr' };
 
 /* ---------- Gemeinsame Bausteine ---------- */
 function taskItem(t, date) {
@@ -244,6 +244,7 @@ views.heute = () => {
   </div>
 
   ${weatherCard(s, plan)}
+  ${insightOfDay(s, t)}
   <div class="card"><div class="row between"><b>Dienst heute</b><div style="width:55%">${shiftSelect(t)}</div></div></div>
 
   <div class="card">
@@ -687,6 +688,8 @@ views.wellbeing = () => {
       ${field('steps', 'Schritte', 'optional', 'numeric')}${w.stressGarmin != null ? `<div><label>Garmin-Stress</label><input value="${esc(w.stressGarmin)}" disabled></div>` : '<div></div>'}
     </div><button class="block mt">Speichern</button></form></div>
   <div class="card"><h2>Empfehlungen</h2>${recs.map((r) => `<div class="rec ${r.lvl}">${esc(r.txt)}</div>`).join('')}</div>
+  ${insightsCard(s)}
+  <button class="secondary block" data-act="go" data-to="bericht">📄 Gesundheitsbericht (PDF)</button>
   ${healthDashboard(s)}
   <div class="card"${s.demoGarmin ? ' hidden' : ''}><h2>Garmin-Daten übernehmen</h2>
     <p class="small">Garmin erlaubt den automatischen Datenabruf nur für zugelassene Firmen über ein Partnerprogramm mit eigenem Server. Damit deine Daten privat auf deinem iPhone bleiben, gibt es drei Wege:</p>
@@ -848,6 +851,74 @@ views.datenschutz = () => `<h1>Datenschutz</h1>
   <li>Bei rein persönlicher Nutzung fällt die Verarbeitung unter die Haushaltsausnahme (Art. 2 Abs. 2 lit. c DSGVO). Wenn du die App veröffentlichst oder anderen anbietest, brauchst du ein Impressum (§ 5 DDG) und eine vollständige Datenschutzerklärung.</li></ul></div>
   <div class="card small"><h2>Haftungsausschluss</h2><p>Trainingspläne, Kalorien- und Nährwertangaben, KI-Schätzungen und Empfehlungen sind allgemeine Richtwerte und ersetzen keine ärztliche, sportmedizinische oder ernährungsmedizinische Beratung. Vor Beginn eines Ironman-Trainings wird eine sportmedizinische Untersuchung (inkl. EKG, ggf. Belastungs-EKG/Echo) empfohlen. Bei Brustschmerz, Herzstolpern, Schwindel oder Atemnot unter Belastung: Training abbrechen und ärztlich abklären lassen.</p></div>`;
 
+
+/* ---------- Erkenntnisse & Bericht ---------- */
+function insightsCard(s, max = 8) {
+  const ins = L.insights(s).slice(0, max);
+  if (!ins.length) return '<div class="card"><h2>💡 Erkenntnisse</h2><p class="small muted">Nach 2–3 Wochen mit Check-ins, Training und Diensten findet die App hier Muster in deinen Daten, zum Beispiel wie Nachtdienste deine HRV beeinflussen.</p></div>';
+  return `<div class="card insights"><div class="row between"><h2 style="margin:0">💡 Erkenntnisse</h2><span class="small muted">letzte 90 Tage</span></div>
+    ${ins.map((x) => `<div class="ins"><span class="insicon">${x.icon}</span><div><b>${esc(x.title)}</b><div class="small">${esc(x.text)}</div></div></div>`).join('')}
+    <p class="small muted">Zusammenhänge aus deinen eigenen Daten, keine Ursache-Wirkungs-Beweise.</p></div>`;
+}
+function insightOfDay(s, t) {
+  const ins = L.insights(s, t); if (!ins.length) return '';
+  const x = ins[(new Date(t).getDate()) % ins.length];
+  return `<div class="card insights"><div class="row between"><b>💡 Erkenntnis</b><a class="small" href="#/wellbeing">alle →</a></div><div class="ins"><span class="insicon">${x.icon}</span><div><b>${esc(x.title)}</b><div class="small">${esc(x.text)}</div></div></div></div>`;
+}
+
+views.bericht = () => {
+  const s = S(); const t = today(); const p = s.profile; const N = 90;
+  const dates = Array.from({ length: N }, (_, i) => addDays(t, i - N + 1));
+  const get = (f) => dates.map((d) => { const v = s.wellbeing[d]?.[f]; return v === undefined || v === null || v === '' ? null : +v; });
+  const avg = (a) => { const x = a.filter((v) => v !== null); return x.length ? x.reduce((q, r) => q + r, 0) / x.length : null; };
+  const f1 = (v) => (v === null ? '–' : n1(Math.round(v * 10) / 10)); const f0 = (v) => (v === null ? '–' : Math.round(v).toLocaleString('de-DE'));
+  const row = (label, f, unit, fmt = f1, lower = false) => { const a = get(f); const all = avg(a), rec = avg(a.slice(-14)), first = avg(a.slice(0, 14)); if (all === null) return ''; const d = rec !== null && first !== null ? rec - first : null; const good = d === null || Math.abs(d) < 1e-9 ? '' : (lower ? d < 0 : d > 0) ? 'up' : 'down';
+    return `<tr><td>${label}</td><td>${fmt(all)} ${unit}</td><td>${fmt(rec)} ${unit}</td><td class="${good}">${d === null ? '–' : (d > 0 ? '+' : '') + fmt(d)}</td></tr>`; };
+  const vb = L.volumeBySport(s, t, 12); const tot = vb.reduce((a, w) => ({ swim: a.swim + w.swim, bike: a.bike + w.bike, run: a.run + w.run, strength: a.strength + w.strength }), { swim: 0, bike: 0, run: 0, strength: 0 });
+  const ls = L.loadSeries(s, t, N); const now = ls[ls.length - 1]; const c4 = L.trainingCompliance(s, t, 28);
+  const vo2 = L.currentVo2(s, t); const im = L.ironmanEstimate(s, t); const base = L.hrvBaseline(s, t);
+  const fdays = dates.filter((d) => (s.foodLog[d] || []).length && d !== t); const fsum = fdays.map((d) => L.sumFood(s.foodLog[d]));
+  const fav = (k) => (fsum.length ? Math.round(fsum.reduce((a, x) => a + x[k], 0) / fsum.length) : null);
+  const lonDays = dates.filter((d) => L.longevityScore(s, d) >= 80).length; const dtr = L.isYmd(p.raceDate) ? L.daysBetween(t, p.raceDate) : null;
+  return `<div class="noprint row between"><a href="#/mehr" class="small">‹ Zurück</a><button data-act="printReport">📄 Als PDF speichern</button></div>
+  <p class="noprint small muted">iPhone: Im Druckmenü oben auf das Teilen-Symbol tippen → „In Dateien sichern“ oder direkt per Mail senden.</p>
+  <div class="report">
+    <div class="rhead"><div>${emblem(54)}</div><div class="grow"><div class="rkick">Gesundheits- &amp; Leistungsbericht</div><h1>${esc(p.name || 'Mein Bericht')}</h1>
+      <div class="small">Zeitraum ${fmtShort(dates[0])}${dates[0].slice(0, 4)} – ${fmtShort(t)}${t.slice(0, 4)} · erstellt am ${fmtShort(t)}${t.slice(0, 4)}</div>
+      <div class="small">Ziel: ${esc(p.raceName)}${dtr !== null && dtr >= 0 ? ` · ${fmtShort(p.raceDate)}${p.raceDate.slice(0, 4)} · noch ${dtr} Tage` : ''}</div></div></div>
+    <div class="rkpis"><div><b>${vo2 ? n1(vo2) : '–'}</b><span>VO2max</span></div><div><b>${f0(avg(get('hrv').slice(-7)))}</b><span>HRV 7 T. (ms)</span></div><div><b>${f0(avg(get('rhr').slice(-7)))}</b><span>Ruhepuls 7 T.</span></div><div><b>${n1(Math.round((tot.swim + tot.bike + tot.run + tot.strength) * 10) / 10)} h</b><span>Training 12 Wo.</span></div></div>
+    <h2>1. Vitalwerte & Erholung</h2>
+    <table class="rtable"><thead><tr><th>Wert</th><th>Ø 90 Tage</th><th>Ø 14 Tage</th><th>Trend*</th></tr></thead><tbody>
+      ${row('Schlafdauer', 'sleepH', 'h')}${row('Schlaf-Score', 'sleepScore', '', f0)}${row('HRV (Nacht)', 'hrv', 'ms', f0)}${row('Ruhepuls', 'rhr', 'bpm', f0, true)}${row('Body Battery', 'bodyBattery', '', f0)}${row('Training Readiness', 'trainingReadiness', '', f0)}${row('Stress (Garmin)', 'stressGarmin', '', f0, true)}${row('Schritte', 'steps', '', f0)}${row('Gewicht', 'weight', 'kg', f1, true)}${row('VO2max', 'vo2max', '', f1)}${row('SpO2', 'spo2', '%', f0)}
+    </tbody></table><p class="rnote">* Ø der letzten 14 Tage minus Ø der ersten 14 Tage im Zeitraum. ${base ? `HRV-Basisbereich: ${base.lo}–${base.hi} ms.` : ''}</p>
+    <div class="rgrid"><div><h3>HRV (ms)</h3>${chart(dates, [{ v: get('hrv'), color: '#1f9d55', fill: true }, { v: L.rolling(get('hrv'), 7), color: '#333', dash: true, w: 1.4 }], { band: base || undefined, h: 120 })}</div>
+      <div><h3>Ruhepuls (bpm)</h3>${chart(dates, get('rhr'), { color: '#d70015', h: 120 })}</div>
+      <div><h3>Schlaf (h)</h3>${chart(dates, get('sleepH'), { type: 'bar', color: '#5e5ce6', h: 120, min: 0 })}</div>
+      <div><h3>VO2max</h3>${chart(dates, get('vo2max'), { color: '#c93400', h: 120 })}</div></div>
+    <h2>2. Training</h2>
+    <table class="rtable"><tbody>
+      <tr><td>Umfang 12 Wochen</td><td colspan="3">Schwimmen ${n1(Math.round(tot.swim * 10) / 10)} h · Rad ${n1(Math.round(tot.bike * 10) / 10)} h · Laufen ${n1(Math.round(tot.run * 10) / 10)} h · Kraft ${n1(Math.round(tot.strength * 10) / 10)} h</td></tr>
+      <tr><td>Planumsetzung 4 Wochen</td><td colspan="3">${c4.pct} % (${Math.round(c4.done / 60)} von ${Math.round(c4.planned / 60)} h)</td></tr>
+      <tr><td>Fitness / Ermüdung / Form</td><td colspan="3">${Math.round(now.ctl)} / ${Math.round(now.atl)} / ${now.tsb > 0 ? '+' : ''}${Math.round(now.tsb)} (Session-RPE-Modell)</td></tr>
+      ${vo2 ? `<tr><td>Laufprognosen</td><td colspan="3">${L.racePredictions(vo2).map((x) => `${x.name} ${L.fmtDur(x.sec)}`).join(' · ')}</td></tr>` : ''}
+      ${im.total ? `<tr><td>Ironman-Prognose</td><td colspan="3"><b>${L.fmtDur(im.total)}</b> (Schwimmen ${L.fmtDur(im.swim)} · Rad ${L.fmtDur(im.bike)} · Laufen ${L.fmtDur(im.run)} · Wechsel ${L.fmtDur(im.trans)})</td></tr>` : ''}
+    </tbody></table>
+    <h3>Wochenumfang nach Sportart (h)</h3>${stackChart(vb.map((w) => fmtShort(w.ws).slice(0, 6)), vb.map((w) => [w.swim, w.bike, w.run, w.strength]), ['#32ade6', '#ff9500', '#ff3b30', '#8e8e93'], { h: 130 })}${legend([['#32ade6', 'Schwimmen'], ['#ff9500', 'Rad'], ['#ff3b30', 'Laufen'], ['#8e8e93', 'Kraft']])}
+    <h2>3. Ernährung</h2>
+    <table class="rtable"><tbody>
+      <tr><td>Erfasste Tage</td><td colspan="3">${fdays.length} von ${N}</td></tr>
+      ${fsum.length ? `<tr><td>Ø pro Tag</td><td colspan="3">${fav('kcal').toLocaleString('de-DE')} kcal · ${fav('p')} g Protein · ${fav('c')} g KH · ${fav('f')} g Fett · ${fav('fib')} g Ballaststoffe</td></tr>` : ''}
+      <tr><td>Longevity-Tage (≥ 80 %)</td><td colspan="3">${lonDays}</td></tr>
+      ${L.prefList(p.likes).length || L.prefList(p.exclude).length ? `<tr><td>Vorlieben</td><td colspan="3">❤️ ${esc(L.prefList(p.likes).join(', ') || '–')} · 🚫 ${esc(L.prefList(p.exclude).join(', ') || '–')}</td></tr>` : ''}
+    </tbody></table>
+    <h2>4. Ziele</h2>
+    <table class="rtable"><tbody>${s.goals.map((g0) => { const g = goalWithAuto(g0); return `<tr><td>${esc(g.title)}</td><td colspan="2">${g.krs.map((k) => `${esc(k.title)}: ${n1(k.current)}/${n1(k.target)}`).join(' · ')}</td><td><b>${L.goalProgress(g)} %</b></td></tr>`; }).join('')}</tbody></table>
+    <h2>5. Erkenntnisse</h2>
+    ${L.insights(s, t).map((x) => `<div class="ins"><span class="insicon">${x.icon}</span><div><b>${esc(x.title)}</b><div class="small">${esc(x.text)}</div></div></div>`).join('') || '<p class="small">Noch zu wenige Daten.</p>'}
+    <p class="rnote">Datenquelle: eigene Eingaben${Object.values(s.wellbeing).some((w) => w.src === 'garmin' || w.src === 'import') ? ' und importierte Garmin-Werte' : ''}. Prognosen sind Modellrechnungen. Dieser Bericht ersetzt keine ärztliche oder sportmedizinische Untersuchung.${DEMO ? ' <b>Demo mit erfundenen Beispieldaten.</b>' : ''}</p>
+  </div>`;
+};
+
 /* ---------- Render & Router ---------- */
 function route() { return (location.hash.replace(/^#\/?/, '') || 'heute').split('?')[0]; }
 
@@ -901,6 +972,7 @@ A.addWorkGoal = (el) => {
   toast('Ziel angelegt'); commit();
 };
 A.water = (el) => { const s = S(); const t = today(); const n = +el.dataset.n; s.water[t] = (s.water[t] || 0) === n ? n - 1 : n; commit(); };
+A.printReport = () => { try { window.print(); } catch { toast('Drucken wird hier nicht unterstützt'); } };
 A.goStats = () => { ui.sportSeg = 'stats'; location.hash = '#/sport'; render(); };
 A.planerGo = () => { ui.foodSeg = 'planer'; location.hash = '#/essen'; };
 A.toggleTask = (el) => {
