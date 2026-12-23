@@ -1,21 +1,16 @@
 {
  "v": 1,
- "stand": "2026-12-22T14:24:28.154Z",
+ "stand": "2026-12-23T04:43:25.129Z",
  "quellen": [
   {
    "name": "Arbeitsagentur",
    "ok": true,
-   "anzahl": 101
+   "anzahl": 100
   },
   {
    "name": "StepStone",
    "ok": true,
-   "anzahl": 18
-  },
-  {
-   "name": "Ärzteblatt",
-   "ok": true,
-   "anzahl": 1
+   "anzahl": 26
   },
   {
    "name": "join.com",
@@ -23,17 +18,17 @@
    "anzahl": 1
   },
   {
-   "name": "Syneos Health Karriere",
-   "ok": false,
-   "anzahl": 0
+   "name": "Ärzteblatt",
+   "ok": true,
+   "anzahl": 1
   },
   {
-   "name": "Himalayas / DailyRemote",
-   "ok": false,
-   "anzahl": 0
+   "name": "AMBOSS Karriere",
+   "ok": true,
+   "anzahl": 2
   },
   {
-   "name": "GeraClinic",
+   "name": "ZipRecruiter",
    "ok": false,
    "anzahl": 0
   }
@@ -56,7 +51,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Science Liaison Manager (m/w/d)",
@@ -75,7 +70,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "MSL Onkologie (m/w/d) - Breast Cancer Aschaffenburg, Heilbronn, Stuttgart, Ulm, Augsburg, Freiburg",
@@ -94,7 +89,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Advisor (m/w/d)",
@@ -113,7 +108,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Advisor (m/w/d)",
@@ -132,26 +127,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Senior Global Medical Advisor Pipeline, Lead Gastroenterology (m/w/d)",
-   "firma": "Boehringer Ingelheim Pharma GmbH & Co. KG",
-   "ort": "Ingelheim am Rhein",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1004173575-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-17",
-   "volltext": "responsibilities\n- Develop and implement global medical and evidence strategies for Gastroenterology and Inflammation, ensuring scientific leadership and portfolio alignment.\n- Lead cross-functional teams in designing robust medical affairs strategies and advancing product profiles and evidence plans from early development through lifecycle management.\n- Drive integrated insights generation, gap analysis and evidence generation planning by leveraging pre-clinical, clinical, real-world data, advanced analytics, and AI to deliver impactful evidence packages.\n- Establish and execute COA/PRO strategies early to produce patient-relevant evidence that supports regulatory approval, market access, asset differentiation, and cross-functional alignment.\n- Collaborate closely with pipeline teams to create compelling medical narratives and medical affairs plans aligned with global strategies.\n- Lead publication planning, data dissemination, and execution of critical medical activities such as clinical trials and external collaborations.\n- Chair and actively participate in global medical teams and cross-functional leadership groups, offering expert medical guidance.\n- Provide medical and scientific expertise for educational programs, symposia, and communication campaigns.\n- Engage proactively with external stakeholders, including health authorities, expert groups, patient organizations, and",
-   "rolle": "Medical Affairs",
-   "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Advisor / Clinical Affairs Manager (m/w/d)?Anästhesiologie & Intensivmedizin",
@@ -170,26 +146,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Pathologist (all genders) Clinical Development",
-   "firma": "Merck KGaA",
-   "ort": "Darmstadt",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12649-1598263-2-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-10-14",
-   "volltext": "Your role:\nyou will be the expert voice that shapes how they are developed, validated, and applied in clinical programs. As a Pathologist in Clinical Development within the Clinical Biomarkers & Technology team, you will drive the design and implementation of innovative tissue-based patient selection and stratification strategies, directly influencing the success of clinical trials and the advancement of personalized therapies.\nYou will lead the development of novel scoring approaches and experimental study designs that improve the efficiency and accuracy of patient selection.\nDrawing on your deep expertise, you will provide authoritative pathology guidance across pre-clinical activities, Companion Diagnostics (CDx) development, and interactions with diagnostic partners and Contract Research Organizations (CROs). You will coordinate and cultivate external pathology networks and academic partnerships, contributing both strategic and tactical direction to tissue-based biomarker analysis.\nWorking in close collaboration with the digital pathology team, you will guide the implementation of cutting-edge solutions within translational and clinical development programs. You will review and critically analyze relevant scientific literature and internal and external study data, translating insights into actionable recommendations for the broader biomarker development team. In this role,",
-   "rolle": "Klinische Forschung",
-   "facharzt": "pflicht",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Manager Medical Affairs Education (w/m/d)",
@@ -208,7 +165,45 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Senior Global Medical Advisor Pipeline, Lead Gastroenterology (m/w/d)",
+   "firma": "Boehringer Ingelheim Pharma GmbH & Co. KG",
+   "ort": "Ingelheim am Rhein",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1004173575-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-17",
+   "volltext": "responsibilities\n- Develop and implement global medical and evidence strategies for Gastroenterology and Inflammation, ensuring scientific leadership and portfolio alignment.\n- Lead cross-functional teams in designing robust medical affairs strategies and advancing product profiles and evidence plans from early development through lifecycle management.\n- Drive integrated insights generation, gap analysis and evidence generation planning by leveraging pre-clinical, clinical, real-world data, advanced analytics, and AI to deliver impactful evidence packages.\n- Establish and execute COA/PRO strategies early to produce patient-relevant evidence that supports regulatory approval, market access, asset differentiation, and cross-functional alignment.\n- Collaborate closely with pipeline teams to create compelling medical narratives and medical affairs plans aligned with global strategies.\n- Lead publication planning, data dissemination, and execution of critical medical activities such as clinical trials and external collaborations.\n- Chair and actively participate in global medical teams and cross-functional leadership groups, offering expert medical guidance.\n- Provide medical and scientific expertise for educational programs, symposia, and communication campaigns.\n- Engage proactively with external stakeholders, including health authorities, expert groups, patient organizations, and",
+   "rolle": "Medical Affairs",
+   "facharzt": "unbekannt",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Pathologist (all genders) Clinical Development",
+   "firma": "Merck KGaA",
+   "ort": "Darmstadt",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12649-1598263-2-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-10-14",
+   "volltext": "Your role:\nyou will be the expert voice that shapes how they are developed, validated, and applied in clinical programs. As a Pathologist in Clinical Development within the Clinical Biomarkers & Technology team, you will drive the design and implementation of innovative tissue-based patient selection and stratification strategies, directly influencing the success of clinical trials and the advancement of personalized therapies.\nYou will lead the development of novel scoring approaches and experimental study designs that improve the efficiency and accuracy of patient selection.\nDrawing on your deep expertise, you will provide authoritative pathology guidance across pre-clinical activities, Companion Diagnostics (CDx) development, and interactions with diagnostic partners and Contract Research Organizations (CROs). You will coordinate and cultivate external pathology networks and academic partnerships, contributing both strategic and tactical direction to tissue-based biomarker analysis.\nWorking in close collaboration with the digital pathology team, you will guide the implementation of cutting-edge solutions within translational and clinical development programs. You will review and critically analyze relevant scientific literature and internal and external study data, translating insights into actionable recommendations for the broader biomarker development team. In this role,",
+   "rolle": "Klinische Forschung",
+   "facharzt": "pflicht",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Writer/Consultant (m/w/d) – Clinical Affairs Medizinprodukte",
@@ -227,7 +222,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Clinical Protocol Standards & Medical Writing Governance (all genders)",
@@ -246,7 +241,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Principal Investigator / Prüfarzt (m/w/d)",
@@ -265,7 +260,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Prüfarzt / Studienarzt / Clinical Research Physician (m/w/d) in Hannover",
@@ -284,26 +279,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Studienarzt (m/w/d)",
-   "firma": "Universitätsklinikum Leipzig Anstalt öffentlichen Rechts",
-   "ort": "Leipzig",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/20798-44636529-1216-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-17",
-   "volltext": "Aufgaben\nDas Universitätsklinikum Leipzig sucht zum 01.02.2027 eine engagierte studienärztliche Unterstützung (m/w/d) für den Fachbereich Geburtshilfe und Gynäkologie.Die auf 7 Monate befristete und drittmittelfinanzierte Stelle umfasst die Betreuung klinischer Studien neben der Integration der Krankenversorgung. Die Tätigkeit bietet die Möglichkeit, klinische Erfahrungen zu sammeln unter gleichzeitig wissenschaftlich priorisiertem Arbeiten.\nIhr Profil\n* Approbation als Ärztin/Arzt\n* Interesse an der Geburtshilfe und Gynäkologie sowie an wissenschaftlicher Arbeit\n* bevorzugt werden Berufsanfängerinnen und Berufsanfänger\nEinrichtung: Department für Frauen- und Kindermedizin, Abteilung für Geburtsmedizin\nAnstellungsart: Befristet bis 31.08.2027\nArbeitsdauer: Vollzeit (40,00h)\nArbeitsbeginn: 01.02.2027\nVergütung: TV-L Ärzte 1\n* einen modernen Arbeitsplatz und attraktive Arbeitsbedingungen (Mobile Arbeit)\n* flexible Arbeitszeiten sowie die Vereinbarkeit von Familie und Beruf\n* ein vergünstigtes Personennahverkehrsticket (MDV-JobTicket)\n* Vergütung gemäß TV-Ä\n* Kombination aus klinischer Tätigkeit und wissenschaftlicher Mitarbeit\n* Einblick in ein universitäres und wissenschaftlich geprägtes Arbeitsumfeld\nSo bewerben Sie sich\nBitte bewerben Sie sich jetzt bis zum 23.12.2026 auf diese Stelle in unserem Bewerberportal.\nIhre Ansprechperson\nAuskünfte zum Bewerbungsverfahren erteilt ​​PD",
-   "rolle": "Klinische Forschung",
-   "facharzt": "unbekannt",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Prüfarzt / Studienarzt / Clinical Research Physician (m/w/d) in Karlsruhe",
@@ -322,26 +298,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
-   "titel": "Studienarzt (m/w/d) für Klinische Ernährungsmedizin",
-   "firma": "Maschinenring Personaldienste GmbH",
-   "ort": "München",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12541-DHO97L68733SH4D6-S",
+   "titel": "Studienarzt (m/w/d)",
+   "firma": "Universitätsklinikum Leipzig Anstalt öffentlichen Rechts",
+   "ort": "Leipzig",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/20798-44636529-1216-S",
    "quelle": "Arbeitsagentur",
-   "datum": "2026-11-27",
-   "volltext": "Tätigkeit im Bereich klinischer Forschung und Ernährungsmedizin\n- Mitarbeit an klinischen Arzneimittelstudien der Phasen II und III sowie weiteren interventionellen Forschungsprojekten\n- Strukturierte Einarbeitung in klinische Studien, GCP und regulatorische Anforderungen\n- Möglichkeiten zur fachlichen und wissenschaftlichen Weiterentwicklung\n- Mitwirkung an wissenschaftlichen Publikationen und Kongressbeiträgen\n- Interne und externe Fort- und Weiterbildungsmöglichkeiten\n- Voll- oder Teilzeitbeschäftigung mit zunächst 24-monatiger Befristung und Option auf Verlängerung\nUnsere Erwartungen:\n- Ärztliche Betreuung und medizinische Begleitung von Studienteilnehmenden\n- Aufklärung der Teilnehmenden sowie Prüfung der Ein- und Ausschlusskriterien\n- Planung und Durchführung von Studienvisiten einschließlich Blutentnahmen, körperlicher Untersuchungen und studienspezifischer Diagnostik\n- Medizinische Bewertung und Dokumentation von Befunden, Laborwerten und Studienparametern\n- Erfassung und Beurteilung unerwünschter sowie schwerwiegender unerwünschter Ereignisse (AE/SAE)\n- Mitwirkung bei Monitorings, Audits und regulatorischen Aufgaben\n- Zusammenarbeit mit pharmazeutischen Unternehmen und weiteren Studienpartnern\nKenntnisse und Fähigkeiten:\n- Deutsche Approbation\n- Klinische Erfahrung, insbesondere in Allgemeinmedizin, Innerer Medizin, Endokrinologie oder Diabetologie, von Vorteil\n- Erfah",
+   "datum": "2026-12-17",
+   "volltext": "Aufgaben\nDas Universitätsklinikum Leipzig sucht zum 01.02.2027 eine engagierte studienärztliche Unterstützung (m/w/d) für den Fachbereich Geburtshilfe und Gynäkologie.Die auf 7 Monate befristete und drittmittelfinanzierte Stelle umfasst die Betreuung klinischer Studien neben der Integration der Krankenversorgung. Die Tätigkeit bietet die Möglichkeit, klinische Erfahrungen zu sammeln unter gleichzeitig wissenschaftlich priorisiertem Arbeiten.\nIhr Profil\n* Approbation als Ärztin/Arzt\n* Interesse an der Geburtshilfe und Gynäkologie sowie an wissenschaftlicher Arbeit\n* bevorzugt werden Berufsanfängerinnen und Berufsanfänger\nEinrichtung: Department für Frauen- und Kindermedizin, Abteilung für Geburtsmedizin\nAnstellungsart: Befristet bis 31.08.2027\nArbeitsdauer: Vollzeit (40,00h)\nArbeitsbeginn: 01.02.2027\nVergütung: TV-L Ärzte 1\n* einen modernen Arbeitsplatz und attraktive Arbeitsbedingungen (Mobile Arbeit)\n* flexible Arbeitszeiten sowie die Vereinbarkeit von Familie und Beruf\n* ein vergünstigtes Personennahverkehrsticket (MDV-JobTicket)\n* Vergütung gemäß TV-Ä\n* Kombination aus klinischer Tätigkeit und wissenschaftlicher Mitarbeit\n* Einblick in ein universitäres und wissenschaftlich geprägtes Arbeitsumfeld\nSo bewerben Sie sich\nBitte bewerben Sie sich jetzt bis zum 23.12.2026 auf diese Stelle in unserem Bewerberportal.\nIhre Ansprechperson\nAuskünfte zum Bewerbungsverfahren erteilt ​​PD",
    "rolle": "Klinische Forschung",
    "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
+   "homeoffice": "teilweise",
    "jahre": 0,
    "gehalt": "",
    "arzt": true,
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Studienarzt (m/w/d) – Klinische Ernährungsmedizin",
@@ -360,7 +336,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Studienarzt (m/w/d) für Klinische Ernährungsmedizin",
+   "firma": "Maschinenring Personaldienste GmbH",
+   "ort": "München",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12541-DHO97L68733SH4D6-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-11-27",
+   "volltext": "Tätigkeit im Bereich klinischer Forschung und Ernährungsmedizin\n- Mitarbeit an klinischen Arzneimittelstudien der Phasen II und III sowie weiteren interventionellen Forschungsprojekten\n- Strukturierte Einarbeitung in klinische Studien, GCP und regulatorische Anforderungen\n- Möglichkeiten zur fachlichen und wissenschaftlichen Weiterentwicklung\n- Mitwirkung an wissenschaftlichen Publikationen und Kongressbeiträgen\n- Interne und externe Fort- und Weiterbildungsmöglichkeiten\n- Voll- oder Teilzeitbeschäftigung mit zunächst 24-monatiger Befristung und Option auf Verlängerung\nUnsere Erwartungen:\n- Ärztliche Betreuung und medizinische Begleitung von Studienteilnehmenden\n- Aufklärung der Teilnehmenden sowie Prüfung der Ein- und Ausschlusskriterien\n- Planung und Durchführung von Studienvisiten einschließlich Blutentnahmen, körperlicher Untersuchungen und studienspezifischer Diagnostik\n- Medizinische Bewertung und Dokumentation von Befunden, Laborwerten und Studienparametern\n- Erfassung und Beurteilung unerwünschter sowie schwerwiegender unerwünschter Ereignisse (AE/SAE)\n- Mitwirkung bei Monitorings, Audits und regulatorischen Aufgaben\n- Zusammenarbeit mit pharmazeutischen Unternehmen und weiteren Studienpartnern\nKenntnisse und Fähigkeiten:\n- Deutsche Approbation\n- Klinische Erfahrung, insbesondere in Allgemeinmedizin, Innerer Medizin, Endokrinologie oder Diabetologie, von Vorteil\n- Erfah",
+   "rolle": "Klinische Forschung",
+   "facharzt": "unbekannt",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Studienarzt (m/w/d) – Klinische Ernährungsmedizin",
@@ -379,7 +374,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Studienarzt (w/m/d), MediClin Fachklinik Rhein/Ruhr",
@@ -398,26 +393,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Studienarzt (m/w/d) - Studienzentrum und Hochschulambulanz - Kinder- und Jugendmedizin",
-   "firma": "Stiftung Bethel",
-   "ort": "Bielefeld",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/13916-44535944-1027-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-10-28",
-   "volltext": "AUFGABEN\n* Sie übernehmen die ärztliche Leitung einer Studienambulanz für klinische Visiten mit pädiatrischen Studienteilnehmer/innen im Bereich Kinder-Pneumologie, -Allergologie, -Infektiologie und -Immunologie.\n* Sie leisten ärztliche Mitarbeit in klinischen und wissenschaftlichen Studien.\n* Sie sind in die Durchführung der jährlichen Studienvisiten im Rahmen der Kindergesundheitsstudie Kleine Eulen OWL (www.kleine-eulen-owl.de) eingebunden.\n* Sie übernehmen u.a. die pneumologischen/allergologischen/dermatologischen Untersuchungen und Befundungen.\n* Sie übernehmen die Datenerfassung und wirken bei wissenschaftlichen Auswertungen und Publikationen mit.\n* Sie arbeiten eng in einem Team aus Ärztinnen und Ärzten, der Studienassistenz, wissenschaftlichen Mitarbeiterinnen und Mitarbeitern sowie Studierenden und Doktorandinnen und Doktoranden zusammen.\nIHR PROFIL\n* Sie verfügen über ein erfolgreich abgeschlossenes Studium der Humanmedizin.\n* Sie sind Fachärztin bzw. Facharzt (m/w/d) für Kinder- und Jugendmedizin oder befinden sich in der entsprechenden Weiterbildung.\n* Sie bringen wissenschaftliches Interesse an klinischer Forschung und interdisziplinärer Zusammenarbeit mit.\n* Sie verfügen über fließende Deutschkenntnisse sowie gute Englischkenntnisse.\n* Sie zeichnen sich durch Teamfähigkeit, Engagement und eine ausgeprägte Organisationsfähigkeit aus.\n* Sie überzeugen durch Kommunik",
-   "rolle": "Klinische Forschung",
-   "facharzt": "pflicht",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Fachärztin/Facharzt für Radiologie - Studienärztin/Studienarzt Remote (m/w/d) / 11736",
@@ -436,7 +412,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Studienarzt (m/w/d) - Studienzentrum und Hochschulambulanz - Kinder- und Jugendmedizin",
+   "firma": "Stiftung Bethel",
+   "ort": "Bielefeld",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/13916-44535944-1027-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-10-28",
+   "volltext": "AUFGABEN\n* Sie übernehmen die ärztliche Leitung einer Studienambulanz für klinische Visiten mit pädiatrischen Studienteilnehmer/innen im Bereich Kinder-Pneumologie, -Allergologie, -Infektiologie und -Immunologie.\n* Sie leisten ärztliche Mitarbeit in klinischen und wissenschaftlichen Studien.\n* Sie sind in die Durchführung der jährlichen Studienvisiten im Rahmen der Kindergesundheitsstudie Kleine Eulen OWL (www.kleine-eulen-owl.de) eingebunden.\n* Sie übernehmen u.a. die pneumologischen/allergologischen/dermatologischen Untersuchungen und Befundungen.\n* Sie übernehmen die Datenerfassung und wirken bei wissenschaftlichen Auswertungen und Publikationen mit.\n* Sie arbeiten eng in einem Team aus Ärztinnen und Ärzten, der Studienassistenz, wissenschaftlichen Mitarbeiterinnen und Mitarbeitern sowie Studierenden und Doktorandinnen und Doktoranden zusammen.\nIHR PROFIL\n* Sie verfügen über ein erfolgreich abgeschlossenes Studium der Humanmedizin.\n* Sie sind Fachärztin bzw. Facharzt (m/w/d) für Kinder- und Jugendmedizin oder befinden sich in der entsprechenden Weiterbildung.\n* Sie bringen wissenschaftliches Interesse an klinischer Forschung und interdisziplinärer Zusammenarbeit mit.\n* Sie verfügen über fließende Deutschkenntnisse sowie gute Englischkenntnisse.\n* Sie zeichnen sich durch Teamfähigkeit, Engagement und eine ausgeprägte Organisationsfähigkeit aus.\n* Sie überzeugen durch Kommunik",
+   "rolle": "Klinische Forschung",
+   "facharzt": "pflicht",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Wir suchen Dich (m/w/d) als Medical Content Specialist Digital Health",
@@ -455,26 +450,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Studienärztin/-arzt (in Teilzeit)",
-   "firma": "Theodor Zollmann Zollmann Pharma Consult Arzneimittelentwicklung",
-   "ort": "Berlin",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1003749620-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-09-23",
-   "volltext": "Tätigkeit sammeln Sie praktische Erfahrungen in der Planung und Durchführung klinischer Studien.",
-   "rolle": "Klinische Forschung",
-   "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Pharmaceutical Service Manager – Medical Information & Research (m/w/d) - remote",
@@ -493,7 +469,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Clinical Affairs Specialist (m/w/d)",
@@ -512,7 +488,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Head of Scientific & Clinical Affairs (SCA) (m/w/x)",
@@ -531,26 +507,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Global Market Access & Reimbursement Manager (d/w/m)",
-   "firma": "Ottobock SE & Co. KGaA",
-   "ort": "Duderstadt, Niedersachsen, Berlin",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/15356-44618241-127-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-08",
-   "volltext": "Aufgaben\nIn enger Zusammenarbeit mit den globalen Funktionen, insbesondere R&D, Clinical Research, Regulatory Affairs, Corporate Strategy, Go-to-Market, dem Produktmanagement und Corporate Communications, sowie den internationalen Landesgesellschaften übernimmst Du folgende Aufgaben:\n* Du entwickelst globale Market-Access und Reimbursement-Strategien - dazu identifizierst Du Erstattungspotenziale und -hindernisse und konzipierst Strategien zur Verbesserung des Marktzugangs und der Erstattungsfähigkeit in unterschiedlichen Gesundheitssystemen\n* Du integrierst Reimbursement-Anforderungen in die Produktentwicklung - Du sorgst dafür, dass Anforderungen der Kostenträger*innen und relevante Market-Access-Aspekte bereits frühzeitig in Entwicklungs-, Studien- und Produktportfolioprozesse einfließen\n* Du stellst die globale Nutzenargumentationen sicher - Du kümmerst Dich um die Übersetzung wissenschaftlicher, klinischer und gesundheitsökonomischer Erkenntnisse in überzeugende Value Propositions, Reimbursement Narratives und Argumentationsgrundlagen für Kostenträger*innen und Erstattungsinstitutionen\n* Du unterstützt die Landesgesellschaften - das beinhaltet die Bereitstellung globaler Reimbursement-Strategien, Value Dossiers, Argumentationsleitfäden und weitere Unterlagen, die auf die jeweiligen lokalen Erstattungssysteme und Marktanforderungen angepasst werden können\n* Du bist sowohl i",
-   "rolle": "Market Access/HTA",
-   "facharzt": "unbekannt",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": false,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztlicher Gutachter (m/w/d)",
@@ -569,7 +526,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Global Market Access & Reimbursement Manager (d/w/m)",
+   "firma": "Ottobock SE & Co. KGaA",
+   "ort": "Duderstadt, Niedersachsen, Berlin",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/15356-44618241-127-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-08",
+   "volltext": "Aufgaben\nIn enger Zusammenarbeit mit den globalen Funktionen, insbesondere R&D, Clinical Research, Regulatory Affairs, Corporate Strategy, Go-to-Market, dem Produktmanagement und Corporate Communications, sowie den internationalen Landesgesellschaften übernimmst Du folgende Aufgaben:\n* Du entwickelst globale Market-Access und Reimbursement-Strategien - dazu identifizierst Du Erstattungspotenziale und -hindernisse und konzipierst Strategien zur Verbesserung des Marktzugangs und der Erstattungsfähigkeit in unterschiedlichen Gesundheitssystemen\n* Du integrierst Reimbursement-Anforderungen in die Produktentwicklung - Du sorgst dafür, dass Anforderungen der Kostenträger*innen und relevante Market-Access-Aspekte bereits frühzeitig in Entwicklungs-, Studien- und Produktportfolioprozesse einfließen\n* Du stellst die globale Nutzenargumentationen sicher - Du kümmerst Dich um die Übersetzung wissenschaftlicher, klinischer und gesundheitsökonomischer Erkenntnisse in überzeugende Value Propositions, Reimbursement Narratives und Argumentationsgrundlagen für Kostenträger*innen und Erstattungsinstitutionen\n* Du unterstützt die Landesgesellschaften - das beinhaltet die Bereitstellung globaler Reimbursement-Strategien, Value Dossiers, Argumentationsleitfäden und weitere Unterlagen, die auf die jeweiligen lokalen Erstattungssysteme und Marktanforderungen angepasst werden können\n* Du bist sowohl i",
+   "rolle": "Market Access/HTA",
+   "facharzt": "unbekannt",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": false,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Facharzt als Ärztlicher Gutachter (m/w/d)",
@@ -588,7 +564,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztinnen / Ärzte (weiblich/männlich/divers) für die Abteilung Medizinischer Dienst",
@@ -607,26 +583,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-22"
-  },
-  {
-   "titel": "Fachärzte als Gutachter (m/w/d),Dessau-Roßlau,Halberstadt,Halle,Magdeburg",
-   "firma": "Medizinischer Dienst Sachsen-Anhalt",
-   "ort": "Magdeburg, Dessau-Roßlau, Halle (Saale), Halberstadt",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12811-2328543-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-09-03",
-   "volltext": "Tätigkeit, bei der der Mensch im Mittelpunkt steht, eine vielfältige und anspruchsvolle Tätigkeit mit hohen Qualitätsstandards, kontinuierliche Fort- und Weiterbildung auch während der Arbeitszeit fünf Wochenarbeitstage, von Montag bis Freitag, flexibles und mobiles Arbeiten, gleitende Arbeitszeit ohne Kernarbeitszeit, ein gelebtes Betriebliches Gesundheitsmanagement, eine attraktive Vergütung nach dem TV-MD Werden Sie Teil unseres Teams und unterstützen uns im Geschäftsbereich Medizin bei folgenden Hauptaufgaben: sozialmedizinische Begutachtung und Beratung im Rahmen der gesetzlichen Aufgaben nach dem SGB V und anderer gesetzlicher Rechtsgrundlagen Unterstützung der Fachexperten bei der Qualitätssicherung Unterstützung bei der Umsetzung der neuen Aufgaben aus dem MDK-Reformgesetz (01. Januar 2020), insbesondere: Vorausschauend ausgerichtete Überprüfung von Strukturmerkmalen in OPS-Kodes Qualitätssicherung fachliche Mitarbeit in MD-internen und bundesweiten Arbeits- und Projektgruppen (bedarfsorientiert) Sie passen gut zu uns mit: einer Approbation als Arzt/Ärztin Facharztausbildung mit mehrjähriger Berufserfahrung in der Klinik oder Praxis grundlegenden PC-Kenntnissen Interesse an der Erstellung von Gutachten und sozialmedizinischen Fragestellungen einer ausgeprägten Kommunikationsfähigkeit und Kooperationsbereitschaft Eigenverantwortung und Selbstständigkeit einem guten Beurt",
-   "rolle": "Begutachtung",
-   "facharzt": "pflicht",
-   "homeoffice": "teilweise",
-   "jahre": 3,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin/ Arzt (w/m/d) für das Versorgungssamt",
@@ -645,7 +602,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin/Arzt (m/w/d) für die Erstellung von Gutachten und Stellungnahmen",
@@ -664,7 +621,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Fachärzte als Gutachter (m/w/d),Dessau-Roßlau,Halberstadt,Halle,Magdeburg",
+   "firma": "Medizinischer Dienst Sachsen-Anhalt",
+   "ort": "Magdeburg, Dessau-Roßlau, Halle (Saale), Halberstadt",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12811-2328543-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-09-03",
+   "volltext": "Tätigkeit, bei der der Mensch im Mittelpunkt steht, eine vielfältige und anspruchsvolle Tätigkeit mit hohen Qualitätsstandards, kontinuierliche Fort- und Weiterbildung auch während der Arbeitszeit fünf Wochenarbeitstage, von Montag bis Freitag, flexibles und mobiles Arbeiten, gleitende Arbeitszeit ohne Kernarbeitszeit, ein gelebtes Betriebliches Gesundheitsmanagement, eine attraktive Vergütung nach dem TV-MD Werden Sie Teil unseres Teams und unterstützen uns im Geschäftsbereich Medizin bei folgenden Hauptaufgaben: sozialmedizinische Begutachtung und Beratung im Rahmen der gesetzlichen Aufgaben nach dem SGB V und anderer gesetzlicher Rechtsgrundlagen Unterstützung der Fachexperten bei der Qualitätssicherung Unterstützung bei der Umsetzung der neuen Aufgaben aus dem MDK-Reformgesetz (01. Januar 2020), insbesondere: Vorausschauend ausgerichtete Überprüfung von Strukturmerkmalen in OPS-Kodes Qualitätssicherung fachliche Mitarbeit in MD-internen und bundesweiten Arbeits- und Projektgruppen (bedarfsorientiert) Sie passen gut zu uns mit: einer Approbation als Arzt/Ärztin Facharztausbildung mit mehrjähriger Berufserfahrung in der Klinik oder Praxis grundlegenden PC-Kenntnissen Interesse an der Erstellung von Gutachten und sozialmedizinischen Fragestellungen einer ausgeprägten Kommunikationsfähigkeit und Kooperationsbereitschaft Eigenverantwortung und Selbstständigkeit einem guten Beurt",
+   "rolle": "Begutachtung",
+   "facharzt": "pflicht",
+   "homeoffice": "teilweise",
+   "jahre": 3,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin / Arzt (m/w/d) für Telemedizin",
@@ -683,16 +659,16 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Facharzt (m/w/d) für die operative Telemedizin (OTM)",
    "firma": "Johanniter-Unfall-Hilfe e.V. Landesverband Niedersachsen/Bremen",
-   "ort": "Einbeck",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14271-1648900-1-S",
+   "ort": "Braunschweig",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14271-1651721-1-S",
    "quelle": "Arbeitsagentur",
-   "datum": "2026-10-29",
-   "volltext": "erwartet Sie\nSie sind Facharzt (m/w/d) und suchen eine verantwortungsvolle Haupt- oder Nebentätigkeit schon ab 6 Stunden pro Woche? Dann sind Sie bei uns genau richtig.\nDas erwartet Sie:\nIn der operativen Telemedizin (OTM) im ärztlichen Bereitschaftsdienst der Kassenärztlichen Vereinigung Niedersachsen (KVN) sind Sie die Schnittstelle zum medizinischen Fahrdienst.\nBei den Johannitern arbeiten Sie mit einer modernen IT-Ausstattung, profitieren von flexiblen Arbeitszeitmodellen und erleben echte Teamarbeit.\n- Sie arbeiten am Standort im multidisziplinären Team des aufsuchenden Fahrdienstes. Von Ihrem Büro aus prüfen Sie eingehende Aufträge und entscheiden über den Einsatz speziell ausgebildeter Gesundheitsfachkräfte oder von Ärztinnen und Ärzten für Hausbesuche.\n- Sie unterstützen die Gesundheitsfachkräfte per Telemedizin über ein modernes Audio-/Videosystem mit Echtzeit-Vitaldaten und -EKG inkl. Ausstellung von eRezepten und eAU.\n- Regelmäßige Fahrdienste sind Teil der Stelle — dadurch verbinden Sie telemedizinische Expertise mit direktem Patientenkontakt und praxisnaher Versorgung.\nAn unseren Standorten arbeiten wir in wechselnden Schichten: Mo, Di, Do ab 19:00; Mi/Fr ab 15:00; Sa/So/Feiertage ab 08:00; jeweils bis 07:00 Uhr des Folgetages.\nDas zeichnet Sie aus\n- Abgeschlossene Facharztweiterbildung in einem Fach der direkten Patientenversorgung (idealerweise Allgemeinmedizin,",
+   "datum": "2026-11-06",
+   "volltext": "erwartet Sie\nIn der operativen Telemedizin (OTM) im ärztlichen Bereitschaftsdienst der Kassenärztlichen Vereinigung Niedersachsen (KVN) sind Sie die Schnittstelle zum medizinischen Fahrdienst. Sie arbeiten am Standort im multidisziplinären Team des aufsuchenden Fahrdienstes. Von Ihrem Büro aus prüfen Sie eingehende Aufträge und entscheiden über den Einsatz speziell ausgebildeter Gesundheitsfachkräfte oder von Ärztinnen und Ärzten für Hausbesuche. Darüber hinaus unterstützen Sie die Versorgung per Telemedizin (Bild und Ton, Echtzeit‑Vitaldaten, EKG). Zudem können Sie eRezepte und eAU ausstellen. Sie arbeiten in wechselnden Schichten (Mo, Di, Do ab 19:00; Mi/Fr ab 15:00; Sa/So/Feiertage ab 08:00; jeweils bis 07:00 Uhr des Folgetages). Eine regelmäßige Teilnahme am Fahrdienst ist vorgesehen. Für diese Tätigkeit erhalten Sie einen fairen, tarifgebundenen Arbeitsvertrag.\nDas zeichnet Sie aus\n- Abgeschlossene Facharztweiterbildung in einem Fach der direkten Patientenversorgung (idealerweise Allgemeinmedizin, Innere Medizin oder Anästhesiologie)\n- Umfangreiche praktische Erfahrung im direkten Patientenkontakt sowie in der Betreuung und Behandlung älterer und chronisch erkrankter Patientinnen und Patienten\n- Wünschenswert: Kenntnisse und Erfahrungen im Bereitschaftsdienst sowie in der Notfallmedizin\n- Bereitschaft zu Einsätzen an Wochenenden und nachts\n- Bereitschaft zur tätigkeitsbezo",
    "rolle": "Digital Health/Medizin-Experte",
    "facharzt": "pflicht",
    "homeoffice": "unbekannt",
@@ -702,7 +678,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt (m/w/d) für das Medizinische Versorgungszentrum",
@@ -721,7 +697,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Facharzt Allgemeinmedizin/ Innere Medizin (m/w/d) Telemedizin MVZ",
@@ -740,7 +716,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Facharzt für Allgemeinmedizin/ Innere Medizin (m/w/d) Telemedizin & Ambulant",
@@ -759,7 +735,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt oder Ärztin in der Krankenversicherung (m/w/d)",
@@ -778,7 +754,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt:Ärztin als Autor:in / Fachredakteur:in (m/w/d)",
@@ -797,7 +773,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin/Arzt (m/w/d) Polizeiärztlicher Dienst",
@@ -816,7 +792,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt/Ärztin für Palliativmedizin",
@@ -835,7 +811,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin / Arzt Infektionsschutz (m/w/d)",
@@ -854,7 +830,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin / Arzt im Kinder- und Jugendgesundheitsdienst (m/w/d)",
@@ -873,7 +849,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Fachärztin/-arzt für Kinder- und Jugendmedizin oder Ärztin/Arzt mit Erfahrungen (m/w/d)",
@@ -892,7 +868,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Facharzt/Fachärztin Fachrichtung Psychiatrie und Psychotherapie (m/w/d)",
@@ -911,7 +887,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt (m/w/d) für den ärztlichen Bereitschaftsdienst",
@@ -930,7 +906,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin/Arzt (m/w/d) – zur Weiterbildung Palliativmedizin –",
@@ -949,7 +925,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt/Ärztin (m/w/d) im Schul- und Jugendärztlichen Dienst",
@@ -968,7 +944,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Außendienstmitarbeiter (w/m/d) Vertriebsbereich Arzt - Region Süd",
@@ -987,7 +963,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Prüfarzt / Clinical Research Physician (m/w/d)",
@@ -1006,7 +982,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Ärztin / Arzt (m/w/d) für Reisemedizin",
@@ -1025,7 +1001,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt Verkehrsmedizinische Gutachten (m/w/d) – Moers",
@@ -1044,7 +1020,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt Verkehrsmedizinische Gutachten (m/w/d) – Mühlenbecker Land",
@@ -1063,7 +1039,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Science Liaison Manager (m/w/d) COPD, Region Mainz - Saarbrücken",
@@ -1082,7 +1058,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Science Liaison Manager (m/w/d) Respiratory (Asthma), Region West, befristet auf ein Jahr",
@@ -1101,7 +1077,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Science Liaison Manager (m/w/d)",
@@ -1120,7 +1096,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Science Liaison Manager, Middle West (Münster, Dortmund, Frankfurt)",
@@ -1139,7 +1115,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Science Liaison Manager South West (Trier, Stuttgart, Freiburg)",
@@ -1158,7 +1134,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Global Medical Affairs Manager - Digestive and Metabolic Diseases (m/f/d)",
@@ -1177,7 +1153,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Director (m/w/x)",
@@ -1196,7 +1172,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Clinical Affairs Manager (m/w/d) Medizintechnik",
@@ -1215,7 +1191,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Writer / PMS Coordinator (m/w/d)",
@@ -1234,7 +1210,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Medical Writer (m/w/d)",
@@ -1242,7 +1218,7 @@
    "ort": "Remote (Deutschland)",
    "url": "https://join.com/companies/brainershub/16417818-medical-writer-m-w-d",
    "quelle": "join.com",
-   "datum": "",
+   "datum": "2025-09-24",
    "volltext": "Aufgaben: medizinische Inhalte für Ärzte, Fachpersonal und Patienten, neue Content-Formate und -Strategien, Whitepaper, Social Media und Fachpublikationen. Anforderungen: tiefgehendes medizinisches und wissenschaftliches Know-how, analytisches Denken, eigenverantwortliches Arbeiten. Unbefristet, Start so bald wie möglich.",
    "rolle": "Medical Writing/Information",
    "facharzt": "nein",
@@ -1253,7 +1229,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Arzt (w/m/d) für die Blut- und Plasmaspende",
@@ -1272,7 +1248,121 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-22"
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Marketing Manager:in DACH Campus (Arzt/Ärztin in Vollzeit)",
+   "firma": "AMBOSS",
+   "ort": "Berlin",
+   "url": "https://careers.amboss.com/jobs/job-c31f10fd-bacf-4f63-ba44-2af45d5f79ba",
+   "quelle": "AMBOSS Karriere",
+   "datum": "",
+   "volltext": "Aufgaben: Marketingkampagnen für Medizinstudierende (CRM, Social Media, Landingpages, Newsletter), Auswertung von Tests, Zusammenarbeit mit Event-Team, Sales und Medizinredaktion. Anforderungen: Medizinstudium abgeschlossen oder im letzten Abschnitt, auch für bereits ärztlich Tätige; Marketingerfahrung ist kein Muss und wird vermittelt. Vollzeit.",
+   "rolle": "",
+   "facharzt": "nein",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Ärztin / Arzt (m/w/d) beim Karrierecenter der Bundeswehr in Kassel",
+   "firma": "Karrierecenter der Bundeswehr Mainz",
+   "ort": "Kassel",
+   "url": "https://www.stepstone.de/stellenangebote--Aerztin-Arzt-m-w-d-beim-Karrierecenter-der-Bundeswehr-in-Kassel-Kassel-Karrierecenter-der-Bundeswehr-Mainz--14829733-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-09",
+   "volltext": "Aufgaben: körperliche Untersuchungen und Begutachtung der gesundheitlichen Eignung für militärische und zivile Laufbahnen, Auswertung externer Befunde, Stellungnahmen zu Widersprüchen. Anforderungen: Humanmedizinstudium mit Approbation, Masernschutz; Erfahrung in der medizinischen Begutachtung erwünscht. Unbefristet, Verbeamtung möglich, Voll- oder Teilzeit, Tätigkeit vor Ort, Einarbeitung durch erfahrene Kollegen.",
+   "rolle": "",
+   "facharzt": "nein",
+   "homeoffice": "nein",
+   "jahre": 0,
+   "gehalt": "A 13 bis A 14 bzw. E 14 TVöD, Zulagen möglich",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Medical Manager Apherese (m/w/d) Medizintechnik",
+   "firma": "Pentracor Healthcare Technology GmbH",
+   "ort": "Berlin",
+   "url": "https://www.stepstone.de/stellenangebote--Medical-Manager-Apherese-m-w-d-Medizintechnik-Berlin-Pentracor-Healthcare-Technology-GmbH--14749022-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-13",
+   "volltext": "Aufgaben: wissenschaftlicher Austausch mit Anwendern und Meinungsbildnern zur CRP-Apherese, Schulungen, Betreuung neuer Zentren, Zuarbeit zu klinischer Bewertung und PMCF. Anforderungen: Studium der Medizin, Natur- oder Lebenswissenschaften oder vergleichbare Qualifikation; Erfahrung mit extrakorporalen Verfahren (z. B. Apherese, Dialyse); Verständnis für MDR und ISO 13485; Reisebereitschaft. Vollzeit.",
+   "rolle": "Medical Affairs",
+   "facharzt": "nein",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Fachreferent Klinische Forschung (m/w/d)",
+   "firma": "G. Pohl-Boskamp GmbH & Co. KG",
+   "ort": "Hohenlockstedt (Großraum Hamburg)",
+   "url": "https://www.stepstone.de/stellenangebote--Fachreferent-Klinische-Forschung-m-w-d-Hohenlockstedt-Grossraum-Hamburg-G-Pohl-Boskamp-GmbH-Co-KG--14787022-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-08",
+   "volltext": "Aufgaben: Planung und Durchführung klinischer Studien der Phasen I bis IV, nichtinterventionelle und präklinische Studien, Kontakte zu Prüfärzten und Instituten, Auswertung von Studiendaten. Anforderungen: Studium z. B. der Medizin, Biologie oder Pharmazie, idealerweise Promotion; Berufserfahrung in der klinischen Forschung; sehr gutes Englisch. Mobiles Arbeiten, flexible Arbeitszeiten.",
+   "rolle": "Klinische Forschung",
+   "facharzt": "nein",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Arzt (w/m/d) für die Plasmaspende – Berlin-Köpenick",
+   "firma": "Octapharma Plasma GmbH",
+   "ort": "Berlin",
+   "url": "https://www.stepstone.de/stellenangebote--Arzt-w-m-d-fuer-die-Plasmaspende-Berlin-Koepenick-Octapharma-Plasma-GmbH--14912319-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-16",
+   "volltext": "Aufgaben: Beurteilung der Spendetauglichkeit, Aufklärung, Anamnese, körperliche Untersuchung, Betreuung bei Spenderreaktionen. Anforderungen: deutsche Approbation; Anstellung auch während der Promotion möglich. Unbefristet, keine Nacht-, Sonn- und Feiertagsdienste, 1–2 Samstage im Monat, Teilzeit 20–22 Stunden.",
+   "rolle": "",
+   "facharzt": "nein",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "63.600–78.000 € pro Jahr (auf Vollzeit gerechnet)",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
+  },
+  {
+   "titel": "Arzt (w/m/d) für die Plasmaspende – Koblenz",
+   "firma": "Octapharma Plasma GmbH",
+   "ort": "Koblenz",
+   "url": "https://www.stepstone.de/stellenangebote--Arzt-w-m-d-fuer-die-Plasmaspende-Koblenz-Octapharma-Plasma-GmbH--14847663-inline.html",
+   "quelle": "StepStone",
+   "datum": "2026-12-19",
+   "volltext": "Aufgaben: Beurteilung der Spendetauglichkeit, Aufklärung, Anamnese, körperliche Untersuchung, Betreuung bei Spenderreaktionen. Anforderungen: deutsche Approbation; Anstellung auch während der Promotion möglich. Unbefristet, keine Nacht-, Sonn- und Feiertagsdienste, 1–2 Samstage im Monat, Teilzeit 20 Stunden.",
+   "rolle": "",
+   "facharzt": "nein",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2026-12-23"
   },
   {
    "titel": "Clinical Affairs Medical Expert (MD)",
