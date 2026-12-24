@@ -135,6 +135,7 @@ export function buildDemoState(base = L.today()) {
   ];
 
   // Essensplan akzeptiert, Einkaufsliste für 2 Personen
+  s.cravings = { week: L.weekStart(base), items: ['Curry', 'Lachs', 'Pasta'] };
   s.mealPlan = { created: base, days: L.suggestMealPlan(s, base, 4, 7) };
   s.shopping = { persons: 2, days: 4, items: [{ id: 'm:kaffee', name: 'Kaffeebohnen', qty: '1 kg', cat: 'sonst' }], checked: {} };
 

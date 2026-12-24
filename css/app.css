@@ -349,3 +349,15 @@ input, select, textarea { background: #161618; border-color: #232327; }
 .bbar i { display: block; height: 100%; width: var(--w); background: #8e8e93; border-radius: 6px; animation: barfill 1s cubic-bezier(.2,.8,.2,1); }
 .tiny { font-size: 11px; }
 .chall .big { font-size: 20px; font-weight: 800; }
+
+/* ---------- Rezeptbilder ---------- */
+.rart { --c1: #222; --c2: #555; width: 58px; height: 58px; flex: none; border-radius: 14px; background: radial-gradient(circle at 30% 25%, var(--c2), var(--c1) 75%); display: grid; place-items: center; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.rart .plate { position: relative; width: 78%; height: 78%; border-radius: 50%; background: radial-gradient(circle, #fafafa 0 52%, #e6e6ea 53% 62%, #f4f4f6 63%); box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+.rart .plate span { position: absolute; font-size: 15px; line-height: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.rart .e1 { left: 50%; top: 50%; font-size: 22px !important; } .rart .e2 { left: 27%; top: 30%; } .rart .e3 { left: 74%; top: 32%; } .rart .e4 { left: 50%; top: 80%; }
+.rart.big { width: 100%; height: 170px; border-radius: 18px; margin-bottom: 12px; }
+.rart.big .plate { width: 150px; height: 150px; }
+.rart.big .plate span { font-size: 34px; } .rart.big .e1 { font-size: 56px !important; }
+.ritem { gap: 12px; }
+.crave { background: radial-gradient(120% 100% at 100% 0%, rgba(255,159,10,.2), transparent 55%), var(--card); }
+.chip.pick { background: var(--card2); border: 1px dashed #3a3a40; color: var(--text); cursor: pointer; }

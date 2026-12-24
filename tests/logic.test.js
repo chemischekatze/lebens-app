@@ -346,3 +346,13 @@ test('Challenge-Link: Kodieren, Prüfen, Zusammenführen', async () => {
   const e = L.decodeChallenge(evil); assert.ok(!/[<>]/.test(e.title) && !/[<>]/.test(e.people[0].name) && e.people[0].value === 0);
   assert.equal(L.decodeChallenge(btoa(JSON.stringify({ id: 'x', title: 't', metric: 'hack', target: 5, start: d, end: d }))), null);
 });
+
+test('Lust der Woche kommt in den Plan', () => {
+  const s = L.seedState(L.defaultState()); s.profile.raceDate = L.addDays(L.today(), 200); s.profile.diet = 'omnivor';
+  s.cravings = { week: L.weekStart(L.today()), items: ['Curry', 'Lachs', 'Sushi'] };
+  const plan = L.suggestMealPlan(s, L.today(), 3, 1);
+  const ids = plan.flatMap((d) => d.meals).map((id) => L.findRecipe(s, id));
+  for (const c of ['Curry', 'Lachs']) assert.ok(ids.some((r) => L.cravingMatch(r, [c]).length), c + ' fehlt');
+  assert.deepEqual(L.unmatchedCravings(s), ['Sushi']);
+  s.cravings.week = L.addDays(L.weekStart(L.today()), -7); assert.equal(L.activeCravings(s).length, 0, 'alte Woche verfällt');
+});

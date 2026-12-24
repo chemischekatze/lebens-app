@@ -297,3 +297,26 @@ export const WORK_GOALS = [
   { title: 'Lehre & Team', krs: [['Journal Clubs gehalten', 0, 6, ''], ['PJ/Assistenten angeleitet', 0, 4, '']] },
   { title: 'Work-Life-Balance', krs: [['Überstunden pro Monat (max.)', 0, 10, 'h'], ['Urlaubstage genommen', 0, 30, 'Tage']] },
 ];
+
+// Bild-Illustrationen für Rezepte (Emoji auf Teller, offline, keine fremden Bildquellen)
+export const RECIPE_ART = {
+  oats: ['🥣', '🫐', '🍓', '🌰', '#3a2a5e', '#8b5cf6'], ruehrei: ['🍳', '🥬', '🍞', '🧂', '#3d3410', '#eab308'],
+  tofuscramble: ['🍳', '🫑', '🍞', '🌱', '#3b2a10', '#f59e0b'], skyrbowl: ['🥣', '🍌', '🌾', '🌰', '#1e3a5f', '#38bdf8'],
+  porridge: ['🥣', '🫐', '🥜', '🍓', '#4a1d3a', '#ec4899'], lachsbrot: ['🍞', '🐟', '🥑', '🧀', '#3f1d1d', '#fb7185'],
+  dal: ['🍛', '🥬', '🍚', '🌶️', '#4a2a0a', '#f97316'], chickenbowl: ['🍗', '🍚', '🥦', '🥑', '#123524', '#22c55e'],
+  quinoasalat: ['🥗', '🫘', '🌿', '🍋', '#1d3a1d', '#84cc16'], thunfischpasta: ['🍝', '🐟', '🍅', '🌿', '#4a1414', '#ef4444'],
+  chili: ['🌶️', '🫘', '🍚', '🌽', '#4a1010', '#dc2626'], putenpfanne: ['🍗', '🥒', '🥔', '🧅', '#3a3010', '#ca8a04'],
+  tempehcurry: ['🍛', '🥥', '🥦', '🫑', '#3a2a0a', '#f59e0b'], shakshuka: ['🍳', '🍅', '🧀', '🍞', '#4a1a10', '#f43f5e'],
+  kabeljau: ['🐟', '🌾', '🥕', '🍋', '#10304a', '#0ea5e9'], bolognese: ['🍝', '🍅', '🥕', '🌿', '#4a1414', '#b91c1c'],
+  buddhabowl: ['🥗', '🍠', '🫘', '🥑', '#2a1a4a', '#a855f7'], linsensalat: ['🥗', '🫘', '🧀', '🌰', '#3a1030', '#db2777'],
+  sardinen: ['🐟', '🍞', '🥗', '🍋', '#0f2f3f', '#06b6d4'], wrap: ['🌯', '🍗', '🥬', '🍅', '#2f2a10', '#eab308'],
+  carbpasta: ['🍝', '🍅', '🧀', '🌿', '#4a1a14', '#f97316'], quarkbeeren: ['🥛', '🫐', '🍓', '🌾', '#1f2a4a', '#6366f1'],
+  apfelnuss: ['🍎', '🌰', '🍏', '', '#3a1010', '#ef4444'], recovery: ['🥤', '🍌', '🥛', '🌾', '#1a2f3f', '#14b8a6'],
+  hummussticks: ['🫘', '🥕', '🥒', '🫑', '#3a2a10', '#f59e0b'], edamame: ['🫛', '🧂', '🌱', '', '#14301a', '#16a34a'],
+  kefirbowl: ['🥛', '🌾', '🫐', '🍓', '#26204a', '#8b5cf6'],
+};
+// Für eigene/KI-Rezepte: Stichwort → Emoji
+export const ART_WORDS = [['lachs', '🐟'], ['thunfisch', '🐟'], ['fisch', '🐟'], ['kabeljau', '🐟'], ['garnele', '🦐'], ['hähnchen', '🍗'], ['huhn', '🍗'], ['pute', '🍗'], ['rind', '🥩'], ['steak', '🥩'],
+  ['ei', '🍳'], ['tofu', '🧈'], ['nudel', '🍝'], ['pasta', '🍝'], ['spaghetti', '🍝'], ['reis', '🍚'], ['kartoffel', '🥔'], ['süßkartoffel', '🍠'], ['brot', '🍞'], ['wrap', '🌯'], ['curry', '🍛'],
+  ['suppe', '🍲'], ['salat', '🥗'], ['bowl', '🥗'], ['linse', '🫘'], ['bohne', '🫘'], ['kichererbse', '🫘'], ['tomate', '🍅'], ['brokkoli', '🥦'], ['spinat', '🥬'], ['paprika', '🫑'], ['avocado', '🥑'],
+  ['käse', '🧀'], ['feta', '🧀'], ['banane', '🍌'], ['beere', '🫐'], ['apfel', '🍎'], ['hafer', '🌾'], ['nuss', '🌰'], ['mandel', '🌰'], ['pilz', '🍄'], ['zitrone', '🍋'], ['kokos', '🥥'], ['pizza', '🍕'], ['burger', '🍔'], ['sushi', '🍣']];

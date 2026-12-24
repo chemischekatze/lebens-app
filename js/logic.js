@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.9.0';
+export const APP_VERSION = '1.10.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -45,6 +45,7 @@ export function defaultState() {
     trainingSwaps: {},
     trainingAdjust: {},
     injuries: [],
+    cravings: null,
     challenges: [],
     trainingLog: {},
     foodLog: {},
@@ -390,6 +391,7 @@ export function suggestMealPlan(state, startDate, days, rerollSeed = 0) {
   const pool = allRecipes(state).filter((r) => recipeAllowed(state, r));
   const likes = (state.profile.likes || '').toLowerCase().split(/[,;\n]/).map((x) => x.trim()).filter((x) => x.length >= 3);
   const rnd = seeded(hash(startDate + ':' + rerollSeed) + 1);
+  const cravings = activeCravings(state, startDate);
   const recent = [];
   const out = [];
   const slots = ['fr', 'mi', 'ab'];
@@ -399,20 +401,26 @@ export function suggestMealPlan(state, startDate, days, rerollSeed = 0) {
     const nextLong = trainingMinutes(state, addDays(date, 1)) >= 150;
     const highDay = t.trainMin >= 90 || nextLong;
     const meals = [];
-    for (const slot of slots) meals.push(pickRecipe(pool, slot, highDay, recent, likes, rnd));
+    for (const slot of slots) meals.push(pickRecipe(pool, slot, highDay, recent, likes, rnd, cravings));
     let kc = meals.reduce((a, id) => a + (id ? recipeMacros(findRecipe(state, id)).kcal : 0), 0);
     const nSnacks = clamp(+state.profile.snacks || 0, 0, 3);
     for (let k = 0; k < nSnacks && kc < t.kcal - 150; k++) {
-      const id = pickRecipe(pool, 'sn', highDay, recent, likes, rnd);
+      const id = pickRecipe(pool, 'sn', highDay, recent, likes, rnd, cravings);
       if (!id) break;
       meals.push(id); kc += recipeMacros(findRecipe(state, id)).kcal;
     }
     out.push({ date, meals: meals.filter(Boolean), targetKcal: t.kcal, highDay });
   }
+  // Jede Lust mindestens einmal einplanen, wenn es ein passendes Rezept gibt
+  for (const c of cravings) {
+    if (out.some((d) => d.meals.some((id) => cravingMatch(findRecipe(state, id), [c]).length))) continue;
+    const hit = pool.find((r) => cravingMatch(r, [c]).length); if (!hit) continue;
+    for (let i = out.length - 1; i >= 0; i--) { const d = out[i]; const k = d.meals.findIndex((id) => { const r = findRecipe(state, id); return r && r.type.some((x) => hit.type.includes(x)) && !cravingMatch(r, cravings).length; }); if (k >= 0) { d.meals[k] = hit.id; break; } }
+  }
   return out;
 }
 
-function pickRecipe(pool, slot, highDay, recent, likes, rnd) {
+function pickRecipe(pool, slot, highDay, recent, likes, rnd, cravings = []) {
   const cands = pool.filter((r) => r.type.includes(slot));
   if (!cands.length) return null;
   const scored = cands.map((r) => {
@@ -421,6 +429,7 @@ function pickRecipe(pool, slot, highDay, recent, likes, rnd) {
     if (highDay && r.carb === 'hoch') s += 0.35;
     if (!highDay && r.carb === 'hoch' && slot === 'ab') s -= 0.1;
     if (likes.some((l) => recipeText(r).includes(l))) s += 0.45;
+    if (cravings.length && cravingMatch(r, cravings).length) s += 0.3;
     return [s, r.id];
   }).sort((a, b) => b[0] - a[0]);
   const id = scored[0][1];
@@ -1075,4 +1084,23 @@ export function challengeBoard(state, c, date = today()) {
   const rows = [{ name: me, value: challengeValue(state, c, date), me: true }, ...(c.people || []).filter((x) => x.name !== me).map((x) => ({ ...x, me: false }))];
   rows.sort((a, b) => b.value - a.value);
   return rows.map((r, i) => ({ ...r, rank: i + 1, pct: Math.min(100, Math.round((r.value / c.target) * 100)) }));
+}
+
+/* ---------- Worauf ich diese Woche Lust habe ---------- */
+const CRAVE_SYN = { nudeln: ['pasta', 'spaghetti', 'nudel'], pasta: ['pasta', 'nudel'], huhn: ['hähnchen', 'pute'], hühnchen: ['hähnchen'], chicken: ['hähnchen'], fleisch: ['hähnchen', 'pute', 'rind', 'bolognese'],
+  fisch: ['lachs', 'thunfisch', 'kabeljau', 'sardine'], ei: ['ei ', 'rührei', 'eier', 'shakshuka'], eier: ['ei ', 'rührei', 'eier', 'shakshuka'], vegan: ['tofu', 'tempeh', 'linsen', 'kichererbse'],
+  vegetarisch: ['tofu', 'linsen', 'feta', 'ei '], scharf: ['chili', 'curry', 'shakshuka'], indisch: ['dal', 'curry'], mexikanisch: ['chili', 'wrap'], salat: ['salat'], bowl: ['bowl'], süß: ['beeren', 'banane', 'porridge', 'oats', 'apfel'],
+  frühstück: ['oats', 'porridge', 'rührei', 'skyr'], linsen: ['linse'], bohnen: ['bohne', 'chili', 'edamame'] };
+export function cravingTerms(c) { const k = String(c).toLowerCase().trim(); return [k, ...(CRAVE_SYN[k] || [])].filter((x) => x.length >= 2); }
+export function cravingMatch(r, cravings) {
+  if (!r) return []; const words = recipeText(r).split(/[^a-zäöüß]+/).filter(Boolean);
+  const hit = (t) => { t = t.trim(); if (t.length <= 3) return words.some((w) => w === t || w === t + 'er'); const st = t.replace(/(en|e|n|s)$/, ''); return words.some((w) => w.includes(st)); };
+  return cravings.filter((c) => cravingTerms(c).some(hit));
+}
+export function activeCravings(state, date = today()) {
+  const c = state.cravings; return c && c.week === weekStart(date) && Array.isArray(c.items) ? c.items : [];
+}
+export function unmatchedCravings(state, date = today()) {
+  const pool = allRecipes(state).filter((r) => recipeAllowed(state, r));
+  return activeCravings(state, date).filter((c) => !pool.some((r) => cravingMatch(r, [c]).length));
 }

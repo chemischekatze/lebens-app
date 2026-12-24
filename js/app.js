@@ -1,6 +1,6 @@
 import { store, save, DEMO, DEMO_ONLY, KEY_PLAIN, KEY_ENC, isEncrypted, loadPlain, unlock, enableLock, disableLock, newState, wipeAll, exportBackup, importBackup, requestPersistence } from './store.js';
 import * as L from './logic.js';
-import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS, FOOD_CHIPS, WORK_GOALS } from './data.js';
+import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS, FOOD_CHIPS, WORK_GOALS, RECIPE_ART, ART_WORDS } from './data.js';
 import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
 import { buildDemoState } from './demo.js';
 import { geocode, fetchWeather, weatherTips, wmo } from './weather.js';
@@ -526,9 +526,26 @@ function foodDiary() {
     <button class="secondary" data-act="manualFood">✎ Manuell</button></div>
     ${ui.busy.photo ? '<p class="muted">KI analysiert dein Foto …</p>' : ''}
   </div>
-  ${planDay ? `<div class="card"><h2>Aus deinem Essensplan</h2><ul class="list">${planDay.meals.map((id) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} g</div></div><button class="small secondary" data-act="eatRecipe" data-id="${esc(id)}">gegessen</button></li>`; }).join('')}</ul></div>` : ''}
+  ${planDay ? `<div class="card"><h2>Aus deinem Essensplan</h2><ul class="list">${planDay.meals.map((id) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item ritem">${recipeArt(r)}<div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} g</div></div><button class="small secondary" data-act="eatRecipe" data-id="${esc(id)}">gegessen</button></li>`; }).join('')}</ul></div>` : ''}
   ${foodTrends(s)}
   <p class="small muted center">Nährwerte sind Richtwerte. KI-Schätzungen aus Fotos können um 20–30 % abweichen.</p>`;
+}
+
+const ART_COLORS = { fr: ['#3a2a5e', '#8b5cf6'], mi: ['#123524', '#22c55e'], ab: ['#4a1a14', '#f97316'], sn: ['#1a2f3f', '#14b8a6'] };
+function recipeArt(r, big = false) {
+  let a = RECIPE_ART[r.id];
+  if (!a) { const t = L.recipeText(r); const em = []; for (const [w, e] of ART_WORDS) if (t.includes(w) && !em.includes(e)) em.push(e); const c = ART_COLORS[r.type?.[0]] || ART_COLORS.mi; a = [...(em.length ? em : ['🍽️']).slice(0, 4), '', '', '', ''].slice(0, 4).concat(c); }
+  const [e1, e2, e3, e4, c1, c2] = a;
+  return `<div class="rart ${big ? 'big' : ''}" style="--c1:${c1};--c2:${c2}" aria-hidden="true"><div class="plate"><span class="e1">${e1}</span>${e2 ? `<span class="e2">${e2}</span>` : ''}${e3 ? `<span class="e3">${e3}</span>` : ''}${e4 ? `<span class="e4">${e4}</span>` : ''}</div></div>`;
+}
+function cravingsCard(s) {
+  const items = L.activeCravings(s); const miss = L.unmatchedCravings(s);
+  const sugg = ['Curry', 'Pasta', 'Lachs', 'Bowl', 'Hähnchen', 'Linsen', 'Eier', 'Scharf', 'Süßkartoffel', 'Salat'].filter((x) => !items.some((y) => y.toLowerCase() === x.toLowerCase()));
+  return `<div class="card crave"><h2>😋 Worauf hast du diese Woche Lust?</h2><p class="small muted">Zutat oder Gericht – kommt garantiert in deinen Plan, wenn es ein passendes Rezept gibt. Gilt bis Sonntag.</p>
+    <form data-form="crave" class="row"><input name="c" maxlength="30" placeholder="z. B. Curry, Lachs, Nudeln …" class="grow" data-noautofocus="1"><button class="small">+</button></form>
+    ${items.length ? `<div class="chips mt">${items.map((x) => `<span class="chip like">${esc(x)}<button data-act="craveDel" data-v="${esc(x)}" aria-label="${esc(x)} entfernen">✕</button></span>`).join('')}</div>` : ''}
+    <div class="chips mt">${sugg.slice(0, 7).map((x) => `<button class="chip pick" data-act="craveAdd" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>
+    ${miss.map((x) => `<div class="banner mt">Für „${esc(x)}“ habe ich noch kein Rezept. <button class="small secondary" data-act="craveAi" data-v="${esc(x)}" ${ui.busy.recipe ? 'disabled' : ''}>✨ KI-Rezept erstellen</button></div>`).join('')}</div>`;
 }
 
 function foodPlanner() {
@@ -536,10 +553,10 @@ function foodPlanner() {
   const planCard = (days, isDraft) => days.map((day, di) => {
     const tot = day.meals.reduce((a, id) => { const r = L.findRecipe(s, id); const m = r ? L.recipeMacros(r) : { kcal: 0, p: 0 }; a.kcal += m.kcal; a.p += m.p; return a; }, { kcal: 0, p: 0 });
     return `<div class="card"><div class="row between"><b>${fmtDate(day.date)}</b>${day.highDay ? '<span class="pill warn">Trainingstag: mehr KH</span>' : ''}</div>
-      <ul class="list">${day.meals.map((id, mi) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); return `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${L.likedRecipe(s, r) ? '❤️ ' : ''}${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} · KH ${m.c} · F ${m.f} · ${r.min} min</div></div>${isDraft ? `<button class="ghost small" data-act="reroll" data-di="${di}" data-mi="${mi}" aria-label="Anderes Rezept">↻</button>` : ''}</li>`; }).join('')}</ul>
+      <ul class="list">${day.meals.map((id, mi) => { const r = L.findRecipe(s, id); if (!r) return ''; const m = L.recipeMacros(r); const cm = L.cravingMatch(r, L.activeCravings(s)); return `<li class="item ritem">${recipeArt(r)}<div class="t" data-act="showRecipe" data-id="${esc(id)}"><div class="title">${L.likedRecipe(s, r) ? '❤️ ' : ''}${esc(r.name)}</div><div class="small muted">${m.kcal} kcal · P ${m.p} · KH ${m.c} · F ${m.f} · ${r.min} min</div>${cm.length ? `<span class="pill good">😋 ${esc(cm[0])}</span>` : ''}</div>${isDraft ? `<button class="ghost small" data-act="reroll" data-di="${di}" data-mi="${mi}" aria-label="Anderes Rezept">↻</button>` : ''}</li>`; }).join('')}</ul>
       <div class="small muted">Summe ${tot.kcal} kcal · ${tot.p} g Protein · Ziel ≈ ${day.targetKcal} kcal</div>${day.targetKcal - tot.kcal > 250 ? `<div class="small">➕ Es fehlen ≈ ${day.targetKcal - tot.kcal} kcal: Portionen größer machen, Brot/Obst/Nüsse ergänzen${day.highDay ? ' – an Trainingstagen v. a. Kohlenhydrate (+ Sportgetränk/Gels während der Einheit)' : ''}.</div>` : ''}</div>`;
   }).join('');
-  return `${prefsCard(s)}<div class="card"><h2>Essensplan erstellen</h2>
+  return `${cravingsCard(s)}${prefsCard(s)}<div class="card"><h2>Essensplan erstellen</h2>
     <form data-form="prefs">
       <div class="grid2"><div><label>Ernährungsform</label><select name="diet">${['omnivor', 'pescetarisch', 'vegetarisch', 'vegan'].map((x) => opt(x, x[0].toUpperCase() + x.slice(1), p.diet)).join('')}</select></div>
       <div><label>Ziel</label><select name="goalMode">${opt('halten', 'Gewicht halten', p.goalMode)}${opt('leicht_ab', 'Leicht abnehmen', p.goalMode)}${opt('aufbau', 'Muskelaufbau', p.goalMode)}</select></div></div>
@@ -551,7 +568,7 @@ function foodPlanner() {
   ${!draft && s.mealPlan ? `<h3>Aktueller Plan</h3>${planCard(s.mealPlan.days, false)}<div class="btnrow"><button class="secondary" data-act="go" data-to="einkauf">🛒 Einkaufsliste öffnen</button><button class="secondary" data-act="clearPlan">Plan löschen</button></div>` : ''}
   <div class="card"><h2>KI-Rezeptidee</h2><p class="small muted">Beschreibe, worauf du Lust hast – die KI erstellt ein passendes Rezept (online, mit API-Key).</p>
     <form data-form="aiRecipe" class="row"><input name="wish" placeholder="z. B. schnelles Abendessen mit Linsen" data-noautofocus="1"><button class="small" ${ui.busy.recipe ? 'disabled' : ''}>${ui.busy.recipe ? '…' : 'Los'}</button></form>
-    ${s.customRecipes.length ? `<h3>Gespeicherte Rezepte</h3><ul class="list">${s.customRecipes.map((r) => `<li class="item"><div class="t" data-act="showRecipe" data-id="${esc(r.id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${L.recipeMacros(r).kcal} kcal · P ${L.recipeMacros(r).p} g</div></div><button class="ghost small" data-act="delRecipe" data-id="${esc(r.id)}" aria-label="Löschen">✕</button></li>`).join('')}</ul>` : ''}</div>`;
+    ${s.customRecipes.length ? `<h3>Gespeicherte Rezepte</h3><ul class="list">${s.customRecipes.map((r) => `<li class="item ritem">${recipeArt(r)}<div class="t" data-act="showRecipe" data-id="${esc(r.id)}"><div class="title">${esc(r.name)}</div><div class="small muted">${L.recipeMacros(r).kcal} kcal · P ${L.recipeMacros(r).p} g</div></div><button class="ghost small" data-act="delRecipe" data-id="${esc(r.id)}" aria-label="Löschen">✕</button></li>`).join('')}</ul>` : ''}</div>`;
 }
 
 function foodLongevity() {
@@ -1238,7 +1255,7 @@ A.eatRecipe = (el) => {
 A.showRecipe = (el) => {
   const s = S(); const r = L.findRecipe(s, el.dataset.id); if (!r) return; const m = L.recipeMacros(r);
   const ing = r.ing.map((i) => (Array.isArray(i) ? `<li>${FOODS[i[0]]?.pieceG && FOODS[i[0]].unit === 'Stk' ? `${Math.round(i[1] / FOODS[i[0]].pieceG * 10) / 10} Stk ` : `${i[1]} ${FOODS[i[0]]?.unit === 'ml' ? 'ml' : 'g'} `}${esc(FOODS[i[0]]?.name || i[0])}</li>` : `<li>${esc(i.q || '')} ${esc(i.n)}</li>`)).join('');
-  openSheet(`<h2>${esc(r.name)}</h2><div class="row wrap"><span class="pill">${r.min} min</span><span class="pill">${esc(r.diet)}</span>${r.carb === 'hoch' ? '<span class="pill warn">KH-reich</span>' : ''}</div>
+  openSheet(`${recipeArt(r, true)}<h2>${esc(r.name)}</h2><div class="row wrap"><span class="pill">${r.min} min</span><span class="pill">${esc(r.diet)}</span>${r.carb === 'hoch' ? '<span class="pill warn">KH-reich</span>' : ''}</div>
   <div class="kv mt"><span>Pro Portion</span><b>${m.kcal} kcal</b><span>Protein</span><b>${m.p} g</b><span>Kohlenhydrate</span><b>${m.c} g</b><span>Fett</span><b>${m.f} g</b><span>Ballaststoffe</span><b>${m.fib} g</b></div>
   <h3>Zutaten (1 Portion)</h3><ul class="small">${ing}</ul><h3>Zubereitung</h3><p class="small">${esc(r.steps)}</p>
   <button class="secondary block mt" data-act="eatRecipe" data-id="${esc(r.id)}">Heute gegessen → Tagebuch</button>`);
@@ -1246,6 +1263,17 @@ A.showRecipe = (el) => {
 A.delRecipe = (el) => { const s = S(); s.customRecipes = s.customRecipes.filter((r) => r.id !== el.dataset.id); commit(); };
 A.lvToggle = (el) => { const s = S(); const l = s.longevity[ui.foodDate] || (s.longevity[ui.foodDate] = {}); l[el.dataset.k] = !l[el.dataset.k]; commit(); };
 A.lvCount = (el) => { const s = S(); const l = s.longevity[ui.foodDate] || (s.longevity[ui.foodDate] = {}); l[el.dataset.k] = clamp((+l[el.dataset.k] || 0) + +el.dataset.d, 0, 12); commit(); };
+function addCraving(v) {
+  const s = S(); v = String(v || '').replace(/[<>]/g, '').trim().slice(0, 30); if (!v) return;
+  const ws = L.weekStart(today()); if (!s.cravings || s.cravings.week !== ws) s.cravings = { week: ws, items: [] };
+  if (!s.cravings.items.some((x) => x.toLowerCase() === v.toLowerCase())) s.cravings.items.push(v);
+  if (s.cravings.items.length > 8) s.cravings.items.shift();
+  if (ui.mealDraft) { ui.mealDraft = L.suggestMealPlan(s, ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); }
+  toast(L.unmatchedCravings(s).includes(v) ? `😋 ${v} – noch kein Rezept, die KI kann eins erstellen` : `😋 ${v} – kommt in deine Vorschläge`); commit();
+}
+A.craveAdd = (el) => addCraving(el.dataset.v);
+A.craveDel = (el) => { const s = S(); if (!s.cravings) return; s.cravings.items = s.cravings.items.filter((x) => x !== el.dataset.v); if (ui.mealDraft) ui.mealDraft = L.suggestMealPlan(s, ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); commit(); };
+A.craveAi = (el) => { const fd = new FormData(); fd.set('wish', `${el.dataset.v} – gesund, passend zu Ironman-Training und Longevity`); F.aiRecipe(fd); };
 A.reroll = (el) => {
   const s = S(); const di = +el.dataset.di; const mi = +el.dataset.mi; const day = ui.mealDraft?.[di]; if (!day) return;
   const cur = L.findRecipe(s, day.meals[mi]); if (!cur) return;
@@ -1389,6 +1417,7 @@ F.foodAi = (fd) => {
   });
   ui.foodResult = null; closeSheet(); toast('Ins Tagebuch übernommen'); commit();
 };
+F.crave = (fd, form) => { addCraving(fd.get('c')); };
 F.prefs = (fd) => {
   const p = S().profile; p.diet = val(fd, 'diet'); p.goalMode = val(fd, 'goalMode'); p.snacks = +val(fd, 'snacks') || 0;
   ui.mealDays = clamp(+val(fd, 'days') || 3, 1, 7); ui.mealSeed++;
