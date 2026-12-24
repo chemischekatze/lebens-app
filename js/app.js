@@ -36,7 +36,8 @@ function toast(msg, ms = 2600) {
 }
 function commit(rerender = true) { save(); if (rerender) render(); }
 
-function openSheet(html) {
+function openSheet(html, replace = false) {
+  const cur = replace && $('#sheet .sheet'); if (cur) { const y = cur.scrollTop; cur.innerHTML = `<div class="grab"></div>${html}`; cur.scrollTop = y; return; }
   closeSheet();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
@@ -157,8 +158,8 @@ function taskItem(t, date) {
   const rec = { daily: 'täglich', weekdays: 'Mo–Fr', weekly: 'wöchentlich', monthly: 'monatlich' }[t.recur] || '';
   return `<li class="item ${done ? 'done' : ''}">
     <button class="check ${done ? 'on' : ''}" data-act="toggleTask" data-id="${t.id}" data-date="${date}" aria-label="Erledigt">${done ? '✓' : ''}</button>
-    <div class="t" data-act="editTask" data-id="${t.id}"><div class="title">${esc(t.title)}</div>
-    <div class="small muted">${esc(AREAS[t.area] || '')}${t.time ? ' · ' + esc(t.time) : ''}${rec ? ' · ↻ ' + rec : ''}${t.date !== date && t.recur === 'none' ? ' · <span class="pill bad">überfällig seit ' + fmtShort(t.date) + '</span>' : ''}</div></div></li>`;
+    <div class="t" data-act="toggleTask" data-id="${t.id}" data-date="${date}"><div class="title">${esc(t.title)}</div>
+    <div class="small muted">${esc(AREAS[t.area] || '')}${t.time ? ' · ' + esc(t.time) : ''}${rec ? ' · ↻ ' + rec : ''}${t.date !== date && t.recur === 'none' ? ' · <span class="pill bad">überfällig seit ' + fmtShort(t.date) + '</span>' : ''}</div></div><button class="ghost small" data-act="editTask" data-id="${t.id}" aria-label="Bearbeiten">✎</button></li>`;
 }
 
 function sessionBlock(date, s, i, withLog = true) {
@@ -273,7 +274,7 @@ views.heute = () => {
   </div>
 
   ${s.habits.length ? `<div class="card"><div class="row between"><h2>Gewohnheiten</h2><a class="small" href="#/habits">alle →</a></div>
-    <ul class="list">${s.habits.map((hb) => { const d = (hb.doneDates || []).includes(t); return `<li class="item ${d ? 'done' : ''}"><button class="check ${d ? 'on' : ''}" data-act="toggleHabit" data-id="${hb.id}" data-date="${t}" aria-label="Erledigt">${d ? '✓' : ''}</button><div class="t"><div class="title">${esc(hb.name)}</div><div class="small muted">🔥 ${L.habitStreak(hb, t)} Tage</div></div></li>`; }).join('')}</ul></div>`
+    <ul class="list">${s.habits.map((hb) => { const d = (hb.doneDates || []).includes(t); return `<li class="item ${d ? 'done' : ''}"><button class="check ${d ? 'on' : ''}" data-act="toggleHabit" data-id="${hb.id}" data-date="${t}" aria-label="Erledigt">${d ? '✓' : ''}</button><div class="t" data-act="toggleHabit" data-id="${hb.id}" data-date="${t}"><div class="title">${esc(hb.name)}</div><div class="small muted">🔥 ${L.habitStreak(hb, t)} Tage</div></div></li>`; }).join('')}</ul></div>`
     : `<div class="card"><h2>Gewohnheiten</h2><p class="muted">Noch keine Gewohnheiten. Starte mit 1–2 kleinen.</p><button class="secondary block" data-act="go" data-to="habits">Gewohnheiten einrichten</button></div>`}
 
   <div class="card">
@@ -1271,13 +1272,16 @@ function addCraving(v) {
 A.craveAdd = (el) => addCraving(el.dataset.v);
 A.craveDel = (el) => { const s = S(); if (!s.cravings) return; s.cravings.items = s.cravings.items.filter((x) => x !== el.dataset.v); if (ui.mealDraft) ui.mealDraft = L.suggestMealPlan(s, ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); commit(); };
 A.craveAi = (el) => { const fd = new FormData(); fd.set('wish', `${el.dataset.v} – gesund, passend zu Ironman-Training und Longevity`); F.aiRecipe(fd); };
-A.ringInfo = (el) => {
+A.ringCheck = (el) => { const fn = el.dataset.fn; if (!['toggleSession', 'toggleTask', 'toggleHabit'].includes(fn)) return; A[fn](el); A.ringInfo({ dataset: { k: 'heute' } }, true); };
+A.ringInfo = (el, replace = false) => {
   const s = S(); const t = today(); const k = el.dataset.k; const mb = (pc, color = 'var(--accent)') => `<div class="bbar"><i style="--w:${clamp(Math.round(pc), 0, 100)}%;background:${color}"></i></div>`;
   let html = '';
   if (k === 'heute') {
     const pr = L.dayProgress(s, t); const open = pr.items.filter((x) => !x.done);
     html = `<h2>Heute · ${pr.pct} %</h2><p class="small">Alles, was heute auf deinem Plan steht – Training, Aufgaben und Gewohnheiten. Jeder Punkt zählt gleich viel: <b>${pr.done} von ${pr.total}</b> erledigt.</p>
-      ${open.length ? `<h3>Noch offen</h3><ul class="list">${open.map((x) => `<li class="item"><div class="t"><div class="title">${esc(x.title || '')}</div><div class="small muted">${x.kind}</div></div></li>`).join('')}</ul>` : '<p>🎉 Alles erledigt – perfekter Tag!</p>'}
+      ${!open.length && pr.total ? '<p>🎉 Alles erledigt – perfekter Tag!</p>' : ''}
+      <p class="small muted">Antippen zum Abhaken (oder wieder zurücknehmen).</p>
+      <ul class="list">${[...open, ...pr.items.filter((x) => x.done)].map((x) => `<li class="item ${x.done ? 'done' : ''}"><button class="check ${x.done ? 'on' : ''}" data-act="ringCheck" data-fn="${x.fn}" data-id="${esc(x.ref)}" data-i="${esc(x.ref)}" data-date="${t}" aria-label="${x.done ? 'Zurücknehmen' : 'Erledigt'}">${x.done ? '✓' : ''}</button><div class="t" data-act="ringCheck" data-fn="${x.fn}" data-id="${esc(x.ref)}" data-i="${esc(x.ref)}" data-date="${t}"><div class="title">${esc(x.title || '')}</div><div class="small muted">${x.kind}${x.min ? ' · ' + x.min + ' min' : ''}</div></div></li>`).join('')}</ul>
       <p class="small muted">Tipp: Zu viele Punkte? Lieber 3 wichtige Dinge sicher schaffen als 10 halb.</p>`;
   } else if (k === 'training') {
     const wk = L.weekTraining(s, t); const ws = L.weekStart(t);
@@ -1296,7 +1300,7 @@ A.ringInfo = (el) => {
       <div class="board">${gs.map((g) => `<div><div class="row between small"><b>${esc(g.title)}</b><span>${L.goalProgress(g)} %</span></div>${mb(L.goalProgress(g), '#f5f5f7')}</div>`).join('')}</div>
       <button class="secondary block mt" data-act="go" data-to="ziele">Ziele öffnen</button>`;
   }
-  openSheet(html);
+  openSheet(html, replace);
 };
 A.reroll = (el) => {
   const s = S(); const di = +el.dataset.di; const mi = +el.dataset.mi; const day = ui.mealDraft?.[di]; if (!day) return;

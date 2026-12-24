@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { BUY_UNITS, FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.14.0';
+export const APP_VERSION = '1.15.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -584,9 +584,9 @@ export function dayProgress(state, date) {
     + state.habits.filter((h) => (h.doneDates || []).includes(date)).length
     + sessions.filter((_, i) => log[i]?.done).length;
   const items = [
-    ...sessions.map((x, i) => ({ kind: 'Training', title: x.title, done: !!log[i]?.done })),
-    ...tasks.map((x) => ({ kind: 'Aufgabe', title: x.title, done: taskDone(x, date) })),
-    ...state.habits.map((h) => ({ kind: 'Gewohnheit', title: h.name || h.title, done: (h.doneDates || []).includes(date) })),
+    ...plan.sessions.map((x, i) => ({ kind: 'Training', fn: 'toggleSession', ref: String(i), title: x.title, min: x.min, sport: x.sport, done: !!log[i]?.done })).filter((x) => x.sport !== 'rest'),
+    ...tasks.map((x) => ({ kind: 'Aufgabe', fn: 'toggleTask', ref: x.id, title: x.title, done: taskDone(x, date) })),
+    ...state.habits.map((h) => ({ kind: 'Gewohnheit', fn: 'toggleHabit', ref: h.id, title: h.name || h.title, done: (h.doneDates || []).includes(date) })),
   ];
   if (!total) return { pct: 0, done: 0, total: 0, items };
   return { pct: Math.round((done / total) * 100), done, total, items };
