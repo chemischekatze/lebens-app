@@ -1,5 +1,5 @@
 // Service Worker: macht die App offline-fähig. Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'v1.15.0';
+const VERSION = 'v1.15.1';
 const CACHE = 'lebens-app-' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',

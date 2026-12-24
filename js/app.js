@@ -1677,8 +1677,8 @@ function registerSW() {
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch((e) => console.warn('SW-Registrierung fehlgeschlagen', e));
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+  let reloading = false; const hadController = !!navigator.serviceWorker.controller; // erster Besuch: kein Neuladen
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading || !hadController) return; reloading = true; location.reload(); });
 }
 
 /* ---------- Start ---------- */
