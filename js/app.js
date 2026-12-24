@@ -334,6 +334,8 @@ views.sport = () => {
   ${({ plan: sportPlan, woche: sportWeek, tools: sportTools, stats: sportStats })[seg]()}`;
 };
 
+const ALARM_SHORTCUT = 'IronLife Wecker';
+function alarmUrl(time) { return `shortcuts://run-shortcut?name=${encodeURIComponent(ALARM_SHORTCUT)}&input=text&text=${encodeURIComponent(time)}`; }
 function bedtimeCard(s, t, compact = false) {
   const b = L.bedtimeAdvice(s, t); if (!b) return '';
   const big = b.mode === 'night' ? `${b.nap}` : b.bed;
@@ -341,6 +343,7 @@ function bedtimeCard(s, t, compact = false) {
   return `<div class="card bed"><div class="row between"><h2 style="margin:0">🌙 Schlafenszeit</h2><span class="small muted">${b.mode === 'free' ? 'morgen frei' : b.mode === 'work' ? 'morgen Dienst' : ''}</span></div>
     <div class="bedrow"><div><div class="kicker">${lbl}</div><div class="bedbig">${b.mode === 'postNight' ? b.wake : b.mode === 'onCall' ? '🏥' : big}</div></div>
       ${b.mode === 'work' || b.mode === 'free' ? `<div class="bedside"><div>⏰ Wecker <b>${b.wake}</b></div>${b.shiftStart ? `<div>🏥 Dienst <b>${b.shiftStart}</b></div>` : ''}<div>💤 Schlafziel <b>${Math.floor(b.need / 60)}:${String(b.need % 60).padStart(2, '0')} h</b></div></div>` : ''}</div>
+    ${/^\d{2}:\d{2}$/.test(b.wake || '') ? `<div class="btnrow"><a class="btn grow" href="${alarmUrl(b.wake)}">⏰ Wecker ${b.wake} stellen</a><button class="ghost small" data-act="alarmHelp">Einrichten</button></div>` : ''}
     ${b.mode === 'work' || b.mode === 'free' ? '' : `<p class="small">${esc(b.text)}</p>`}
     ${!compact && b.windDown ? `<p class="small">📵 Ab <b>${b.windDown}</b> runterfahren: Bildschirm aus, Licht dimmen, kein Koffein mehr nach 14 Uhr.</p>` : ''}
     ${!compact && b.reasons.length ? `<details class="small"><summary>Warum diese Zeit?</summary><ul>${b.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}<li>8 h Grundbedarf + 15 min zum Einschlafen</li></ul></details>` : ''}
@@ -1272,6 +1275,19 @@ function addCraving(v) {
 A.craveAdd = (el) => addCraving(el.dataset.v);
 A.craveDel = (el) => { const s = S(); if (!s.cravings) return; s.cravings.items = s.cravings.items.filter((x) => x !== el.dataset.v); if (ui.mealDraft) ui.mealDraft = L.suggestMealPlan(s, ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); commit(); };
 A.craveAi = (el) => { const fd = new FormData(); fd.set('wish', `${el.dataset.v} – gesund, passend zu Ironman-Training und Longevity`); F.aiRecipe(fd); };
+A.alarmHelp = () => openSheet(`<h2>⏰ Wecker mit einem Tipp</h2>
+  <p class="small">Web-Apps dürfen den iPhone-Wecker nicht direkt stellen. Mit einem Kurzbefehl geht es trotzdem mit einem Tipp – einmalig 1 Minute einrichten:</p>
+  <ol class="small">
+    <li>App <b>Kurzbefehle</b> öffnen → oben rechts <b>+</b>.</li>
+    <li><b>Aktion hinzufügen</b> → suchen nach <b>„Wecker erstellen“</b> (bei manchen iOS-Versionen „Wecker hinzufügen“) → antippen.</li>
+    <li>Im Feld <b>Uhrzeit</b> auf die Zeit tippen → <b>Variable auswählen</b> → <b>„Kurzbefehleingabe“</b>.</li>
+    <li>Optional: Beschriftung „Dienst“ eintragen.</li>
+    <li>Oben auf den Namen tippen → umbenennen in genau <b>${ALARM_SHORTCUT}</b> → <b>Fertig</b>.</li>
+  </ol>
+  <p class="small">Danach stellt „⏰ Wecker stellen“ den Wecker automatisch auf die empfohlene Zeit. Beim ersten Mal fragt iOS einmal, ob der Kurzbefehl laufen darf.</p>
+  <a class="btn secondary block mt" href="shortcuts://">Kurzbefehle-App öffnen</a>
+  <a class="btn secondary block mt" href="clock-alarm://">Nur Wecker-App öffnen</a>
+  <p class="small muted">Funktioniert nur auf iPhone/iPad. Der Kurzbefehl läuft lokal auf deinem Gerät, es werden keine Daten gesendet.</p>`);
 A.ringCheck = (el) => { const fn = el.dataset.fn; if (!['toggleSession', 'toggleTask', 'toggleHabit'].includes(fn)) return; A[fn](el); A.ringInfo({ dataset: { k: 'heute' } }, true); };
 A.ringInfo = (el, replace = false) => {
   const s = S(); const t = today(); const k = el.dataset.k; const mb = (pc, color = 'var(--accent)') => `<div class="bbar"><i style="--w:${clamp(Math.round(pc), 0, 100)}%;background:${color}"></i></div>`;
