@@ -3,6 +3,7 @@ import * as L from './logic.js';
 import { FOODS, CATS, LONGEVITY_ITEMS, HABIT_PRESETS, AREAS, SHIFTS, FOOD_CHIPS, WORK_GOALS, RECIPE_ART, ART_WORDS } from './data.js';
 import { analyzeFoodPhoto, fetchNews, aiRecipe, imageToBase64 } from './ai.js';
 import { buildDemoState } from './demo.js';
+import { photoUrls, loadPhotos, setPhoto, delPhoto, wipePhotos } from './photos.js';
 import { geocode, fetchWeather, weatherTips, wmo } from './weather.js';
 
 const { today, addDays, fmtDate, fmtShort, weekday, WD, WD_LONG, MONTHS, uid, clamp } = L;
@@ -533,6 +534,7 @@ function foodDiary() {
 
 const ART_COLORS = { fr: ['#3a2a5e', '#8b5cf6'], mi: ['#123524', '#22c55e'], ab: ['#4a1a14', '#f97316'], sn: ['#1a2f3f', '#14b8a6'] };
 function recipeArt(r, big = false) {
+  if (photoUrls[r.id]) return `<div class="rart photo ${big ? 'big' : ''}"><img src="${photoUrls[r.id]}" alt=""></div>`;
   let a = RECIPE_ART[r.id];
   if (!a) { const t = L.recipeText(r); const em = []; for (const [w, e] of ART_WORDS) if (t.includes(w) && !em.includes(e)) em.push(e); const c = ART_COLORS[r.type?.[0]] || ART_COLORS.mi; a = [...(em.length ? em : ['🍽️']).slice(0, 4), '', '', '', ''].slice(0, 4).concat(c); }
   const [e1, e2, e3, e4, c1, c2] = a;
@@ -916,6 +918,7 @@ views.datenschutz = () => `<h1>Datenschutz</h1>
   <li>Mit aktivierter App-Sperre werden alle Daten mit <b>AES-GCM-256</b> verschlüsselt (Schlüssel aus deinem Code via PBKDF2-SHA-256, 310.000 Iterationen). Der Code wird nirgends gespeichert.</li>
   <li><b>Hosting:</b> Die App-Dateien (nur Programmcode, keine Daten von dir) werden von einem Webhoster ausgeliefert. Dieser verarbeitet beim Laden technisch notwendig deine IP-Adresse (Server-Logfiles). Danach läuft die App offline.</li>
   <li><b>Wetter</b> (nur wenn du einen Ort festlegst): Die auf ca. 1 km gerundeten Koordinaten werden per HTTPS an Open-Meteo.com gesendet; dabei sieht der Dienst technisch bedingt deine IP-Adresse. Es werden keine weiteren Daten übertragen.</li>
+  <li><b>Eigene Essensfotos</b> werden verkleinert (Metadaten wie GPS entfernt) und nur lokal im Browser-Speicher deines Geräts abgelegt. Sie sind nicht im Backup enthalten und werden nicht von der App-Sperre verschlüsselt.</li>
   <li><b>Challenges</b>: Einladungs-Links enthalten nur deinen Spitznamen, die Challenge und deinen Zahlenwert – keine Gesundheitsdaten. Sie werden nur verschickt, wenn du selbst auf „Teilen“ tippst; der Teil nach dem # wird nicht an den Webserver übertragen.</li>
   <li><b>KI-Funktionen</b> (nur wenn du einen eigenen API-Key hinterlegst und die Funktion aktiv auslöst): Das jeweilige Foto bzw. die Anfrage wird verschlüsselt (HTTPS) direkt an die Anthropic PBC (USA) gesendet und dort verarbeitet. Fotos werden in der App nicht gespeichert. Für News werden keine persönlichen Daten übermittelt. Für die Datenverarbeitung durch Anthropic gelten deren Bedingungen für API-Kunden; nach Angaben von Anthropic werden API-Daten standardmäßig nicht zum Training von Modellen verwendet. Verzichte auf Fotos, auf denen Personen oder Patientendaten erkennbar sind.</li>
   <li><b>Keine Patientendaten</b> in diese App eintragen (ärztliche Schweigepflicht, § 203 StGB).</li>
@@ -1255,7 +1258,7 @@ A.eatRecipe = (el) => {
 A.showRecipe = (el) => {
   const s = S(); const r = L.findRecipe(s, el.dataset.id); if (!r) return; const m = L.recipeMacros(r);
   const ing = r.ing.map((i) => { if (!Array.isArray(i)) return `<li>${esc(i.q || '')} ${esc(i.n)}</li>`; const x = L.friendlyAmount(i[0], i[1]); return `<li><b>${esc(x.amount)}</b> ${esc(x.name)}${x.hint ? ` <span class="muted">(${esc(x.hint)})</span>` : ''}</li>`; }).join('');
-  openSheet(`${recipeArt(r, true)}<h2>${esc(r.name)}</h2><div class="row wrap"><span class="pill">${r.min} min</span><span class="pill">${esc(r.diet)}</span>${r.carb === 'hoch' ? '<span class="pill warn">KH-reich</span>' : ''}</div>
+  openSheet(`${recipeArt(r, true)}<div class="row wrap photobtns"><label class="btn secondary small">📷 ${photoUrls[r.id] ? 'Foto ändern' : 'Eigenes Foto'}<input type="file" accept="image/*" class="hidden" data-change="recipePhoto" data-id="${esc(r.id)}"></label>${photoUrls[r.id] ? `<button class="ghost small" data-act="recipePhotoDel" data-id="${esc(r.id)}">Foto entfernen</button>` : ''}</div><h2>${esc(r.name)}</h2><div class="row wrap"><span class="pill">${r.min} min</span><span class="pill">${esc(r.diet)}</span>${r.carb === 'hoch' ? '<span class="pill warn">KH-reich</span>' : ''}</div>
   <div class="kv mt"><span>Pro Portion</span><b>${m.kcal} kcal</b><span>Protein</span><b>${m.p} g</b><span>Kohlenhydrate</span><b>${m.c} g</b><span>Fett</span><b>${m.f} g</b><span>Ballaststoffe</span><b>${m.fib} g</b></div>
   <h3>Zutaten (1 Portion)</h3><ul class="small">${ing}</ul><h3>Zubereitung</h3><p class="small">${esc(r.steps)}</p>
   <button class="secondary block mt" data-act="eatRecipe" data-id="${esc(r.id)}">Heute gegessen → Tagebuch</button>`);
@@ -1274,6 +1277,7 @@ function addCraving(v) {
 A.craveAdd = (el) => addCraving(el.dataset.v);
 A.craveDel = (el) => { const s = S(); if (!s.cravings) return; s.cravings.items = s.cravings.items.filter((x) => x !== el.dataset.v); if (ui.mealDraft) ui.mealDraft = L.suggestMealPlan(s, ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); commit(); };
 A.craveAi = (el) => { const fd = new FormData(); fd.set('wish', `${el.dataset.v} – gesund, passend zu Ironman-Training und Longevity`); F.aiRecipe(fd); };
+A.recipePhotoDel = async (el) => { const id = el.dataset.id; await delPhoto(id); render(); A.showRecipe({ dataset: { id } }); };
 A.reroll = (el) => {
   const s = S(); const di = +el.dataset.di; const mi = +el.dataset.mi; const day = ui.mealDraft?.[di]; if (!day) return;
   const cur = L.findRecipe(s, day.meals[mi]); if (!cur) return;
@@ -1374,7 +1378,7 @@ A.exportData = async () => {
 A.wipe = async () => {
   if (!confirm('Wirklich ALLE Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden.')) return;
   if (prompt('Zur Bestätigung LÖSCHEN eintippen') !== 'LÖSCHEN') { toast('Abgebrochen'); return; }
-  wipeAll(); location.hash = '#/heute'; location.reload();
+  wipeAll(); wipePhotos().finally(() => { location.hash = '#/heute'; location.reload(); });
 };
 
 /* ---------- Formulare ---------- */
@@ -1527,6 +1531,11 @@ C.shopDays = (el) => { S().shopping.days = +el.value || 1; commit(); };
 C.ideaStage = (el) => { const i = S().business.ideas.find((x) => x.id === el.dataset.id); if (i) { i.stage = el.value; commit(false); } };
 C.optScore = (el) => { const o = S().business.options.find((x) => x.id === el.dataset.id); if (o) { o[el.dataset.k] = +el.value; commit(); } };
 C.bizGoal = (el) => { S().business.weeklyHoursGoal = +el.value || 5; commit(); };
+C.recipePhoto = async (el) => {
+  const file = el.files?.[0]; const id = el.dataset.id; if (!file || !id) return;
+  try { await setPhoto(id, file); toast('📷 Foto gespeichert – nur auf deinem Gerät'); render(); A.showRecipe({ dataset: { id } }); }
+  catch { toast('Foto konnte nicht gespeichert werden'); }
+};
 C.foodPhoto = async (el) => {
   const file = el.files?.[0]; if (!file) return;
   const s = S();
@@ -1626,6 +1635,7 @@ function lockScreen() {
 
 function start() {
   shell(); render(); loadWeather();
+  loadPhotos().then(() => { if (Object.keys(photoUrls).length) render(); });
   window.addEventListener('online', () => loadWeather());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadWeather(); });
   requestPersistence();

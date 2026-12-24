@@ -1,9 +1,9 @@
 // Service Worker: macht die App offline-fähig. Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'v1.11.0';
+const VERSION = 'v1.12.0';
 const CACHE = 'lebens-app-' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/logic.js', './js/data.js', './js/store.js', './js/ai.js', './js/demo.js', './js/weather.js',
+  './js/app.js', './js/logic.js', './js/data.js', './js/store.js', './js/ai.js', './js/demo.js', './js/weather.js', './js/photos.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png', './icons/apple-touch-icon.png',
 ];
 
