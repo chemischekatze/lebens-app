@@ -320,3 +320,20 @@ export const ART_WORDS = [['lachs', '🐟'], ['thunfisch', '🐟'], ['fisch', '�
   ['ei', '🍳'], ['tofu', '🧈'], ['nudel', '🍝'], ['pasta', '🍝'], ['spaghetti', '🍝'], ['reis', '🍚'], ['kartoffel', '🥔'], ['süßkartoffel', '🍠'], ['brot', '🍞'], ['wrap', '🌯'], ['curry', '🍛'],
   ['suppe', '🍲'], ['salat', '🥗'], ['bowl', '🥗'], ['linse', '🫘'], ['bohne', '🫘'], ['kichererbse', '🫘'], ['tomate', '🍅'], ['brokkoli', '🥦'], ['spinat', '🥬'], ['paprika', '🫑'], ['avocado', '🥑'],
   ['käse', '🧀'], ['feta', '🧀'], ['banane', '🍌'], ['beere', '🫐'], ['apfel', '🍎'], ['hafer', '🌾'], ['nuss', '🌰'], ['mandel', '🌰'], ['pilz', '🍄'], ['zitrone', '🍋'], ['kokos', '🥥'], ['pizza', '🍕'], ['burger', '🍔'], ['sushi', '🍣']];
+
+// Einkaufs-/Rezept-Einheiten: wie man es im Laden kauft [Art, g bzw. ml pro Einheit, Einzahl, Mehrzahl]
+export const BUY_UNITS = {
+  avocado: ['stk', 150, 'Avocado', 'Avocados'], suesskartoffel: ['stk', 300, 'Süßkartoffel', 'Süßkartoffeln'], kartoffeln: ['stk', 150, 'Kartoffel', 'Kartoffeln'],
+  zucchini: ['stk', 250, 'Zucchini', 'Zucchini'], karotte: ['stk', 80, 'Karotte', 'Karotten'], gurke: ['stk', 400, 'Gurke', 'Gurken'], tomate: ['stk', 100, 'Tomate', 'Tomaten'],
+  brokkoli: ['stk', 400, 'Brokkoli', 'Brokkoli'], salat: ['stk', 300, 'Kopf Salat', 'Köpfe Salat'], paprika: ['stk', 150, 'Paprika', 'Paprika'], zwiebel: ['stk', 80, 'Zwiebel', 'Zwiebeln'],
+  banane: ['stk', 120, 'Banane', 'Bananen'], apfel: ['stk', 150, 'Apfel', 'Äpfel'], orange: ['stk', 150, 'Orange', 'Orangen'], ei: ['stk', 60, 'Ei', 'Eier'],
+  lachs: ['stk', 125, 'Lachsfilet', 'Lachsfilets'], kabeljau: ['stk', 150, 'Kabeljaufilet', 'Kabeljaufilets'], huhn: ['stk', 180, 'Hähnchenbrustfilet', 'Hähnchenbrustfilets'], pute: ['stk', 150, 'Putenschnitzel', 'Putenschnitzel'],
+  broetchen: ['stk', 60, 'Brötchen', 'Brötchen'], tortilla: ['stk', 60, 'Tortilla', 'Tortillas'],
+  tofu: ['pack', 200, 'Packung', 'Packungen'], tempeh: ['pack', 200, 'Packung', 'Packungen'], feta: ['pack', 200, 'Packung', 'Packungen'], mozzarella: ['pack', 125, 'Kugel', 'Kugeln'],
+  raeucherlachs: ['pack', 100, 'Packung', 'Packungen'], garnelen: ['pack', 250, 'Packung', 'Packungen'], hummus: ['pack', 200, 'Becher', 'Becher'], edamame: ['pack', 400, 'Beutel (TK)', 'Beutel (TK)'],
+  kichererbsen: ['pack', 240, 'Dose', 'Dosen'], kidney: ['pack', 250, 'Dose', 'Dosen'], mais: ['pack', 140, 'Dose', 'Dosen'], tomaten_dose: ['pack', 400, 'Dose', 'Dosen'], kokosmilch: ['pack', 400, 'Dose', 'Dosen'],
+  thunfisch: ['pack', 150, 'Dose', 'Dosen'], sardinen: ['pack', 105, 'Dose', 'Dosen'], skyr: ['pack', 450, 'Becher', 'Becher'], magerquark: ['pack', 500, 'Becher', 'Becher'], joghurt: ['pack', 500, 'Becher', 'Becher'],
+  griech_joghurt: ['pack', 500, 'Becher', 'Becher'], sojajoghurt: ['pack', 500, 'Becher', 'Becher'], huettenkaese: ['pack', 200, 'Becher', 'Becher'], spinat: ['pack', 250, 'Beutel', 'Beutel'], rucola: ['pack', 125, 'Beutel', 'Beutel'],
+  pilze: ['pack', 250, 'Schale', 'Schalen'], rotebete: ['pack', 500, 'Packung', 'Packungen'], beeren: ['pack', 300, 'Packung', 'Packungen'], milch: ['pack', 1000, 'Packung', 'Packungen'], haferdrink: ['pack', 1000, 'Packung', 'Packungen'], kefir: ['pack', 500, 'Flasche', 'Flaschen'],
+  vkbrot: ['pack', 500, 'Brot', 'Brote'], gouda: ['pack', 200, 'Packung', 'Packungen'], parmesan: ['pack', 100, 'Stück', 'Stück'],
+};

@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
-import { FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
+import { BUY_UNITS, FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.10.0';
+export const APP_VERSION = '1.11.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -457,8 +457,9 @@ export function buildShopping(state, plan, persons, days) {
   }
   const items = Object.entries(agg).map(([k, g]) => {
     const f = FOODS[k];
-    let qty;
-    if (f.unit === 'Stk' && f.pieceG) qty = `${Math.ceil(g / f.pieceG - 0.15)} Stk (≈ ${Math.round(g)} g)`;
+    let qty; const bu = BUY_UNITS[k]; const u = f.unit === 'ml' ? 'ml' : 'g';
+    if (bu) { const n = Math.max(1, Math.ceil(g / bu[1] - 0.15)); qty = bu[0] === 'stk' ? `${n} ${n === 1 ? 'Stk' : 'Stk'} (≈ ${Math.round(g)} ${u})` : `${n} ${n === 1 ? bu[2] : bu[3]} à ${bu[1] >= 1000 ? r1(bu[1] / 1000) + (u === 'ml' ? ' l' : ' kg') : bu[1] + ' ' + u} (${Math.round(g)} ${u} benötigt)`; }
+    else if (f.unit === 'Stk' && f.pieceG) qty = `${Math.ceil(g / f.pieceG - 0.15)} Stk (≈ ${Math.round(g)} g)`;
     else if (f.unit === 'ml') qty = g >= 1000 ? `${r1(g / 1000)} l` : `${Math.round(g)} ml`;
     else qty = g >= 1000 ? `${r1(g / 1000)} kg` : `${Math.round(g)} g`;
     return { id: 'f:' + k, name: f.name, qty, cat: f.cat };
@@ -1103,4 +1104,17 @@ export function activeCravings(state, date = today()) {
 export function unmatchedCravings(state, date = today()) {
   const pool = allRecipes(state).filter((r) => recipeAllowed(state, r));
   return activeCravings(state, date).filter((c) => !pool.some((r) => cravingMatch(r, [c]).length));
+}
+
+// Menge in Rezepten alltagstauglich: „½ Avocado (75 g)“, „2 Eier“, „120 g Kichererbsen (½ Dose)“
+const FRAC = (x) => { const w = Math.floor(x); const r = x - w; const q = r < 0.13 ? '' : r < 0.38 ? '¼' : r < 0.63 ? '½' : r < 0.88 ? '¾' : null; if (q === null) return String(w + 1); return (w ? String(w) : '') + q || '¼'; };
+export function friendlyAmount(k, g) {
+  const f = FOODS[k]; if (!f) return { amount: `${g} g`, name: k };
+  const u = f.unit === 'ml' ? 'ml' : 'g'; const bu = BUY_UNITS[k];
+  if (bu && bu[0] === 'stk') { const x = g / bu[1]; const one = x <= 1.12; return { amount: FRAC(x), name: one ? bu[2] : bu[3], hint: `${Math.round(g)} ${u}` }; }
+  if (f.unit === 'Stk' && f.pieceG) { const x = g / f.pieceG; return { amount: FRAC(x), name: f.name, hint: `${Math.round(g)} g` }; }
+  if (bu && bu[0] === 'pack' && bu[1] < 1000 && g / bu[1] >= 0.2) return { amount: `${Math.round(g)} ${u}`, name: f.name, hint: `≈ ${FRAC(g / bu[1])} ${g / bu[1] <= 1.12 ? bu[2] : bu[3]}` };
+  if (u === 'ml' && g <= 20) return { amount: g <= 7 ? '1 TL' : g <= 17 ? '1 EL' : '1½ EL', name: f.name, hint: `${g} ml` };
+  if (['olivenoel', 'erdnussbutter', 'honig', 'chia', 'leinsamen', 'butter'].includes(k) && g <= 25) return { amount: g <= 6 ? '1 TL' : g <= 12 ? '1 EL' : g <= 18 ? '1½ EL' : '2 EL', name: f.name, hint: `${g} g` };
+  return { amount: `${Math.round(g)} ${u}`, name: f.name };
 }

@@ -1254,7 +1254,7 @@ A.eatRecipe = (el) => {
 };
 A.showRecipe = (el) => {
   const s = S(); const r = L.findRecipe(s, el.dataset.id); if (!r) return; const m = L.recipeMacros(r);
-  const ing = r.ing.map((i) => (Array.isArray(i) ? `<li>${FOODS[i[0]]?.pieceG && FOODS[i[0]].unit === 'Stk' ? `${Math.round(i[1] / FOODS[i[0]].pieceG * 10) / 10} Stk ` : `${i[1]} ${FOODS[i[0]]?.unit === 'ml' ? 'ml' : 'g'} `}${esc(FOODS[i[0]]?.name || i[0])}</li>` : `<li>${esc(i.q || '')} ${esc(i.n)}</li>`)).join('');
+  const ing = r.ing.map((i) => { if (!Array.isArray(i)) return `<li>${esc(i.q || '')} ${esc(i.n)}</li>`; const x = L.friendlyAmount(i[0], i[1]); return `<li><b>${esc(x.amount)}</b> ${esc(x.name)}${x.hint ? ` <span class="muted">(${esc(x.hint)})</span>` : ''}</li>`; }).join('');
   openSheet(`${recipeArt(r, true)}<h2>${esc(r.name)}</h2><div class="row wrap"><span class="pill">${r.min} min</span><span class="pill">${esc(r.diet)}</span>${r.carb === 'hoch' ? '<span class="pill warn">KH-reich</span>' : ''}</div>
   <div class="kv mt"><span>Pro Portion</span><b>${m.kcal} kcal</b><span>Protein</span><b>${m.p} g</b><span>Kohlenhydrate</span><b>${m.c} g</b><span>Fett</span><b>${m.f} g</b><span>Ballaststoffe</span><b>${m.fib} g</b></div>
   <h3>Zutaten (1 Portion)</h3><ul class="small">${ing}</ul><h3>Zubereitung</h3><p class="small">${esc(r.steps)}</p>

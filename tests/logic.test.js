@@ -356,3 +356,13 @@ test('Lust der Woche kommt in den Plan', () => {
   assert.deepEqual(L.unmatchedCravings(s), ['Sushi']);
   s.cravings.week = L.addDays(L.weekStart(L.today()), -7); assert.equal(L.activeCravings(s).length, 0, 'alte Woche verfällt');
 });
+
+test('Alltagstaugliche Einheiten in Rezept und Einkaufsliste', () => {
+  assert.deepEqual([L.friendlyAmount('avocado', 70).amount, L.friendlyAmount('avocado', 70).name], ['½', 'Avocado']);
+  assert.equal(L.friendlyAmount('ei', 120).name, 'Eier');
+  assert.equal(L.friendlyAmount('olivenoel', 10).amount, '1 EL');
+  const s = L.seedState(L.defaultState());
+  const items = L.buildShopping(s, [{ date: 'x', meals: ['chickenbowl'] }], 4, 1);
+  const av = items.find((x) => x.id === 'f:avocado'); assert.match(av.qty, /^\d+ Stk/);
+  const tins = L.buildShopping(s, [{ date: 'x', meals: ['chili'] }], 2, 1).find((x) => x.id === 'f:kidney'); assert.match(tins.qty, /Dose/);
+});
