@@ -1,7 +1,7 @@
 // Reine Logik ohne DOM: Datum, Trainingsplan, Ernährung, Erholung, Aufgaben, Fortschritt, Import.
 import { BUY_UNITS, FOODS, RECIPES, DIET_RANK, QUOTES, LONGEVITY_ITEMS, CATS } from './data.js';
 
-export const APP_VERSION = '1.12.0';
+export const APP_VERSION = '1.13.0';
 
 /* ---------- Datum ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -583,8 +583,13 @@ export function dayProgress(state, date) {
   let done = tasks.filter((t) => taskDone(t, date)).length
     + state.habits.filter((h) => (h.doneDates || []).includes(date)).length
     + sessions.filter((_, i) => log[i]?.done).length;
-  if (!total) return { pct: 0, done: 0, total: 0 };
-  return { pct: Math.round((done / total) * 100), done, total };
+  const items = [
+    ...sessions.map((x, i) => ({ kind: 'Training', title: x.title, done: !!log[i]?.done })),
+    ...tasks.map((x) => ({ kind: 'Aufgabe', title: x.title, done: taskDone(x, date) })),
+    ...state.habits.map((h) => ({ kind: 'Gewohnheit', title: h.name || h.title, done: (h.doneDates || []).includes(date) })),
+  ];
+  if (!total) return { pct: 0, done: 0, total: 0, items };
+  return { pct: Math.round((done / total) * 100), done, total, items };
 }
 
 // Trainingswoche (Mo–So) in Prozent: erledigte vs. geplante Minuten (ohne Mobility/Ruhetag)
@@ -601,10 +606,20 @@ export function weekTraining(state, date) {
 }
 
 // Ernährung des Tages in Prozent: Mittel aus Kalorien- und Proteinziel (je max. 100 %)
-export function nutritionPct(state, date) {
-  const t = nutritionTargets(state, date); const s = sumFood(state.foodLog?.[date]);
-  return Math.round((clamp(s.kcal / t.kcal, 0, 1) + clamp(s.p / t.protein, 0, 1)) * 50);
+// Ernährungs-Score des Tages: Kalorien 35 %, Protein 35 %, Wasser 15 %, Ballaststoffe 15 %.
+// Deutlich zu viel essen (> 110 % des Ziels) senkt den Kalorien-Anteil wieder.
+export function nutritionScore(state, date) {
+  const t = nutritionTargets(state, date); const f = sumFood(state.foodLog?.[date]); const wl = (state.water?.[date] || 0) * 0.25;
+  const rk = t.kcal ? f.kcal / t.kcal : 0; const kScore = rk <= 1 ? rk : rk <= 1.1 ? 1 : Math.max(0, 1 - (rk - 1.1) * 2);
+  const parts = [
+    { key: 'kcal', label: 'Kalorien', val: f.kcal, target: t.kcal, unit: 'kcal', w: 35, score: clamp(kScore, 0, 1), over: rk > 1.1 },
+    { key: 'p', label: 'Protein', val: f.p, target: t.protein, unit: 'g', w: 35, score: clamp(t.protein ? f.p / t.protein : 0, 0, 1) },
+    { key: 'water', label: 'Wasser', val: Math.round(wl * 10) / 10, target: t.water, unit: 'l', w: 15, score: clamp(t.water ? wl / t.water : 0, 0, 1) },
+    { key: 'fib', label: 'Ballaststoffe', val: Math.round(f.fib || 0), target: t.fiber, unit: 'g', w: 15, score: clamp(t.fiber ? (f.fib || 0) / t.fiber : 0, 0, 1) },
+  ];
+  return { pct: Math.round(parts.reduce((a, x) => a + x.score * x.w, 0)), parts, kcal: f.kcal, target: t.kcal };
 }
+export function nutritionPct(state, date) { return nutritionScore(state, date).pct; }
 
 export function trainingCompliance(state, date, days = 28) {
   let planned = 0, done = 0;

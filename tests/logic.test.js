@@ -366,3 +366,11 @@ test('Alltagstaugliche Einheiten in Rezept und Einkaufsliste', () => {
   const av = items.find((x) => x.id === 'f:avocado'); assert.match(av.qty, /^\d+ Stk/);
   const tins = L.buildShopping(s, [{ date: 'x', meals: ['chili'] }], 2, 1).find((x) => x.id === 'f:kidney'); assert.match(tins.qty, /Dose/);
 });
+
+test('Ernährungs-Score: Teile, Überessen zählt weniger', () => {
+  const s = L.seedState(L.defaultState()); const d = L.today(); const t = L.nutritionTargets(s, d);
+  s.foodLog[d] = [{ name: 'x', kcal: t.kcal, p: t.protein, c: 0, f: 0, fib: t.fiber }]; s.water[d] = Math.ceil(t.water / 0.25);
+  assert.equal(L.nutritionScore(s, d).pct, 100);
+  s.foodLog[d][0].kcal = Math.round(t.kcal * 1.5); const over = L.nutritionScore(s, d); assert.ok(over.pct < 100 && over.parts[0].over);
+  assert.equal(L.nutritionScore(s, L.addDays(d, 1)).parts.length, 4);
+});

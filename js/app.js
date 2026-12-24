@@ -122,8 +122,9 @@ function chartCard(title, value, sub, body, extra = '') {
 }
 
 // Prozent-Ring: p = 0–100
-function ring(p, label = '', { size = 64, color = 'var(--accent)', sub = '' } = {}) {
+function ring(p, label = '', { size = 64, color = 'var(--accent)', sub = '', info = '' } = {}) {
   p = clamp(Math.round(+p || 0), 0, 100);
+  if (info) return `<button class="ringbox ringbtn" data-act="ringInfo" data-k="${info}" aria-label="${esc(label)}: ${p} %, Details"><div class="pring" style="--p:${p};--s:${size}px;--c:${color}"><b>${p}<small>%</small></b></div>${label ? `<span>${esc(label)} <i>ⓘ</i></span>` : ''}${sub ? `<em>${esc(sub)}</em>` : ''}</button>`;
   return `<div class="ringbox"><div class="pring" style="--p:${p};--s:${size}px;--c:${color}"><b>${p}<small>%</small></b></div>${label ? `<span>${esc(label)}</span>` : ''}${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
 }
 // Eigenes Emblem (bewusst kein Marken-Logo): drei Ringe für Schwimmen, Rad, Laufen + 140.6
@@ -205,6 +206,7 @@ function autoValue(kind) {
   if (kind === 'businessHours') return Math.round(Object.values(s.business.hours || {}).reduce((a, b) => a + (+b || 0), 0) * 10) / 10;
   return 0;
 }
+function goalsPct(s) { const gs = (s.goals || []).map((g) => L.goalProgress(goalWithAuto(g))); return { pct: gs.length ? Math.round(gs.reduce((a, b) => a + b, 0) / gs.length) : 0, n: gs.length, list: gs }; }
 function goalWithAuto(g) { return { ...g, krs: (g.krs || []).map((k) => (k.auto ? { ...k, current: autoValue(k.auto) } : k)) }; }
 
 /* ---------- Views ---------- */
@@ -235,13 +237,14 @@ views.heute = () => {
       </div>
     </div>
     <div class="rings">
-      ${ring(prog.pct, 'Heute', { size: 76 })}
-      ${ring(L.weekTraining(s, t).pct, 'Training Woche', { size: 76, color: 'var(--accent2)' })}
-      ${ring(L.nutritionPct(s, t), 'Ernährung', { size: 76, color: 'var(--good)' })}
-      ${ring(L.seasonProgress(s, t), 'Saison', { size: 76, color: '#f5f5f7' })}
+      ${(() => { const wk = L.weekTraining(s, t); const ns = L.nutritionScore(s, t); const gp = goalsPct(s);
+        return ring(prog.pct, 'Heute', { size: 76, sub: `${prog.done}/${prog.total}`, info: 'heute' })
+          + ring(wk.pct, 'Training Woche', { size: 76, color: 'var(--accent2)', sub: `${n1(Math.round(wk.done / 6) / 10)}/${n1(Math.round(wk.planned / 6) / 10)} h`, info: 'training' })
+          + ring(ns.pct, 'Ernährung', { size: 76, color: 'var(--good)', sub: `${ns.kcal.toLocaleString('de-DE')} kcal`, info: 'essen' })
+          + ring(gp.pct, 'Ziele 2027', { size: 76, color: '#f5f5f7', sub: `${gp.n} Ziele`, info: 'ziele' }); })()}
     </div>
     <div class="quote">„${esc(L.quoteOfDay(t))}“</div>
-    <div class="small muted">${prog.done} von ${prog.total} Punkten heute erledigt</div>
+    <div class="small muted">Tipp auf einen Ring zeigt, was dahintersteckt und was bis 100 % fehlt.</div>
   </div>
 
   ${weatherCard(s, plan)}
@@ -1278,6 +1281,33 @@ A.craveAdd = (el) => addCraving(el.dataset.v);
 A.craveDel = (el) => { const s = S(); if (!s.cravings) return; s.cravings.items = s.cravings.items.filter((x) => x !== el.dataset.v); if (ui.mealDraft) ui.mealDraft = L.suggestMealPlan(s, ui.mealDraft[0].date, ui.mealDraft.length, ui.mealSeed); commit(); };
 A.craveAi = (el) => { const fd = new FormData(); fd.set('wish', `${el.dataset.v} – gesund, passend zu Ironman-Training und Longevity`); F.aiRecipe(fd); };
 A.recipePhotoDel = async (el) => { const id = el.dataset.id; await delPhoto(id); render(); A.showRecipe({ dataset: { id } }); };
+A.ringInfo = (el) => {
+  const s = S(); const t = today(); const k = el.dataset.k; const mb = (pc, color = 'var(--accent)') => `<div class="bbar"><i style="--w:${clamp(Math.round(pc), 0, 100)}%;background:${color}"></i></div>`;
+  let html = '';
+  if (k === 'heute') {
+    const pr = L.dayProgress(s, t); const open = pr.items.filter((x) => !x.done);
+    html = `<h2>Heute · ${pr.pct} %</h2><p class="small">Alles, was heute auf deinem Plan steht – Training, Aufgaben und Gewohnheiten. Jeder Punkt zählt gleich viel: <b>${pr.done} von ${pr.total}</b> erledigt.</p>
+      ${open.length ? `<h3>Noch offen</h3><ul class="list">${open.map((x) => `<li class="item"><div class="t"><div class="title">${esc(x.title || '')}</div><div class="small muted">${x.kind}</div></div></li>`).join('')}</ul>` : '<p>🎉 Alles erledigt – perfekter Tag!</p>'}
+      <p class="small muted">Tipp: Zu viele Punkte? Lieber 3 wichtige Dinge sicher schaffen als 10 halb.</p>`;
+  } else if (k === 'training') {
+    const wk = L.weekTraining(s, t); const ws = L.weekStart(t);
+    const days = Array.from({ length: 7 }, (_, i) => { const d = addDays(ws, i); const log = s.trainingLog?.[d] || {}; const ss = L.planForDate(s, d).sessions.filter((x) => !['rest', 'mob'].includes(x.sport)); const pl = ss.reduce((a, x) => a + x.min, 0); const dn = L.planForDate(s, d).sessions.reduce((a, x, idx) => a + (log[idx]?.done && !['rest', 'mob'].includes(x.sport) ? Math.min(+log[idx].min || x.min, x.min * 1.5) : 0), 0); return { d, pl, dn }; });
+    html = `<h2>Trainingswoche · ${wk.pct} %</h2><p class="small">Erledigte Trainingsminuten im Verhältnis zu den geplanten dieser Woche (Mo–So), ohne Ruhetage und Mobility: <b>${n1(Math.round(wk.done / 6) / 10)} von ${n1(Math.round(wk.planned / 6) / 10)} h</b>.</p>
+      <div class="board">${days.map((x) => `<div><div class="row between small"><span>${fmtShort(x.d)}${x.d === t ? ' · heute' : ''}</span><span>${x.pl ? `${x.dn} / ${x.pl} min` : 'frei'}</span></div>${x.pl ? mb(x.dn / x.pl * 100, 'var(--accent2)') : ''}</div>`).join('')}</div>
+      <p class="small muted">Verpasste Einheiten nicht nachholen – lieber die nächste Schlüsseleinheit gut machen.</p>`;
+  } else if (k === 'essen') {
+    const ns = L.nutritionScore(s, t);
+    html = `<h2>Ernährung · ${ns.pct} %</h2><p class="small">Wie gut du heute deine Ziele triffst. Der Wert füllt sich über den Tag mit jeder Mahlzeit.</p>
+      <div class="board">${ns.parts.map((x) => `<div><div class="row between small"><b>${x.label} <span class="muted">(${x.w} %)</span></b><span>${x.key === 'water' ? n1(x.val) : x.val.toLocaleString('de-DE')} / ${x.key === 'water' ? n1(x.target) : x.target.toLocaleString('de-DE')} ${x.unit}</span></div>${mb(x.score * 100, 'var(--good)')}${x.over ? '<div class="small" style="color:var(--accent2)">Deutlich über dem Ziel – zählt wieder weniger.</div>' : ''}</div>`).join('')}</div>
+      <p class="small muted">Ziele passen sich deinem Training an. Bis 110 % der Kalorien ist alles im grünen Bereich.</p>`;
+  } else if (k === 'ziele') {
+    const gs = (s.goals || []).map((g) => goalWithAuto(g));
+    html = `<h2>Ziele 2027 · ${goalsPct(s).pct} %</h2><p class="small">Durchschnitt deiner Jahresziele. Jedes Ziel ergibt sich aus seinen messbaren Schritten.</p>
+      <div class="board">${gs.map((g) => `<div><div class="row between small"><b>${esc(g.title)}</b><span>${L.goalProgress(g)} %</span></div>${mb(L.goalProgress(g), '#f5f5f7')}</div>`).join('')}</div>
+      <button class="secondary block mt" data-act="go" data-to="ziele">Ziele öffnen</button>`;
+  }
+  openSheet(html);
+};
 A.reroll = (el) => {
   const s = S(); const di = +el.dataset.di; const mi = +el.dataset.mi; const day = ui.mealDraft?.[di]; if (!day) return;
   const cur = L.findRecipe(s, day.meals[mi]); if (!cur) return;
