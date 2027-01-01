@@ -1,11 +1,11 @@
 {
  "v": 1,
- "stand": "2026-12-31T04:42:15.349Z",
+ "stand": "2027-01-01T04:42:20.199Z",
  "quellen": [
   {
    "name": "Arbeitsagentur",
    "ok": true,
-   "anzahl": 94
+   "anzahl": 87
   },
   {
    "name": "Vivira Karriere",
@@ -15,7 +15,7 @@
   {
    "name": "StepStone",
    "ok": true,
-   "anzahl": 27
+   "anzahl": 25
   },
   {
    "name": "Medi-Karriere",
@@ -30,7 +30,7 @@
   {
    "name": "Ärzteblatt",
    "ok": true,
-   "anzahl": 7
+   "anzahl": 6
   },
   {
    "name": "AMBOSS Karriere",
@@ -56,14 +56,28 @@
    "name": "IQVIA Karriere",
    "ok": true,
    "anzahl": 1
-  },
-  {
-   "name": "kimeta",
-   "ok": true,
-   "anzahl": 1
   }
  ],
  "jobs": [
+  {
+   "titel": "Medical Science Liaison Manager (m/w/d)",
+   "firma": "Inizio Engage",
+   "ort": "München",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12951-625f4272-fa34-41be--S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-03",
+   "volltext": "AUFGABEN\n✓ Übersetzen komplexer wissenschaftlicher Daten in handlungsleitende Erkenntnisse für das Gesundheitssystem sowie Identifizieren von Evidenzlücken und Initiieren passgenauer Forschungsprojekte zur Stärkung des Portfolios\n✓ Betreuen definierter studienfokussierter Ärztinnen und Ärzte, Prüfärztinnen und Prüfärzte sowie Therapeutic Area Experts (TAEs) als Primary Point of Contact inklusive Führen von Peer-to-Peer-Gesprächen auf Augenhöhe\n✓ Unterstützen der Zentrenselektion und Patientenrekrutierung für globale und nationale klinische Studien (Phase I–III, NIS) in enger Abstimmung mit globalen und lokalen Clinical-Operations-Funktionen (PDGCO / LEGO)\n✓ Begleiten von Ärztinnen und Ärzten bei der Formulierung unabhängiger Studienideen (Investigator Initiated Studies [IIS]), Unterstützen des internen Genehmigungsprozesses sowie Agieren als Sparringspartner für interne und externe Stakeholder\n✓ Kontinuierliches Beobachten medizinischer Trends und Behandlungsrealitäten sowie Einbringen fundierter strategischer Insights in übergeordnete Disease-Area- und Account-Strategien für Squad und EcoUnit\nIHRE QUALIFIKATIONEN\n✓ Qualifikation: Abgeschlossenes Hochschulstudium in Naturwissenschaften, Pharmazie oder Humanmedizin (Master, Staatsexamen oder Approbation)\n✓ Berufserfahrung: Einschlägige praktische Erfahrung in einer kundenorientierten Funktion der pharmazeutischen Industrie mit m",
+   "rolle": "MSL",
+   "facharzt": "unbekannt",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
+  },
   {
    "titel": "Medical Science Liaison Manager Renal Care (m/w/d)",
    "firma": "MEDICE Arzneimittel Pütter GmbH & Co. KG",
@@ -81,7 +95,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Science Liaison Manager / Wissenschaftlicher Außendienst (w/m/d)",
@@ -100,26 +114,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Medical Science Liaison Manager (m/w/d)",
-   "firma": "Inizio Engage",
-   "ort": "München",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12951-625f4272-fa34-41be--S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-03",
-   "volltext": "AUFGABEN\n✓ Übersetzen komplexer wissenschaftlicher Daten in handlungsleitende Erkenntnisse für das Gesundheitssystem sowie Identifizieren von Evidenzlücken und Initiieren passgenauer Forschungsprojekte zur Stärkung des Portfolios\n✓ Betreuen definierter studienfokussierter Ärztinnen und Ärzte, Prüfärztinnen und Prüfärzte sowie Therapeutic Area Experts (TAEs) als Primary Point of Contact inklusive Führen von Peer-to-Peer-Gesprächen auf Augenhöhe\n✓ Unterstützen der Zentrenselektion und Patientenrekrutierung für globale und nationale klinische Studien (Phase I–III, NIS) in enger Abstimmung mit globalen und lokalen Clinical-Operations-Funktionen (PDGCO / LEGO)\n✓ Begleiten von Ärztinnen und Ärzten bei der Formulierung unabhängiger Studienideen (Investigator Initiated Studies [IIS]), Unterstützen des internen Genehmigungsprozesses sowie Agieren als Sparringspartner für interne und externe Stakeholder\n✓ Kontinuierliches Beobachten medizinischer Trends und Behandlungsrealitäten sowie Einbringen fundierter strategischer Insights in übergeordnete Disease-Area- und Account-Strategien für Squad und EcoUnit\nIHRE QUALIFIKATIONEN\n✓ Qualifikation: Abgeschlossenes Hochschulstudium in Naturwissenschaften, Pharmazie oder Humanmedizin (Master, Staatsexamen oder Approbation)\n✓ Berufserfahrung: Einschlägige praktische Erfahrung in einer kundenorientierten Funktion der pharmazeutischen Industrie mit m",
-   "rolle": "MSL",
-   "facharzt": "unbekannt",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Science Liaison Dermatologie (w/m/d)",
@@ -138,7 +133,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Advisor / Clinical Affairs Manager (m/w/d)?Anästhesiologie & Intensivmedizin",
@@ -157,7 +152,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Senior Global Medical Advisor Pipeline, Lead Gastroenterology (m/w/d)",
@@ -176,26 +171,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Medical Advisor (m/w/d)",
-   "firma": "MEDICE Arzneimittel Pütter GmbH & Co. KG",
-   "ort": "Iserlohn",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1208484938-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-11-02",
-   "volltext": "AufgabenAls Medical Advisor im Bereich Medizin bist du die medizinisch-wissenschaftliche Schnittstelle zwischen Medizin, Marketing, Vertrieb und externen Fachkreisen. Mit deiner wissenschaftlichen Expertise unterstützt du die medizinische Betreuung und Weiterentwicklung unserer bestehenden und neuen Produkte im Bereich ZNS. Dabei arbeitest du sowohl mit Arzneimitteln als auch mit weiteren Therapieansätzen und digitalen Gesundheitsanwendungen (DiGA).\nDie Stelle ist zunächst für zwei Jahre befristet.Deine Aufgaben im Detail:\n- Medizinisch-wissenschaftliche Betreuung unserer Produkte und Therapieansätze im Bereich ZNS mit besonderem Schwerpunkt auf ADHS\n- Beantwortung medizinisch-wissenschaftlicher Anfragen von Ärztinnen und Ärzten sowie weiteren relevanten Fachkreisen\n- Medizinische Beratung zu bestehenden und neuen Produkten, darunter Arzneimitteln und digitale Gesundheitsanwendungen (DiGA)\n- Enge interdisziplinäre Zusammenarbeit mit Marketing und Vertrieb sowie wissenschaftliche Unterstützung bei der Entwicklung von Produktbotschaften und Kommunikationsmaterialien\n- Recherche, Bewertung und Aufbereitung aktueller wissenschaftlicher Erkenntnisse sowie Durchführung von Wettbewerbsanalysen\n- Ableitung wissenschaftlich fundierter Argumentationen und Handlungsempfehlungen für interne Schnittstellen\n- Entwicklung medizinisch-wissenschaftlicher Gesprächsbotschaften und Schulungsinhalt",
-   "rolle": "Medical Affairs",
-   "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Manager Medical Affairs Education (w/m/d)",
@@ -214,7 +190,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Medical Advisor (m/w/d)",
+   "firma": "MEDICE Arzneimittel Pütter GmbH & Co. KG",
+   "ort": "Iserlohn",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1208484938-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-11-02",
+   "volltext": "AufgabenAls Medical Advisor im Bereich Medizin bist du die medizinisch-wissenschaftliche Schnittstelle zwischen Medizin, Marketing, Vertrieb und externen Fachkreisen. Mit deiner wissenschaftlichen Expertise unterstützt du die medizinische Betreuung und Weiterentwicklung unserer bestehenden und neuen Produkte im Bereich ZNS. Dabei arbeitest du sowohl mit Arzneimitteln als auch mit weiteren Therapieansätzen und digitalen Gesundheitsanwendungen (DiGA).\nDie Stelle ist zunächst für zwei Jahre befristet.Deine Aufgaben im Detail:\n- Medizinisch-wissenschaftliche Betreuung unserer Produkte und Therapieansätze im Bereich ZNS mit besonderem Schwerpunkt auf ADHS\n- Beantwortung medizinisch-wissenschaftlicher Anfragen von Ärztinnen und Ärzten sowie weiteren relevanten Fachkreisen\n- Medizinische Beratung zu bestehenden und neuen Produkten, darunter Arzneimitteln und digitale Gesundheitsanwendungen (DiGA)\n- Enge interdisziplinäre Zusammenarbeit mit Marketing und Vertrieb sowie wissenschaftliche Unterstützung bei der Entwicklung von Produktbotschaften und Kommunikationsmaterialien\n- Recherche, Bewertung und Aufbereitung aktueller wissenschaftlicher Erkenntnisse sowie Durchführung von Wettbewerbsanalysen\n- Ableitung wissenschaftlich fundierter Argumentationen und Handlungsempfehlungen für interne Schnittstellen\n- Entwicklung medizinisch-wissenschaftlicher Gesprächsbotschaften und Schulungsinhalt",
+   "rolle": "Medical Affairs",
+   "facharzt": "unbekannt",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Writer/Consultant (m/w/d) – Clinical Affairs Medizinprodukte",
@@ -233,26 +228,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Principal Investigator / Prüfarzt (m/w/d)",
-   "firma": "Nuvisan ICB GmbH",
-   "ort": "Neu-Ulm",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/16426-0069492098-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-18",
-   "volltext": "AUFGABEN* Durchführung und Überwachung klinischer Studien gemäß ICH-GCP, Studienprotokollen und geltenden regulatorischen Anforderungen.\n* Übernahme der medizinischen und ethischen Gesamtverantwortung für die Studienteilnehmer während der gesamten Dauer der klinischen Studien.\n* Medizinische Beurteilung der Eignung von Teilnehmern, Sicherheitsaspekten, Studienergebnissen sowie unerwünschten Ereignissen.\n* Sicherstellung einer vollständigen und genauen Dokumentation sowie der zeitnahen Meldung aller studienrelevanten Daten.\n* Wissenschaftliche und medizinische Leitung des an der Studie beteiligten Personals sowie Sicherstellung der Einhaltung von Standardarbeitsanweisungen (SOPs) und etablierten Qualitätsstandards.\nDEIN PROFIL* Abgeschlossenes Studium der Humanmedizin und Approbation\n* Mehrjährige Erfahrung in der praktischen Durchführung klinischer Studien* Fundierte Erfahrung mit Studien der Phase I* Bereits als Principal Investigator von Behörden anerkannt* Sehr gute Kenntnisse in ICH-GCP, Pharmakovigilanz und regulatorischen Anforderungen\n* Sicheres Auftreten im Austausch mit Sponsoren, Behörden und internen Stakeholdern\n* Strukturierte, pragmatische und verantwortungsbewusste Arbeitsweise\n* Sehr gute Deutsch- und Englischkenntnisse\nWIR BIETEN* Unbefristeter Arbeitsvertrag\n* 37,5 Stunden pro Woche (Gleitzeitmodell),30 Tage Urlaub und flache Hierarchien\n* Interdisziplinäres T",
-   "rolle": "Klinische Forschung",
-   "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
-   "jahre": 3,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Clinical Protocol Standards & Medical Writing Governance (all genders)",
@@ -271,7 +247,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Principal Investigator / Prüfarzt (m/w/d)",
+   "firma": "Nuvisan ICB GmbH",
+   "ort": "Neu-Ulm",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/16426-0069492098-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-18",
+   "volltext": "AUFGABEN* Durchführung und Überwachung klinischer Studien gemäß ICH-GCP, Studienprotokollen und geltenden regulatorischen Anforderungen.\n* Übernahme der medizinischen und ethischen Gesamtverantwortung für die Studienteilnehmer während der gesamten Dauer der klinischen Studien.\n* Medizinische Beurteilung der Eignung von Teilnehmern, Sicherheitsaspekten, Studienergebnissen sowie unerwünschten Ereignissen.\n* Sicherstellung einer vollständigen und genauen Dokumentation sowie der zeitnahen Meldung aller studienrelevanten Daten.\n* Wissenschaftliche und medizinische Leitung des an der Studie beteiligten Personals sowie Sicherstellung der Einhaltung von Standardarbeitsanweisungen (SOPs) und etablierten Qualitätsstandards.\nDEIN PROFIL* Abgeschlossenes Studium der Humanmedizin und Approbation\n* Mehrjährige Erfahrung in der praktischen Durchführung klinischer Studien* Fundierte Erfahrung mit Studien der Phase I* Bereits als Principal Investigator von Behörden anerkannt* Sehr gute Kenntnisse in ICH-GCP, Pharmakovigilanz und regulatorischen Anforderungen\n* Sicheres Auftreten im Austausch mit Sponsoren, Behörden und internen Stakeholdern\n* Strukturierte, pragmatische und verantwortungsbewusste Arbeitsweise\n* Sehr gute Deutsch- und Englischkenntnisse\nWIR BIETEN* Unbefristeter Arbeitsvertrag\n* 37,5 Stunden pro Woche (Gleitzeitmodell),30 Tage Urlaub und flache Hierarchien\n* Interdisziplinäres T",
+   "rolle": "Klinische Forschung",
+   "facharzt": "unbekannt",
+   "homeoffice": "unbekannt",
+   "jahre": 3,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Prüfarzt / Studienarzt / Clinical Research Physician (m/w/d) in Karlsruhe",
@@ -290,7 +285,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Prüfarzt / Studienarzt / Clinical Research Physician (m/w/d) in Hannover",
@@ -309,26 +304,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Studienarzt (m/w/d) – Klinische Ernährungsmedizin",
-   "firma": "TUM Klinikum Rechts der Isar",
-   "ort": "München",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/12951-9a0d4054-d063-4e08--S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-11-19",
-   "volltext": "Aufgaben:\n✓ Ärztliche Betreuung und medizinische Begleitung der Studienteilnehmenden einschließlich Aufklärung, Einwilligungsprozess und Beurteilung der Studieneignung anhand der Ein- und Ausschlusskriterien ✓ Sicherstellung der Patientensicherheit, der protokollgerechten Studiendurchführung und der erforderlichen medizinischen Dokumentation, sowie Mitwirkung bei Monitoring, Audits und regulatorischen Anforderungen ✓ Planung und Durchführung von Studienvisiten im Rahmen klinischer Arzneimittelprüfungen und weiterer klinischer Studien einschließlich Blutentnahmen, körperlicher Untersuchungen und studienspezifischer Diagnostik (z. B. EKG) ✓ Erhebung, medizinische Bewertung und Dokumentation klinischer Befunde, Laborwerte und Studienparameter sowie Erfassung und Beurteilung von Adverse Events (AE) und Serious Adverse Events (SAE) ✓ Allgemeine Laborarbeiten und Labororganisation ✓ Zusammenarbeit mit pharmazeutischen Unternehmen und Studienpartnern; bei Interesse auch Beteiligung an wissenschaftlichen Auswertungen und Publikationen\nWir bieten Ihnen:\n✓ Eine zunächst befristete Stelle mit Option auf Verlängerung ✓ EGYM-Wellpass, Corporate Benefits, sowie Rabatte (z.B. Käfer), Mensa, Sport- und Kulturangebote ✓ Sehr gute Erreichbarkeit durch öffentliche Verkehrsmittel ✓ Betriebliche Altersvorsorge über die Versorgungsanstalt des Bundes und der Länder (VBL) ✓ Eine vielseitige ärztliche",
-   "rolle": "Klinische Forschung",
-   "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Studienarzt (m/w/d) für Klinische Ernährungsmedizin",
@@ -347,26 +323,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Studienarzt (m/w/d) - Studienzentrum und Hochschulambulanz - Kinder- und Jugendmedizin",
-   "firma": "Stiftung Bethel",
-   "ort": "Bielefeld",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/13916-44653191-1227-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-28",
-   "volltext": "AUFGABEN\n* Sie übernehmen die ärztliche Leitung einer Studienambulanz für klinische Visiten mit pädiatrischen Studienteilnehmer/innen im Bereich Kinder-Pneumologie, -Allergologie, -Infektiologie und -Immunologie.\n* Sie leisten ärztliche Mitarbeit in klinischen und wissenschaftlichen Studien.\n* Sie sind in die Durchführung der jährlichen Studienvisiten im Rahmen der Kindergesundheitsstudie Kleine Eulen OWL (www.kleine-eulen-owl.de) eingebunden.\n* Sie übernehmen u.a. die pneumologischen/allergologischen/dermatologischen Untersuchungen und Befundungen.\n* Sie übernehmen die Datenerfassung und wirken bei wissenschaftlichen Auswertungen und Publikationen mit.\n* Sie arbeiten eng in einem Team aus Ärztinnen und Ärzten, der Studienassistenz, wissenschaftlichen Mitarbeiterinnen und Mitarbeitern sowie Studierenden und Doktorandinnen und Doktoranden zusammen.\nIHR PROFIL\n* Sie verfügen über ein erfolgreich abgeschlossenes Studium der Humanmedizin.\n* Sie sind Fachärztin bzw. Facharzt (m/w/d) für Kinder- und Jugendmedizin oder befinden sich in der entsprechenden Weiterbildung.\n* Sie bringen wissenschaftliches Interesse an klinischer Forschung und interdisziplinärer Zusammenarbeit mit.\n* Sie verfügen über fließende Deutschkenntnisse sowie gute Englischkenntnisse.\n* Sie zeichnen sich durch Teamfähigkeit, Engagement und eine ausgeprägte Organisationsfähigkeit aus.\n* Sie überzeugen durch Kommunik",
-   "rolle": "Klinische Forschung",
-   "facharzt": "pflicht",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Studienarzt (w/m/d), MediClin Fachklinik Rhein/Ruhr",
@@ -385,26 +342,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Wir suchen Dich (m/w/d) als Medical Content Specialist Digital Health",
-   "firma": "Sanero Medical GmbH",
-   "ort": "Stuttgart",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1004169719-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-16",
-   "volltext": "Aufgaben• Du konzipierst medizinische und therapeutische Programme für unsere Apps, von der Modulstruktur bis zur einzelnen Übung\n• Du schreibst Skripte für Programminhalte wie Texte, Videos und interaktive Übungen\n• Du übersetzt Leitlinien und aktuelle Studienlage in verständliche und motivierende Inhalte für Patientinnen und Patienten\n• Du entwickelst Inhalte für bestehende und neue Produkte, inklusive Recherche zu neuen Indikationen\n• Du stimmst Inhalte mit medizinischen Fachexpertinnen und Fachexperten ab\n• Du arbeitest eng mit Produktmanagement und UX/UI-Design zusammen und lieferst die fachliche Grundlage für neue Funktionen\n• Du formulierst fachliche Akzeptanzkriterien und testest umgesetzte Inhalte in der App\n• Du begleitest Nutzertests aus inhaltlicher Sicht und leitest Verbesserungen ab\n• Du berücksichtigst die Vorgaben aus dem Qualitätsmanagement und setzt sie um\nDein Profil• Studium in Medizin, Psychologie, Gesundheitswissenschaften oder einem für (Indikation) passenden Fach\n• Erfahrung im Erstellen medizinischer oder therapeutischer Inhalte, etwa aus Patientenschulung, Therapie, Prävention oder Medical Writing\n• Erfahrung darin, neue inhaltliche Konzepte eigenständig aufzubauen\n• Sicherer Umgang mit wissenschaftlicher Literatur und Leitlinien\n• Verständnis für Qualitätsanforderungen in regulierten Umfeldern, idealerweise bei Medizinprodukten\n• Idealerweise Erfahrun",
-   "rolle": "Medical Writing/Information",
-   "facharzt": "unbekannt",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": false,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Fachärztin/Facharzt für Radiologie - Studienärztin/Studienarzt Remote (m/w/d) / 11736",
@@ -423,7 +361,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Pharmaceutical Service Manager – Medical Information & Research (m/w/d) - remote",
@@ -442,7 +380,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Wir suchen Dich (m/w/d) als Medical Content Specialist Digital Health",
+   "firma": "Sanero Medical GmbH",
+   "ort": "Stuttgart",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1004169719-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-16",
+   "volltext": "Aufgaben• Du konzipierst medizinische und therapeutische Programme für unsere Apps, von der Modulstruktur bis zur einzelnen Übung\n• Du schreibst Skripte für Programminhalte wie Texte, Videos und interaktive Übungen\n• Du übersetzt Leitlinien und aktuelle Studienlage in verständliche und motivierende Inhalte für Patientinnen und Patienten\n• Du entwickelst Inhalte für bestehende und neue Produkte, inklusive Recherche zu neuen Indikationen\n• Du stimmst Inhalte mit medizinischen Fachexpertinnen und Fachexperten ab\n• Du arbeitest eng mit Produktmanagement und UX/UI-Design zusammen und lieferst die fachliche Grundlage für neue Funktionen\n• Du formulierst fachliche Akzeptanzkriterien und testest umgesetzte Inhalte in der App\n• Du begleitest Nutzertests aus inhaltlicher Sicht und leitest Verbesserungen ab\n• Du berücksichtigst die Vorgaben aus dem Qualitätsmanagement und setzt sie um\nDein Profil• Studium in Medizin, Psychologie, Gesundheitswissenschaften oder einem für (Indikation) passenden Fach\n• Erfahrung im Erstellen medizinischer oder therapeutischer Inhalte, etwa aus Patientenschulung, Therapie, Prävention oder Medical Writing\n• Erfahrung darin, neue inhaltliche Konzepte eigenständig aufzubauen\n• Sicherer Umgang mit wissenschaftlicher Literatur und Leitlinien\n• Verständnis für Qualitätsanforderungen in regulierten Umfeldern, idealerweise bei Medizinprodukten\n• Idealerweise Erfahrun",
+   "rolle": "Medical Writing/Information",
+   "facharzt": "unbekannt",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": false,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Clinical Affairs Specialist (m/w/d)",
@@ -461,7 +418,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Head of Scientific & Clinical Affairs (SCA) (m/w/x)",
@@ -480,26 +437,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Ärztlicher Gutachter (m/w/d)",
-   "firma": "Landratsamt Vogtlandkreis Landratsamt Vogtlandkreis Landratsamt Vogtlandkreis",
-   "ort": "Plauen, Vogtland",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1207364650-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-07-30",
-   "volltext": "Aufgabenschwerpunkte:- Erstellung von Gutachten und Stellungnahmen nach dem SGB IX/LBlindG im Feststellungs-, Widerspruchs- und Klageverfahren nach Aktenlage und nach Untersuchung\n- Kontrolle von Stellungsnahmen der Honorargutachter („Außengutachter“)\n- Fachaufsicht für die Sachbearbeiter des Sozialamtes, Sachgebiet Schwerbehindertenrecht\n- Erstellung von amtsärztlichen Gutachten, Zeugnissen und Beglaubigungen\n- Durchführung von Drogen- und Abstammungstestungen\n- Tätigkeiten nach Sächsischem Bestattungsgesetz\n- Durchführen von Schutzimpfungen\nAnforderungsprofil:- [Abgeschlossenes Studium der Humanmedizin mit deutscher Approbation oder in Deutschland anerkannter Approbation* *]()\n- *Wünschenswert:* anerkannter Facharztabschluss\n- Lehrbefähigung auf dem Gebiet medizinischer Sachverhalte\n- Allgemeiner Begutachtungskurs\n- Erfahrungswissen im Schwerbehindertenrecht\n- Kommunikationsstärke, Belastbarkeit, Einsatzbereitschaft, Sorgfältigkeit\n- Bereitschaft zur Teilnahme am Rufbereitschaftsdienst\n- Gültiger PKW-Führerschein mit entsprechender Fahrpraxis\n- Sicherer Umgang mit moderner Büro- und Kommunikationstechnik sowie mit den IT-Standardanwendungen (MS Office)\n- Impfnachweis nach dem Masernschutzgesetz\nWas wir Ihnen bieten können? - Gewährung einer Arbeitsmarktzulage, tariflichen Zulage sowie einer Zulageaus dem „Pakt ÖGD“\n- Oder\n- Zentrale Innenstadtlage mit guter Verkehrsanbindung",
-   "rolle": "Begutachtung",
-   "facharzt": "wunsch",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Global Market Access & Reimbursement Manager (d/w/m)",
@@ -518,7 +456,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Ärztlicher Gutachter (m/w/d)",
+   "firma": "Landratsamt Vogtlandkreis Landratsamt Vogtlandkreis Landratsamt Vogtlandkreis",
+   "ort": "Plauen, Vogtland",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1207364650-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-07-30",
+   "volltext": "Aufgabenschwerpunkte:- Erstellung von Gutachten und Stellungnahmen nach dem SGB IX/LBlindG im Feststellungs-, Widerspruchs- und Klageverfahren nach Aktenlage und nach Untersuchung\n- Kontrolle von Stellungsnahmen der Honorargutachter („Außengutachter“)\n- Fachaufsicht für die Sachbearbeiter des Sozialamtes, Sachgebiet Schwerbehindertenrecht\n- Erstellung von amtsärztlichen Gutachten, Zeugnissen und Beglaubigungen\n- Durchführung von Drogen- und Abstammungstestungen\n- Tätigkeiten nach Sächsischem Bestattungsgesetz\n- Durchführen von Schutzimpfungen\nAnforderungsprofil:- [Abgeschlossenes Studium der Humanmedizin mit deutscher Approbation oder in Deutschland anerkannter Approbation* *]()\n- *Wünschenswert:* anerkannter Facharztabschluss\n- Lehrbefähigung auf dem Gebiet medizinischer Sachverhalte\n- Allgemeiner Begutachtungskurs\n- Erfahrungswissen im Schwerbehindertenrecht\n- Kommunikationsstärke, Belastbarkeit, Einsatzbereitschaft, Sorgfältigkeit\n- Bereitschaft zur Teilnahme am Rufbereitschaftsdienst\n- Gültiger PKW-Führerschein mit entsprechender Fahrpraxis\n- Sicherer Umgang mit moderner Büro- und Kommunikationstechnik sowie mit den IT-Standardanwendungen (MS Office)\n- Impfnachweis nach dem Masernschutzgesetz\nWas wir Ihnen bieten können? - Gewährung einer Arbeitsmarktzulage, tariflichen Zulage sowie einer Zulageaus dem „Pakt ÖGD“\n- Oder\n- Zentrale Innenstadtlage mit guter Verkehrsanbindung",
+   "rolle": "Begutachtung",
+   "facharzt": "wunsch",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Facharzt als Ärztlicher Gutachter (m/w/d)",
@@ -537,7 +494,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztinnen / Ärzte (weiblich/männlich/divers) für die Abteilung Medizinischer Dienst",
@@ -556,7 +513,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztin/Arzt (m/w/d) für die Erstellung von Gutachten und Stellungnahmen",
@@ -575,102 +532,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Ärztin / Arzt (m/w/d) für Telemedizin",
-   "firma": "M&C AG",
-   "ort": "Augsburg, Bayern",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1004037912-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-11-19",
-   "volltext": "Tätigkeit flexibel gestalten und gleichzeitig die Vorteile moderner Telemedizin nutzen?Dann bietet Ihnen diese Position eine interessante Kombination aus persönlichem Patientenkontakt und digitaler medizinischer Versorgung.Die Tätigkeit umfasst zu etwa 50 % die Mitarbeit im klassischen Praxisalltag und zu etwa 50 % die telemedizinische Betreuung der Patientinnen und Patienten.Ihre Aufgaben:- Durchführung telemedizinischer Sprechstunden und Betreuung von Patienten\n- Erhebung der Anamnese sowie medizinische Beratung und Beurteilung von Beschwerden\n- Erstellung individueller Diagnostik- und Therapiekonzepte nach aktuellen medizinischen Leitlinien\n- Schwerpunkt auf der Versorgung chronischer Erkrankungen sowie, je nach Qualifikation und Interesse schlafmedizinischer Fragestellungen\n- Interdisziplinäre Zusammenarbeit mit dem Praxisteam und weiteren medizinischen Fachbereichen\n- Sorgfältige Dokumentation der Behandlungsverläufe in einer modernen digitalen Arbeitsumgebung\nIhr Profil:- Approbation als Ärztin/Arzt (m/w/d)\n- Erfahrung in der ambulanten Patientenversorgung\n- Gute Kenntnisse der hausärztlichen Arzneimitteltherapie und leitliniengerechten Behandlung\n- Interesse an digitalen Versorgungsformen und sicherer Umgang mit modernen IT-Anwendungen\n- Kenntnisse oder eine Weiterbildung im Bereich Schlafmedizin sind von Vorteil, jedoch keine Voraussetzung\n- Strukturierte, eigenverantwo",
-   "rolle": "Digital Health/Medizin-Experte",
-   "facharzt": "unbekannt",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Facharzt (m/w/d) für die operative Telemedizin (OTM)",
-   "firma": "Johanniter-Unfall-Hilfe e.V. Landesverband Niedersachsen/Bremen",
-   "ort": "Braunschweig",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14271-1651721-1-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-11-06",
-   "volltext": "erwartet Sie\nIn der operativen Telemedizin (OTM) im ärztlichen Bereitschaftsdienst der Kassenärztlichen Vereinigung Niedersachsen (KVN) sind Sie die Schnittstelle zum medizinischen Fahrdienst. Sie arbeiten am Standort im multidisziplinären Team des aufsuchenden Fahrdienstes. Von Ihrem Büro aus prüfen Sie eingehende Aufträge und entscheiden über den Einsatz speziell ausgebildeter Gesundheitsfachkräfte oder von Ärztinnen und Ärzten für Hausbesuche. Darüber hinaus unterstützen Sie die Versorgung per Telemedizin (Bild und Ton, Echtzeit‑Vitaldaten, EKG). Zudem können Sie eRezepte und eAU ausstellen. Sie arbeiten in wechselnden Schichten (Mo, Di, Do ab 19:00; Mi/Fr ab 15:00; Sa/So/Feiertage ab 08:00; jeweils bis 07:00 Uhr des Folgetages). Eine regelmäßige Teilnahme am Fahrdienst ist vorgesehen. Für diese Tätigkeit erhalten Sie einen fairen, tarifgebundenen Arbeitsvertrag.\nDas zeichnet Sie aus\n- Abgeschlossene Facharztweiterbildung in einem Fach der direkten Patientenversorgung (idealerweise Allgemeinmedizin, Innere Medizin oder Anästhesiologie)\n- Umfangreiche praktische Erfahrung im direkten Patientenkontakt sowie in der Betreuung und Behandlung älterer und chronisch erkrankter Patientinnen und Patienten\n- Wünschenswert: Kenntnisse und Erfahrungen im Bereitschaftsdienst sowie in der Notfallmedizin\n- Bereitschaft zu Einsätzen an Wochenenden und nachts\n- Bereitschaft zur tätigkeitsbezo",
-   "rolle": "Digital Health/Medizin-Experte",
-   "facharzt": "pflicht",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Arzt (m/w/d) für das Medizinische Versorgungszentrum",
-   "firma": "Stadtverwaltung Singen Personalabteilung",
-   "ort": "Singen (Hohentwiel)",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1003963605-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-11-04",
-   "volltext": "Die Stadt Singensucht für den Eigenbetrieb MVZzum nächstmöglichen Zeitpunkt in Voll- oder Teilzeiteinen\n# Arzt (m/w/d) für das Medizinische Versorgungszentrum\nWas es bei uns zu tun gibt:\n- Patientenbetreuung in der Praxis inkl. Notfallsprechstunde und Teilnahme an Haus- und Heimbesuchen\n- Telemedizin\n- Patientenbetreuung im Rahmen der Disease Management Programme (DMP)\n- Durchführung und Beurteilung diagnostischer Maßnahmen wie EKG, Belastungs-EKG, Langzeit-EKG, Langzeitblutdruckmessung, Sonografie Abdomen, Sonografie Schilddrüse, Labordiagnostik\n- KV-Notfalldienst\n- Mitwirkung an der Weiterentwicklung unseres medizinischen Versorgungszentrums\nWas wir uns von Ihnen wünschen:\n- Facharzt für Allgemeinmedizin oder Facharzt für Innere Medizin\n- Sie verfügen über die Berechtigung zur Teilnahme an der Hausarztzentrierten Versorgung (HZV) und zur Abrechnung der entsprechenden Leistungen oder erfüllen die Voraussetzungen, um diese Berechtigung zu erlangen\n- Persönliches Engagement und Leistungsbereitschaft\n- Deutsche Approbation und Eintrag ins Arztregister\n- Bereitschaft zur Fortbildung und Mitwirkung an Qualitätsprozessen\n- Weiterbildungsermächtigung/Bereitschaft zum Erwerb der Weiterbildungsermächtigung\n- Erfahrung mit Praxissoftware und digitalen Anwendungen von Vorteil\n- Teamfähigkeit\n- Zuverlässigkeit\nSie haben noch Fragen?\nDann kontaktieren Sie uns gerne:\nAnna Hirschle\nMedizinis",
-   "rolle": "Begutachtung",
-   "facharzt": "pflicht",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Facharzt Allgemeinmedizin/ Innere Medizin (m/w/d) Telemedizin MVZ",
-   "firma": "tw.con. GmbH",
-   "ort": "Berlin",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14549-k31945.108285-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-12-07",
-   "volltext": "Tätigkeiten werden von nichtärztlichen Praxismitarbeitern erledigt, so dass Sie sich ausschließlich auf die Medizin konzentrieren können.\nFür Sie bedeutet das: örtliche und zeitliche Flexibilität, eine sehr gute Work-Life-Balance und zufriedene Patienten. Das moderne Versorgungsmodell ermöglicht Ihnen eine angenehmere Arbeitsweise und öffnet Ihnen neue Möglichkeiten.\n(JOB-ID: 108285)\nDie Stelle bietet Ihnen:\n- Ein modernes Arbeitskonzept mit Home-Office, mit reiner ärztlicher Tätigkeit ohne Bürokratie.\n- Attraktive Vergütung\n- Geregelte Arbeitszeiten (je nach Eigenbedarf steuerbar von 10 Stunden bis 40 Stunden/Woche)\n- Flexible Arbeitsweise\n- Keine Nacht- und Wochenenddienste\n- Keine Überstunden\n- Keine Investition in eine Praxis\n- Örtliche und zeitliche Flexibilität\n- Entlastung bei administrativen Aufgaben\n- Sehr gut ausgestattete Praxis mit engagiertem medizinischem Personal\n- Gut geplante Einsätze der Fachkräfte und Ärzte\n- Technische Ausstattung auf hohem Niveau\nIhr Profil als Facharzt für Allgemeinmedizin oder Innere Medizin (m/w/d):\n- Deutsche Approbation\n- Facharzttitel für Allgemeinmedizin oder Innere Medizin\n- Empathie und Engagement\nÜber uns:\ntw.con. ist eine Personalvermittlung, die sich auf Akademiker im Gesundheitsbereich spezialisiert hat. Seit dem Jahr 2007 vermitteln wir Ärzte für deutsche Krankenhäuser, MVZ und Praxen und gehörten somit zu den Pionieren in die",
-   "rolle": "Digital Health/Medizin-Experte",
-   "facharzt": "pflicht",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Facharzt für Allgemeinmedizin/ Innere Medizin (m/w/d) Telemedizin & Ambulant",
-   "firma": "Doktorde GmbH c/o Design Offices",
-   "ort": "Berlin",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1206868017-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-06-17",
-   "volltext": "Aufgaben, sodass Sie sich vollständig auf die Patientenversorgung konzentrieren können.\nUnsere allgemeinmedizinischen Praxen befinden sich in Berlin an den folgenden Standorten:Mitte\n- Reinickendorfer Str. 11, 13347 Berlin\nLichtenberg:\n- Gotlindestraße 49, 10365 Berlin\n- Volkradstraße 32, 10319 Berlin\nHellersdorf:\n- Nossener Straße 3, 12627 Berlin\nWas wir Ihnen bieten- Flexible Arbeitszeitmodelle, Vollzeit und Teilzeit möglich, von Montag bis Freitag\n- Attraktives Gehalt\n- 30 Tage Urlaub pro Jahr\n- Bezuschussung Ihres BVG-Tickets\n- Geförderte betriebliche Altersvorsorge\n- Kostenübernahme von Fort- und Weiterbildungen bis zu 1000€ jährlich\n- Wertschätzende Unternehmenskultur, die Sie aktiv mitgestalten und in der Sie Verantwortung übernehmen können\n- Digitalisiertes Arbeitsumfeld mit weniger administrativen Aufgaben für das gesamte Praxisteam\n- Ein erfahrenes, sympathisches Praxisteam, welches Wert auf gegenseitige Unterstützung legt, z.B.\ndurch mindestens einen weiteren Arzt / einer weiteren Ärztin im Team\n- Möglichkeit eines späteren Standortwechsels in eine unserer anderen deutschlandweiten [Doktor.De](http://doktor.de/)-Praxen\n- Zugang zu Angeboten rund um mentale Gesundheit und persönliches Coaching über unseren Partner OpenUp\nIhre Aufgaben- Sicherstellung der medizinischen Diagnostik, Beratung und Behandlung der Patienten und Patientinnen vor Ort sowie aus dem Homeoffice p",
-   "rolle": "Digital Health/Medizin-Experte",
-   "facharzt": "pflicht",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt oder Ärztin in der Krankenversicherung (m/w/d)",
@@ -689,7 +551,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt:Ärztin als Autor:in / Fachredakteur:in (m/w/d)",
@@ -708,7 +570,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Ärztin / Arzt (m/w/d) für Telemedizin",
+   "firma": "M&C AG",
+   "ort": "Augsburg, Bayern",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1004037912-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-11-19",
+   "volltext": "Tätigkeit flexibel gestalten und gleichzeitig die Vorteile moderner Telemedizin nutzen?Dann bietet Ihnen diese Position eine interessante Kombination aus persönlichem Patientenkontakt und digitaler medizinischer Versorgung.Die Tätigkeit umfasst zu etwa 50 % die Mitarbeit im klassischen Praxisalltag und zu etwa 50 % die telemedizinische Betreuung der Patientinnen und Patienten.Ihre Aufgaben:- Durchführung telemedizinischer Sprechstunden und Betreuung von Patienten\n- Erhebung der Anamnese sowie medizinische Beratung und Beurteilung von Beschwerden\n- Erstellung individueller Diagnostik- und Therapiekonzepte nach aktuellen medizinischen Leitlinien\n- Schwerpunkt auf der Versorgung chronischer Erkrankungen sowie, je nach Qualifikation und Interesse schlafmedizinischer Fragestellungen\n- Interdisziplinäre Zusammenarbeit mit dem Praxisteam und weiteren medizinischen Fachbereichen\n- Sorgfältige Dokumentation der Behandlungsverläufe in einer modernen digitalen Arbeitsumgebung\nIhr Profil:- Approbation als Ärztin/Arzt (m/w/d)\n- Erfahrung in der ambulanten Patientenversorgung\n- Gute Kenntnisse der hausärztlichen Arzneimitteltherapie und leitliniengerechten Behandlung\n- Interesse an digitalen Versorgungsformen und sicherer Umgang mit modernen IT-Anwendungen\n- Kenntnisse oder eine Weiterbildung im Bereich Schlafmedizin sind von Vorteil, jedoch keine Voraussetzung\n- Strukturierte, eigenverantwo",
+   "rolle": "Digital Health/Medizin-Experte",
+   "facharzt": "unbekannt",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztinnen/Ärzte für den sozialmedizinischen Dienst (w/m/d) (Entgeltgruppe 14/15 TV EntgO-TgDRV)",
@@ -727,7 +608,64 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Facharzt Allgemeinmedizin/ Innere Medizin (m/w/d) Telemedizin MVZ",
+   "firma": "tw.con. GmbH",
+   "ort": "Berlin",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14549-k31945.108285-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-07",
+   "volltext": "Tätigkeiten werden von nichtärztlichen Praxismitarbeitern erledigt, so dass Sie sich ausschließlich auf die Medizin konzentrieren können.\nFür Sie bedeutet das: örtliche und zeitliche Flexibilität, eine sehr gute Work-Life-Balance und zufriedene Patienten. Das moderne Versorgungsmodell ermöglicht Ihnen eine angenehmere Arbeitsweise und öffnet Ihnen neue Möglichkeiten.\n(JOB-ID: 108285)\nDie Stelle bietet Ihnen:\n- Ein modernes Arbeitskonzept mit Home-Office, mit reiner ärztlicher Tätigkeit ohne Bürokratie.\n- Attraktive Vergütung\n- Geregelte Arbeitszeiten (je nach Eigenbedarf steuerbar von 10 Stunden bis 40 Stunden/Woche)\n- Flexible Arbeitsweise\n- Keine Nacht- und Wochenenddienste\n- Keine Überstunden\n- Keine Investition in eine Praxis\n- Örtliche und zeitliche Flexibilität\n- Entlastung bei administrativen Aufgaben\n- Sehr gut ausgestattete Praxis mit engagiertem medizinischem Personal\n- Gut geplante Einsätze der Fachkräfte und Ärzte\n- Technische Ausstattung auf hohem Niveau\nIhr Profil als Facharzt für Allgemeinmedizin oder Innere Medizin (m/w/d):\n- Deutsche Approbation\n- Facharzttitel für Allgemeinmedizin oder Innere Medizin\n- Empathie und Engagement\nÜber uns:\ntw.con. ist eine Personalvermittlung, die sich auf Akademiker im Gesundheitsbereich spezialisiert hat. Seit dem Jahr 2007 vermitteln wir Ärzte für deutsche Krankenhäuser, MVZ und Praxen und gehörten somit zu den Pionieren in die",
+   "rolle": "Digital Health/Medizin-Experte",
+   "facharzt": "pflicht",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Facharzt für Allgemeinmedizin/ Innere Medizin (m/w/d) Telemedizin & Ambulant",
+   "firma": "Doktorde GmbH c/o Design Offices",
+   "ort": "Berlin",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10000-1206868017-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-06-17",
+   "volltext": "Aufgaben, sodass Sie sich vollständig auf die Patientenversorgung konzentrieren können.\nUnsere allgemeinmedizinischen Praxen befinden sich in Berlin an den folgenden Standorten:Mitte\n- Reinickendorfer Str. 11, 13347 Berlin\nLichtenberg:\n- Gotlindestraße 49, 10365 Berlin\n- Volkradstraße 32, 10319 Berlin\nHellersdorf:\n- Nossener Straße 3, 12627 Berlin\nWas wir Ihnen bieten- Flexible Arbeitszeitmodelle, Vollzeit und Teilzeit möglich, von Montag bis Freitag\n- Attraktives Gehalt\n- 30 Tage Urlaub pro Jahr\n- Bezuschussung Ihres BVG-Tickets\n- Geförderte betriebliche Altersvorsorge\n- Kostenübernahme von Fort- und Weiterbildungen bis zu 1000€ jährlich\n- Wertschätzende Unternehmenskultur, die Sie aktiv mitgestalten und in der Sie Verantwortung übernehmen können\n- Digitalisiertes Arbeitsumfeld mit weniger administrativen Aufgaben für das gesamte Praxisteam\n- Ein erfahrenes, sympathisches Praxisteam, welches Wert auf gegenseitige Unterstützung legt, z.B.\ndurch mindestens einen weiteren Arzt / einer weiteren Ärztin im Team\n- Möglichkeit eines späteren Standortwechsels in eine unserer anderen deutschlandweiten [Doktor.De](http://doktor.de/)-Praxen\n- Zugang zu Angeboten rund um mentale Gesundheit und persönliches Coaching über unseren Partner OpenUp\nIhre Aufgaben- Sicherstellung der medizinischen Diagnostik, Beratung und Behandlung der Patienten und Patientinnen vor Ort sowie aus dem Homeoffice p",
+   "rolle": "Digital Health/Medizin-Experte",
+   "facharzt": "pflicht",
+   "homeoffice": "teilweise",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Arzt (m/w/d) für das Medizinische Versorgungszentrum",
+   "firma": "Stadtverwaltung Singen Personalabteilung",
+   "ort": "Singen (Hohentwiel)",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1003963605-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-11-04",
+   "volltext": "Die Stadt Singensucht für den Eigenbetrieb MVZzum nächstmöglichen Zeitpunkt in Voll- oder Teilzeiteinen\n# Arzt (m/w/d) für das Medizinische Versorgungszentrum\nWas es bei uns zu tun gibt:\n- Patientenbetreuung in der Praxis inkl. Notfallsprechstunde und Teilnahme an Haus- und Heimbesuchen\n- Telemedizin\n- Patientenbetreuung im Rahmen der Disease Management Programme (DMP)\n- Durchführung und Beurteilung diagnostischer Maßnahmen wie EKG, Belastungs-EKG, Langzeit-EKG, Langzeitblutdruckmessung, Sonografie Abdomen, Sonografie Schilddrüse, Labordiagnostik\n- KV-Notfalldienst\n- Mitwirkung an der Weiterentwicklung unseres medizinischen Versorgungszentrums\nWas wir uns von Ihnen wünschen:\n- Facharzt für Allgemeinmedizin oder Facharzt für Innere Medizin\n- Sie verfügen über die Berechtigung zur Teilnahme an der Hausarztzentrierten Versorgung (HZV) und zur Abrechnung der entsprechenden Leistungen oder erfüllen die Voraussetzungen, um diese Berechtigung zu erlangen\n- Persönliches Engagement und Leistungsbereitschaft\n- Deutsche Approbation und Eintrag ins Arztregister\n- Bereitschaft zur Fortbildung und Mitwirkung an Qualitätsprozessen\n- Weiterbildungsermächtigung/Bereitschaft zum Erwerb der Weiterbildungsermächtigung\n- Erfahrung mit Praxissoftware und digitalen Anwendungen von Vorteil\n- Teamfähigkeit\n- Zuverlässigkeit\nSie haben noch Fragen?\nDann kontaktieren Sie uns gerne:\nAnna Hirschle\nMedizinis",
+   "rolle": "Begutachtung",
+   "facharzt": "pflicht",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztin/Arzt (m/w/d) Polizeiärztlicher Dienst",
@@ -746,7 +684,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt/Ärztin für Palliativmedizin",
@@ -765,7 +703,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztin / Arzt Infektionsschutz (m/w/d)",
@@ -784,26 +722,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Ärztin / Arzt im Kinder- und Jugendgesundheitsdienst (m/w/d)",
-   "firma": "Landkreis Dahme-Spreewald",
-   "ort": "Königs Wusterhausen",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/19643-n5bf9yme9v-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-07-02",
-   "volltext": "Aufgaben.\nGründe für den Landkreis Dahme-Spreewald als Arbeitgeber:\n- Aus- und Weiterbildungsangebote sowie individuelle Personalentwicklung\n- Orientierung an der Vereinbarkeit von Beruf und Familie durch eine flexible Arbeitszeitengestaltung sowie die Möglichkeit zum mobilen Arbeiten und Homeoffice\n- sehr gute Verkehrsanbindung nach Berlin oder Cottbus – wir bieten ein Firmenticket für den Bereich Berlin-Brandenburg oder ein bezuschusstes Deutschlandticket\n- Dienst im öffentlichen Sektor mit sämtlichen tariflichen Vorzügen\n- Sport- und Gesundheitsangebote, u. a. Firmenfitness \"EGYM Wellpass\"\n- Angebot des Fahrrad-Leasings für tariflich Beschäftigte und Beamte\n- Vorteilsportal für Mitarbeiterangebote\nWir suchen zum nächstmöglichen Zeitpunkt zur unbefristeten Einstellung eine/einen# Ärztin / Arzt im Kinder- und Jugendgesundheitsdienst (m/w/d)\nStellenausschreibung Nr.: 67/2026Dienststelle: Gesundheitsamt\nSachgebiet Sachgebiet Kinder- und Jugendgesundheitsdienst\nArbeitsort: Lübben\nArbeitszeit: 39 Stunden/Woche (eine Teilzeitbeschäftigung ist möglich)\nEntgelt: EG 14 bzw. 15 TVöD zzgl. Zahlung einer Zulage (bei Vorliegen einer einschlägigen Facharztausbildung)\nBewerbungsfrist: Dauerausschreibung\nDer Kinder- und Jugendgesundheitsdienst (KJGD) untersucht im Rahmen der Gesundheitsvorsorge regelmäßig Kinder und Jugendliche des Landkreises. Das vorrangige Ziel ist die Prävention und Früh",
-   "rolle": "",
-   "facharzt": "pflicht",
-   "homeoffice": "teilweise",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Fachärztin/-arzt für Kinder- und Jugendmedizin oder Ärztin/Arzt mit Erfahrungen (m/w/d)",
@@ -822,45 +741,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Arzt (m/w/d) für den ärztlichen Bereitschaftsdienst",
-   "firma": "Johanniter-Unfall-Hilfe e.V. Landesverband Niedersachsen/Bremen",
-   "ort": "Braunschweig",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14271-1651719-1-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-11-06",
-   "volltext": "erwartet Sie\nDie Johanniter sind beauftragt den ärztlichen Bereitschaftsdienst der KVN sicherzustellen. Zusammen mit geschultem Begleitpersonal sind Sie nach ärztlicher Ersteinschätzung durch die Telemedizin unterwegs und werden eigenverantwortlich Patientinnen und Patienten diagnostizieren und therapieren. Wo notwendig, führen Sie Leichenschauen und Untersuchungen nach PsychKG durch. Für Ihre Tätigkeit erhalten Sie einen fairen, tarifgebundenen Arbeitsvertrag.\nDas zeichnet Sie aus\n- Eine deutsche Approbationsurkunde\n- Mindestens eine zweijährige Weiterbildung (bei Teilzeit entsprechend länger) in einem Fachgebiet der direkten Patientenversorgung\n- Bescheinigung des aktuellen Weiterbilders über die ausreichende Qualifikation für eine Tätigkeit im Bereitschaftsdienst oder Hospitation durch Teilnahme am Bereitschaftsdienst zusammen mit einer ärztlichen Teamleitung\n- Nachweis über die Teilnahme am Kurs „Notfallmedizin“ zur Erlangung der Zusatzbezeichnung oder Nachweis über die Absolvierung von 6 Monaten Intensivmedizin im Rahmen der Weiterbildung\n- Bereitschaft zur Tätigkeit an Wochenenden und in der Nacht sowie zur Teilnahme an tätigkeitsbezogenen Fortbildungen\nIhr Einsatzort\nIm ärztlichen Bereitschaftsdienst der Kassenärztlichen Vereinigung Niedersachsen (KVN) arbeiten Ärztinnen und Ärzte mit Mitarbeitenden aus Gesundheitsfachberufen eng zusammen. Gemeinsam gewährleisten sie ein",
-   "rolle": "",
-   "facharzt": "unbekannt",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Ärztin/Arzt (m/w/d) – zur Weiterbildung Palliativmedizin –",
-   "firma": "Kleine Riesen Nordhessen gGmbH",
-   "ort": "Kassel, Hessen",
-   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1003901684-S",
-   "quelle": "Arbeitsagentur",
-   "datum": "2026-10-23",
-   "volltext": "Aufgaben- Ärztliche Versorgung von schwerstkranken und sterbenden Kindern, Jugendlichen und jungen Erwachsenen in deren häuslichem Umfeld im Rahmen der SAPV KJ (Spezialisierte Ambulante Palliativversorgung für Kinder und Jugendliche)\n- Mitarbeit in unserem multiprofessionellen KinderPalliativTeam Nordhessen\n- Interdisziplinäre Zusammenarbeit und gemeinsame Betreuung der Patient:innen und ihrer Familien\n- Perspektivische Übernahme von Rufdienstbereitschaften im SAPV-Team\n- Mitwirkung an der Weiterentwicklung und Ausgestaltung des KinderPalliativTeams Nordhessen, z. B. durch den Einsatz von Telemedizin oder Angehörigenschulungen im Rahmen von Letzte-Hilfe-Kursen\nVorraussetzungen- (Angehende:r) Fachärztin/Facharzt für Kinder- und Jugendmedizin, Kinderchirurgie, Allgemeinmedizin oder Anästhesiologie mit Interesse an einer Weiterbildung in der pädiatrischen Palliativmedizin\n- Identifikation mit dem Palliativ- und Hospizgedanken\n- Ausgeprägte soziale Kompetenz und ein hohes Maß an Engagement\n- Bereitschaft zur interdisziplinären und multiprofessionellen Zusammenarbeit\n- Flexibilität und ausgeprägte Kommunikationsfähigkeit\n- Bereitschaft zur perspektivischen Übernahme von Rufdienstbereitschaften\n- Führerschein der Klasse B\nDas bieten wir- Eine spannende, anspruchsvolle und abwechslungsreiche Tätigkeit in einem etablierten ambulanten, multiprofessionellen KinderPalliativTeam\n- Ein neue",
-   "rolle": "",
-   "facharzt": "wunsch",
-   "homeoffice": "unbekannt",
-   "jahre": 0,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": true,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt/Ärztin (m/w/d) im Schul- und Jugendärztlichen Dienst",
@@ -879,7 +760,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Außendienstmitarbeiter (w/m/d) Vertriebsbereich Arzt - Region Süd",
@@ -898,7 +779,45 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Arzt (m/w/d) für den ärztlichen Bereitschaftsdienst",
+   "firma": "Johanniter-Unfall-Hilfe e.V. Landesverband Niedersachsen/Bremen",
+   "ort": "Einbeck",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/14271-1661403-1-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-12-07",
+   "volltext": "erwartet Sie\nDie Johanniter sind beauftragt den ärztlichen Bereitschaftsdienst der KVN sicherzustellen. Zusammen mit geschultem Begleitpersonal sind Sie nach ärztlicher Ersteinschätzung durch die Telemedizin unterwegs und werden eigenverantwortlich Patientinnen und Patienten diagnostizieren und therapieren. Wo notwendig, führen Sie Leichenschauen und Untersuchungen nach PsychKG durch. Für Ihre Tätigkeit erhalten Sie einen fairen, tarifgebundenen Arbeitsvertrag.\nDas zeichnet Sie aus\n- Eine deutsche Approbationsurkunde\n- Mindestens eine zweijährige Weiterbildung (bei Teilzeit entsprechend länger) in einem Fachgebiet der direkten Patientenversorgung\n- Bescheinigung des aktuellen Weiterbilders über die ausreichende Qualifikation für eine Tätigkeit im Bereitschaftsdienst oder Hospitation durch Teilnahme am Bereitschaftsdienst zusammen mit einer ärztlichen Teamleitung\n- Nachweis über die Teilnahme am Kurs „Notfallmedizin“ zur Erlangung der Zusatzbezeichnung oder Nachweis über die Absolvierung von 6 Monaten Intensivmedizin im Rahmen der Weiterbildung\n- Bereitschaft zur Tätigkeit an Wochenenden und in der Nacht sowie zur Teilnahme an tätigkeitsbezogenen Fortbildungen\nIhr Einsatzort\nIm ärztlichen Bereitschaftsdienst der Kassenärztlichen Vereinigung Niedersachsen (KVN) arbeiten Ärztinnen und Ärzte mit Mitarbeitenden aus Gesundheitsfachberufen eng zusammen. Gemeinsam gewährleisten sie ein",
+   "rolle": "",
+   "facharzt": "unbekannt",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Ärztin/Arzt (m/w/d) – zur Weiterbildung Palliativmedizin –",
+   "firma": "Kleine Riesen Nordhessen gGmbH",
+   "ort": "Kassel, Hessen",
+   "url": "https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1003901684-S",
+   "quelle": "Arbeitsagentur",
+   "datum": "2026-10-23",
+   "volltext": "Aufgaben- Ärztliche Versorgung von schwerstkranken und sterbenden Kindern, Jugendlichen und jungen Erwachsenen in deren häuslichem Umfeld im Rahmen der SAPV KJ (Spezialisierte Ambulante Palliativversorgung für Kinder und Jugendliche)\n- Mitarbeit in unserem multiprofessionellen KinderPalliativTeam Nordhessen\n- Interdisziplinäre Zusammenarbeit und gemeinsame Betreuung der Patient:innen und ihrer Familien\n- Perspektivische Übernahme von Rufdienstbereitschaften im SAPV-Team\n- Mitwirkung an der Weiterentwicklung und Ausgestaltung des KinderPalliativTeams Nordhessen, z. B. durch den Einsatz von Telemedizin oder Angehörigenschulungen im Rahmen von Letzte-Hilfe-Kursen\nVorraussetzungen- (Angehende:r) Fachärztin/Facharzt für Kinder- und Jugendmedizin, Kinderchirurgie, Allgemeinmedizin oder Anästhesiologie mit Interesse an einer Weiterbildung in der pädiatrischen Palliativmedizin\n- Identifikation mit dem Palliativ- und Hospizgedanken\n- Ausgeprägte soziale Kompetenz und ein hohes Maß an Engagement\n- Bereitschaft zur interdisziplinären und multiprofessionellen Zusammenarbeit\n- Flexibilität und ausgeprägte Kommunikationsfähigkeit\n- Bereitschaft zur perspektivischen Übernahme von Rufdienstbereitschaften\n- Führerschein der Klasse B\nDas bieten wir- Eine spannende, anspruchsvolle und abwechslungsreiche Tätigkeit in einem etablierten ambulanten, multiprofessionellen KinderPalliativTeam\n- Ein neue",
+   "rolle": "",
+   "facharzt": "wunsch",
+   "homeoffice": "unbekannt",
+   "jahre": 0,
+   "gehalt": "",
+   "arzt": true,
+   "klinik": false,
+   "ortho": true,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Clinical Research Manager (m/w/d) – Clinical Operations & Project Management (DiGA)",
@@ -917,7 +836,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Beratender Arzt (w/m/d) in Voll- oder Teilzeit",
@@ -936,7 +855,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Writer",
@@ -955,7 +874,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "(Senior) Medical Science Liaison Manager",
@@ -974,7 +893,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "(Senior) Medical Affairs Scientist Field Oncology (m/w/d) – Hämatologie Süddeutschland",
@@ -993,7 +912,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "(Senior) Medical Affairs Scientist Field Oncology (m/w/d) – Hämatologie | Nordwestdeutschland",
@@ -1012,7 +931,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "(Senior) Medical Affairs Scientist Field Oncology (m/w/d) - Brustkrebs West Deutschland",
@@ -1031,7 +950,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Affairs Scientist Field (m/w/d) Oncology – Lungenkrebs",
@@ -1050,7 +969,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztin / Arzt (m/w/d) für Reisemedizin",
@@ -1069,7 +988,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Science Liaison Manager (m/w/d)",
@@ -1088,7 +1007,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Science Liaison Manager, Middle West (Münster, Dortmund, Frankfurt)",
@@ -1107,7 +1026,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Science Liaison Manager South West (Trier, Stuttgart, Freiburg)",
@@ -1126,26 +1045,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Global Medical Affairs Manager - Digestive and Metabolic Diseases (m/f/d)",
-   "firma": "Dr. Falk Pharma GmbH",
-   "ort": "Freiburg im Breisgau",
-   "url": "https://www.stepstone.de/stellenangebote--Global-Medical-Affairs-Manager-Digestive-and-Metabolic-Diseases-m-f-d-Freiburg-im-Breisgau-Dr-Falk-Pharma-GmbH--14829734-inline.html",
-   "quelle": "StepStone",
-   "datum": "2026-12-16",
-   "volltext": "Aufgaben: medizinische Strategie im Therapiegebiet, internationale Meinungsbildner und Advisory Boards, wissenschaftliche Aufbereitung und Prüfung von Materialien. Anforderungen: Medizinstudium oder Promotion in Life Sciences, mehr als 5 Jahre Erfahrung in Medical Affairs der pharmazeutischen Industrie. Anzeige bei StepStone bis 31.12.2026 geschaltet.",
-   "rolle": "Medical Affairs",
-   "facharzt": "nein",
-   "homeoffice": "unbekannt",
-   "jahre": 5,
-   "gehalt": "",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Director (m/w/x)",
@@ -1164,7 +1064,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Clinical Affairs Manager (m/w/d) Medizintechnik",
@@ -1183,7 +1083,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Writer / PMS Coordinator (m/w/d)",
@@ -1202,7 +1102,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Writer (m/w/d)",
@@ -1221,7 +1121,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt (w/m/d) für die Blut- und Plasmaspende",
@@ -1240,7 +1140,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Associate Medical Project Manager:in für Online-Fortbildungen",
@@ -1259,7 +1159,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Marketing Manager:in DACH Campus (Arzt/Ärztin in Vollzeit)",
@@ -1278,7 +1178,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztin / Arzt (m/w/d) beim Karrierecenter der Bundeswehr in Kassel",
@@ -1297,7 +1197,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Manager Apherese (m/w/d) Medizintechnik",
@@ -1316,7 +1216,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Fachreferent Klinische Forschung (m/w/d)",
@@ -1335,7 +1235,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt (w/m/d) für die Plasmaspende – Berlin-Köpenick",
@@ -1354,7 +1254,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt (w/m/d) für die Plasmaspende – Koblenz",
@@ -1373,7 +1273,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Clinical Affairs Medical Expert (MD)",
@@ -1392,7 +1292,7 @@
    "klinik": false,
    "ortho": true,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Beratender Arzt (m/w/d) im Fachbereich Mitgliederservice",
@@ -1411,7 +1311,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt / Verkehrsmedizinischer Gutachter (m/w/d)",
@@ -1430,7 +1330,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Ärztin / Arzt im Home-Office, mit verlässlichen Arbeitszeiten (m/w/d)",
@@ -1449,7 +1349,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Monitor/Study Physician/Medical Director - Home Based - FSP",
@@ -1468,7 +1368,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Clinical Research Physician",
@@ -1487,7 +1387,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt (w/m/d) für die Plasmaspende – Berlin-Spandau",
@@ -1506,7 +1406,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Arzt (m/w/d) in Teilzeit – Plasma-Center Braunschweig",
@@ -1525,45 +1425,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": false,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Arzt (m/w/d) in Teilzeit für mobile Blutspende",
-   "firma": "DRK-Blutspendedienst Medizinische Dienstleistungen gemeinnützige GmbH",
-   "ort": "Bubesheim",
-   "url": "https://aerztestellen.aerzteblatt.de/de/stelle/arzt-m-w-d-teilzeit-fuer-mobile-blutspende-84f69a68-71bc-4bcb-854e-c31695caaff5",
-   "quelle": "Ärzteblatt",
-   "datum": "2026-12-28",
-   "volltext": "Aufgaben: Untersuchung und Beurteilung der Spendetauglichkeit bei mobilen Blutspendeaktionen (meist nachmittags und abends), Aufklärung, Betreuung bei Zwischenfällen, Überwachung der Entnahme. Anforderungen: Medizinstudium und deutsche Approbation, gute Kenntnisse in der Notfallmedizin, Führerschein Klasse B und eigener PKW, Deutsch C1. Laut Anzeige auch für den Berufseinstieg. Teilzeit in flexiblem Umfang, keine regelhaften Wochenend- und Nachtdienste, 30 Tage Urlaub. Anzeige bis 27.02.2027.",
-   "rolle": "",
-   "facharzt": "nein",
-   "homeoffice": "nein",
-   "jahre": 0,
-   "gehalt": "4.184 € brutto/Monat (Beispiel: drei Einsätze pro Woche)",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
-  },
-  {
-   "titel": "Arzt (m/w/d) in Teilzeit für mobile Blutspende – Kassel",
-   "firma": "DRK-Blutspendedienst Medizinische Dienstleistungen gemeinnützige GmbH",
-   "ort": "Kassel",
-   "url": "https://aerztestellen.aerzteblatt.de/de/stelle/arzt-m-w-d-teilzeit-fuer-mobile-blutspende-de290870-fa8a-4208-a127-d0249bcc8944",
-   "quelle": "Ärzteblatt",
-   "datum": "2026-12-29",
-   "volltext": "Aufgaben: Untersuchung und Beurteilung der Spendetauglichkeit bei mobilen Blutspendeaktionen (meist nachmittags und abends), Aufklärung, Betreuung bei Zwischenfällen, Überwachung der Entnahme. Anforderungen: Medizinstudium und deutsche Approbation, gute Kenntnisse in der Notfallmedizin, Führerschein Klasse B und eigener PKW, Deutsch C1. Laut Anzeige auch für den Berufseinstieg. Teilzeit in flexiblem Umfang, keine regelhaften Wochenend- und Nachtdienste, 30 Tage Urlaub. Anzeige bis 28.02.2027.",
-   "rolle": "",
-   "facharzt": "nein",
-   "homeoffice": "nein",
-   "jahre": 0,
-   "gehalt": "4.184 € brutto/Monat (Beispiel: drei Einsätze pro Woche)",
-   "arzt": true,
-   "klinik": false,
-   "ortho": false,
-   "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Telearzt (m/w/d)",
@@ -1582,7 +1444,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Medical Advisor, Neurology",
@@ -1601,7 +1463,7 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Regional Medical Advisor Pipeline (Region Europe)",
@@ -1620,7 +1482,26 @@
    "klinik": false,
    "ortho": false,
    "geprueft": true,
-   "gesehen": "2026-12-31"
+   "gesehen": "2027-01-01"
+  },
+  {
+   "titel": "Arzt (m/w/d) in Teilzeit für mobile Blutspende – Baunatal (bei Kassel)",
+   "firma": "DRK-Blutspendedienst Medizinische Dienstleistungen gemeinnützige GmbH",
+   "ort": "Baunatal",
+   "url": "https://aerztestellen.aerzteblatt.de/de/stelle/arzt-m-w-d-teilzeit-fuer-mobile-blutspende-a5620b0d-5c53-4b85-9ae4-ff9b09f9149e",
+   "quelle": "Ärzteblatt",
+   "datum": "2026-12-30",
+   "volltext": "Aufgaben: Untersuchung und Beurteilung der Spendetauglichkeit bei mobilen Blutspendeaktionen (meist nachmittags und abends), Aufklärung, Betreuung bei Zwischenfällen, Überwachung der Entnahme. Anforderungen: Medizinstudium und deutsche Approbation, gute Kenntnisse in der Notfallmedizin, Führerschein Klasse B und eigener PKW, Deutsch C1. Laut Anzeige auch für den Berufseinstieg. Teilzeit in flexiblem Umfang, keine regelhaften Wochenend- und Nachtdienste, 30 Tage Urlaub.",
+   "rolle": "",
+   "facharzt": "nein",
+   "homeoffice": "nein",
+   "jahre": 0,
+   "gehalt": "4.184 € brutto/Monat (Beispiel: drei Einsätze pro Woche)",
+   "arzt": true,
+   "klinik": false,
+   "ortho": false,
+   "geprueft": true,
+   "gesehen": "2027-01-01"
   },
   {
    "titel": "Referent/in (m/w/d) Bereich Ärztliche Aus-, Fort- und Weiterbildung",
